@@ -1246,7 +1246,7 @@
         }
 
         .cross {
-            color: #6b7280;
+            color: #9ca3af;
             font-size: 1.1rem;
         }
 
@@ -1529,7 +1529,7 @@
         .crypto-how strong { color: var(--text-primary); }
         .crypto-how ol { margin: 12px 0 0; padding-left: 20px; }
         .crypto-how li { margin-bottom: 6px; }
-        .crypto-how a { color: var(--accent); text-decoration: none; }
+        .crypto-how a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
         .crypto-how a:hover { text-decoration: underline; }
 
 
@@ -2041,7 +2041,7 @@
         <div class="container">
             <div class="logo-group">
                 <a href="#" class="logo">
-                    <img src="images/branding.png" alt="SaneSales">
+                    <picture><source srcset="images/branding.webp" type="image/webp"><img src="images/branding.png" alt="SaneSales" width="256" height="256" loading="lazy" decoding="async"></picture>
                     SaneSales
                 </a>
             </div>
@@ -2081,6 +2081,7 @@
         <a href="https://saneapps.com">See all SaneApps &rarr;</a>
         <a href="/download" class="mobile-nav-cta" data-cta="download_trial">Download SaneSales</a>
     </div>
+    <main>
 
     <section class="hero" id="screenshots">
         <div class="container">
@@ -2101,7 +2102,7 @@
             <h2 class="hero-proof-heading animate-in delay-4">See it in action</h2>
             <p class="section-subtitle hero-carousel-subtitle animate-in delay-4">Built for makers who want one private read on what sold today.</p>
             <div class="launch-video animate-in delay-5">
-                <img src="images/sanesales-launch-video-poster.png?v=164297c4cc17" alt="SaneSales on Mac, iPhone and Apple Watch" width="1920" height="1080" loading="lazy">
+                <picture><source srcset="images/sanesales-launch-video-poster.webp?v=164297c4cc17" type="image/webp"><img src="images/sanesales-launch-video-poster.png?v=164297c4cc17" alt="SaneSales on Mac, iPhone and Apple Watch" width="1920" height="1080" fetchpriority="high" decoding="async"></picture>
             </div>
             <div class="screenshot-tabs animate-in delay-5">
                 <button class="screenshot-tab active" data-screen="dashboard" onclick="showScreen('dashboard', this)">Dashboard</button>
@@ -2111,39 +2112,39 @@
                 <button class="screenshot-tab" data-screen="charts" onclick="showScreen('charts', this)">Onboarding</button>
             </div>
             <div class="screenshot-pair active animate-in delay-5" data-screen="dashboard">
-                <div class="mac-shot"><p class="shot-label">Mac</p><div class="macbook-lid"><img src="images/screenshot-mac-dashboard.png" alt="SaneSales macOS dashboard" loading="eager"></div><div class="macbook-base" aria-hidden="true"></div></div>
-                <div class="iphone-shot"><p class="shot-label">iPhone</p><div class="hero-device-iphone"><img src="images/screenshot-iphone-dashboard.png" alt="SaneSales iPhone dashboard" loading="eager"></div></div>
-                <div class="ipad-shot"><p class="shot-label">iPad</p><div class="hero-device-ipad"><img src="images/screenshot-ipad-dashboard.png" alt="SaneSales iPad dashboard" loading="eager"></div></div>
+                <div class="mac-shot"><p class="shot-label">Mac</p><div class="macbook-lid"><picture><source srcset="images/screenshot-mac-dashboard.webp" type="image/webp"><img src="images/screenshot-mac-dashboard.png" alt="SaneSales macOS dashboard" loading="eager" width="1020" height="700" fetchpriority="high" decoding="async"></picture></div><div class="macbook-base" aria-hidden="true"></div></div>
+                <div class="iphone-shot"><p class="shot-label">iPhone</p><div class="hero-device-iphone"><picture><source srcset="images/screenshot-iphone-dashboard.webp" type="image/webp"><img src="images/screenshot-iphone-dashboard.png" alt="SaneSales iPhone dashboard" loading="eager" width="1206" height="2622" decoding="async"></picture></div></div>
+                <div class="ipad-shot"><p class="shot-label">iPad</p><div class="hero-device-ipad"><picture><source srcset="images/screenshot-ipad-dashboard.webp" type="image/webp"><img src="images/screenshot-ipad-dashboard.png" alt="SaneSales iPad dashboard" loading="eager" width="1280" height="1352" decoding="async"></picture></div></div>
             </div>
             <div class="screenshot-pair animate-in delay-5" data-screen="charts">
-                <div class="mac-shot"><p class="shot-label">Mac</p><div class="macbook-lid"><img src="images/screenshot-mac-onboarding.png" alt="SaneSales macOS onboarding" loading="lazy"></div><div class="macbook-base" aria-hidden="true"></div></div>
-                <div class="iphone-shot"><p class="shot-label">iPhone</p><div class="hero-device-iphone"><img src="images/screenshot-iphone-onboarding.png" alt="SaneSales iPhone onboarding" loading="lazy"></div></div>
-                <div class="ipad-shot"><p class="shot-label">iPad</p><div class="hero-device-ipad"><img src="images/screenshot-ipad-onboarding.png" alt="SaneSales iPad onboarding" loading="lazy"></div></div>
+                <div class="mac-shot"><p class="shot-label">Mac</p><div class="macbook-lid"><picture><source srcset="images/screenshot-mac-onboarding.webp" type="image/webp"><img src="images/screenshot-mac-onboarding.png" alt="SaneSales macOS onboarding" loading="lazy" width="1020" height="700" decoding="async"></picture></div><div class="macbook-base" aria-hidden="true"></div></div>
+                <div class="iphone-shot"><p class="shot-label">iPhone</p><div class="hero-device-iphone"><picture><source srcset="images/screenshot-iphone-onboarding.webp" type="image/webp"><img src="images/screenshot-iphone-onboarding.png" alt="SaneSales iPhone onboarding" loading="lazy" width="1206" height="2622" decoding="async"></picture></div></div>
+                <div class="ipad-shot"><p class="shot-label">iPad</p><div class="hero-device-ipad"><picture><source srcset="images/screenshot-ipad-onboarding.webp" type="image/webp"><img src="images/screenshot-ipad-onboarding.png" alt="SaneSales iPad onboarding" loading="lazy" width="820" height="1092" decoding="async"></picture></div></div>
             </div>
             <div class="screenshot-pair animate-in delay-5" data-screen="orders">
-                <div class="mac-shot"><p class="shot-label">Mac</p><div class="macbook-lid"><img src="images/screenshot-mac-orders.png" alt="SaneSales macOS order list" loading="lazy"></div><div class="macbook-base" aria-hidden="true"></div></div>
-                <div class="iphone-shot"><p class="shot-label">iPhone</p><div class="hero-device-iphone"><img src="images/screenshot-iphone-orders.png" alt="SaneSales iPhone order list" loading="lazy"></div></div>
-                <div class="ipad-shot"><p class="shot-label">iPad</p><div class="hero-device-ipad"><img src="images/screenshot-ipad-orders.png" alt="SaneSales iPad order list" loading="lazy"></div></div>
+                <div class="mac-shot"><p class="shot-label">Mac</p><div class="macbook-lid"><picture><source srcset="images/screenshot-mac-orders.webp" type="image/webp"><img src="images/screenshot-mac-orders.png" alt="SaneSales macOS order list" loading="lazy" width="1080" height="728" decoding="async"></picture></div><div class="macbook-base" aria-hidden="true"></div></div>
+                <div class="iphone-shot"><p class="shot-label">iPhone</p><div class="hero-device-iphone"><picture><source srcset="images/screenshot-iphone-orders.webp" type="image/webp"><img src="images/screenshot-iphone-orders.png" alt="SaneSales iPhone order list" loading="lazy" width="1206" height="2622" decoding="async"></picture></div></div>
+                <div class="ipad-shot"><p class="shot-label">iPad</p><div class="hero-device-ipad"><picture><source srcset="images/screenshot-ipad-orders.webp" type="image/webp"><img src="images/screenshot-ipad-orders.png" alt="SaneSales iPad order list" loading="lazy" width="1280" height="1706" decoding="async"></picture></div></div>
             </div>
             <div class="screenshot-pair animate-in delay-5" data-screen="products">
-                <div class="mac-shot"><p class="shot-label">Mac</p><div class="macbook-lid"><img src="images/screenshot-mac-products.png" alt="SaneSales macOS product breakdown" loading="lazy"></div><div class="macbook-base" aria-hidden="true"></div></div>
-                <div class="iphone-shot"><p class="shot-label">iPhone</p><div class="hero-device-iphone"><img src="images/screenshot-iphone-products.png" alt="SaneSales iPhone product breakdown" loading="lazy"></div></div>
-                <div class="ipad-shot"><p class="shot-label">iPad</p><div class="hero-device-ipad"><img src="images/screenshot-ipad-products.png" alt="SaneSales iPad product breakdown" loading="lazy"></div></div>
+                <div class="mac-shot"><p class="shot-label">Mac</p><div class="macbook-lid"><picture><source srcset="images/screenshot-mac-products.webp" type="image/webp"><img src="images/screenshot-mac-products.png" alt="SaneSales macOS product breakdown" loading="lazy" width="980" height="680" decoding="async"></picture></div><div class="macbook-base" aria-hidden="true"></div></div>
+                <div class="iphone-shot"><p class="shot-label">iPhone</p><div class="hero-device-iphone"><picture><source srcset="images/screenshot-iphone-products.webp" type="image/webp"><img src="images/screenshot-iphone-products.png" alt="SaneSales iPhone product breakdown" loading="lazy" width="1206" height="2622" decoding="async"></picture></div></div>
+                <div class="ipad-shot"><p class="shot-label">iPad</p><div class="hero-device-ipad"><picture><source srcset="images/screenshot-ipad-products.webp" type="image/webp"><img src="images/screenshot-ipad-products.png" alt="SaneSales iPad product breakdown" loading="lazy" width="1280" height="956" decoding="async"></picture></div></div>
             </div>
             <div class="screenshot-pair animate-in delay-5" data-screen="settings">
-                <div class="mac-shot"><p class="shot-label">Mac</p><div class="macbook-lid"><img src="images/screenshot-mac-settings.png" alt="SaneSales macOS settings" loading="lazy"></div><div class="macbook-base" aria-hidden="true"></div></div>
-                <div class="iphone-shot"><p class="shot-label">iPhone</p><div class="hero-device-iphone"><img src="images/screenshot-iphone-settings.png" alt="SaneSales iPhone settings" loading="lazy"></div></div>
-                <div class="ipad-shot"><p class="shot-label">iPad</p><div class="hero-device-ipad"><img src="images/screenshot-ipad-settings.png" alt="SaneSales iPad settings" loading="lazy"></div></div>
+                <div class="mac-shot"><p class="shot-label">Mac</p><div class="macbook-lid"><picture><source srcset="images/screenshot-mac-settings.webp" type="image/webp"><img src="images/screenshot-mac-settings.png" alt="SaneSales macOS settings" loading="lazy" width="1040" height="680" decoding="async"></picture></div><div class="macbook-base" aria-hidden="true"></div></div>
+                <div class="iphone-shot"><p class="shot-label">iPhone</p><div class="hero-device-iphone"><picture><source srcset="images/screenshot-iphone-settings.webp" type="image/webp"><img src="images/screenshot-iphone-settings.png" alt="SaneSales iPhone settings" loading="lazy" width="1206" height="2622" decoding="async"></picture></div></div>
+                <div class="ipad-shot"><p class="shot-label">iPad</p><div class="hero-device-ipad"><picture><source srcset="images/screenshot-ipad-settings.webp" type="image/webp"><img src="images/screenshot-ipad-settings.png" alt="SaneSales iPad settings" loading="lazy" width="1280" height="1706" decoding="async"></picture></div></div>
             </div>
             <div class="watch-showcase animate-in delay-5">
                 <div class="watch-grid">
                     <div class="watch-shot">
                         <p class="shot-label">Apple Watch Dashboard</p>
-                        <div class="hero-device-watch"><img src="images/screenshot-watch-dashboard.png?v=20260514-watch-clean" alt="SaneSales Apple Watch dashboard" loading="eager"></div>
+                        <div class="hero-device-watch"><picture><source srcset="images/screenshot-watch-dashboard.webp?v=20260514-watch-clean" type="image/webp"><img src="images/screenshot-watch-dashboard.png?v=20260514-watch-clean" alt="SaneSales Apple Watch dashboard" loading="eager" width="416" height="496" decoding="async"></picture></div>
                     </div>
                     <div class="watch-shot">
                         <p class="shot-label">Apple Watch Recent Sales</p>
-                        <div class="hero-device-watch"><img src="images/screenshot-watch-recent.png?v=20260514-watch-clean" alt="SaneSales Apple Watch recent sales" loading="eager"></div>
+                        <div class="hero-device-watch"><picture><source srcset="images/screenshot-watch-recent.webp?v=20260514-watch-clean" type="image/webp"><img src="images/screenshot-watch-recent.png?v=20260514-watch-clean" alt="SaneSales Apple Watch recent sales" loading="eager" width="416" height="496" decoding="async"></picture></div>
                     </div>
                 </div>
             </div>
@@ -2330,7 +2331,7 @@
                     <p class="hero-device-label">Mac</p>
                     <div class="hero-device-mac">
                         <div class="macbook-lid">
-                            <img src="images/screenshot-mac-dashboard.png" alt="SaneSales revenue dashboard on macOS" loading="lazy">
+                            <picture><source srcset="images/screenshot-mac-dashboard.webp" type="image/webp"><img src="images/screenshot-mac-dashboard.png" alt="SaneSales revenue dashboard on macOS" width="1020" height="700" fetchpriority="high" decoding="async"></picture>
                         </div>
                         <div class="macbook-base" aria-hidden="true"></div>
                     </div>
@@ -2338,19 +2339,19 @@
                 <div class="hero-device">
                     <p class="hero-device-label">iPhone</p>
                     <div class="hero-device-iphone">
-                        <img src="images/screenshot-iphone-dashboard.png" alt="SaneSales on iPhone — Revenue dashboard with LemonSqueezy, Gumroad, and Stripe totals" loading="lazy">
+                        <picture><source srcset="images/screenshot-iphone-dashboard.webp" type="image/webp"><img src="images/screenshot-iphone-dashboard.png" alt="SaneSales on iPhone — Revenue dashboard with LemonSqueezy, Gumroad, and Stripe totals" loading="lazy" width="1206" height="2622" decoding="async"></picture>
                     </div>
                 </div>
                 <div class="hero-device">
                     <p class="hero-device-label">iPad</p>
                     <div class="hero-device-ipad">
-                        <img src="images/screenshot-ipad-dashboard.png" alt="SaneSales on iPad — Revenue dashboard with cross-platform analytics" loading="lazy">
+                        <picture><source srcset="images/screenshot-ipad-dashboard.webp" type="image/webp"><img src="images/screenshot-ipad-dashboard.png" alt="SaneSales on iPad — Revenue dashboard with cross-platform analytics" loading="lazy" width="1280" height="1352" decoding="async"></picture>
                     </div>
                 </div>
                 <div class="hero-device hero-device-watch-wrap">
                     <p class="hero-device-label">Apple Watch</p>
                     <div class="hero-device-watch">
-                        <img src="images/screenshot-watch-dashboard.png?v=20260514-watch-clean" alt="SaneSales on Apple Watch — Revenue dashboard on wrist" loading="eager">
+                        <picture><source srcset="images/screenshot-watch-dashboard.webp?v=20260514-watch-clean" type="image/webp"><img src="images/screenshot-watch-dashboard.png?v=20260514-watch-clean" alt="SaneSales on Apple Watch — Revenue dashboard on wrist" loading="eager" width="416" height="496" decoding="async"></picture>
                     </div>
                 </div>
             </div>
@@ -2676,6 +2677,7 @@
             }
         }
     </style>
+    </main>
 
     <footer>
         <div class="container">
