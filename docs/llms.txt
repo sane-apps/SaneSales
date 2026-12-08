@@ -1,6 +1,6 @@
 # SaneSales
 
-> Free, private sales tracker for indie sellers on Lemon Squeezy, Gumroad and Stripe. Mac, iPhone, iPad, Apple Watch, widgets, menu bar and CSV export.
+> See every sale from Stripe, Gumroad and Lemon Squeezy in one private app for Mac, iPhone, iPad and Apple Watch. Free, MIT licensed, no account.
 
 SaneSales is free under the MIT License. Every feature stays unlocked; donations are optional.
 
