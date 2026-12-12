@@ -2089,6 +2089,13 @@ a[data-cta="cross_sell_saneapps_hub"],.hero a[href*="ref=website-hero"]:not(.btn
 <style>
 a[href="https://saneapps.com"]{display:inline-flex;align-items:center;min-height:32px}
 </style>
+<style>
+.review-grid{max-width:1180px;margin-inline:auto;padding-inline:20px}
+.review-grid .testimonial-track{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));width:100%!important;max-width:none;animation:none!important;gap:16px!important}
+.review-grid .testimonial-track>div{width:auto!important;max-width:none!important;min-width:0!important;text-align:left;justify-content:space-between;overflow-wrap:anywhere}
+.review-grid .testimonial-track>div:nth-child(n+5){display:none}
+@media(max-width:660px){.review-grid .testimonial-track{grid-template-columns:minmax(0,1fr)}}
+</style>
 </head>
 <body>
     <div class="gradient-bg"></div>
@@ -2638,7 +2645,7 @@ a[href="https://saneapps.com"]{display:inline-flex;align-items:center;min-height
             <h2 class="section-title">Built by an Indie Dev, for Indie Devs</h2>
             <p style="color: var(--text-secondary); font-size: 1.1rem; margin-bottom: 40px;">I sell my own apps and got tired of opening store dashboards every morning to see what sold. So I built SaneSales, and now it's yours, free. Thousands of Mac users trust SaneApps daily.</p>
         </div>
-        <div class="testimonial-mask" style="overflow: hidden; mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent); -webkit-mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);">
+        <div class="review-grid">
             <div class="testimonial-track" style="display: flex; gap: 20px; animation: testimonialScroll 20s linear infinite; width: max-content;" onmouseenter="this.style.animationPlayState='paused'" onmouseleave="this.style.animationPlayState='running'">
                 <div class="testimonial-card" style="background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); border-radius: 16px; padding: 24px 28px; border: 1px solid var(--border); text-align: left; min-width: 340px; max-width: 340px; flex-shrink: 0;">
                     <p style="font-style: italic; color: var(--text-primary); margin-bottom: 16px; font-size: 0.95rem; line-height: 1.6;">"Actually local and no telemetry is the only way to do this, cool, will check it."</p>
