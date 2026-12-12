@@ -1,3 +1,9 @@
+## 2026-12-12 | iPhone saved history proof
+
+The migration test passed while a separate launch still showed a blank screen after four seconds. The proof runner now calls `bash scripts/capture_saved_history.sh "$udid" "$proof"` after opening Settings. The helper has 90 seconds to find both Settings and "Saved orders on this device (1)" in one screenshot. It keeps that exact frame as history.png.
+
+Run 6 passed testMigrationSources and saved the third frame. I inspected the order count under Lemon Squeezy. The replay rejected a blank screen and a failed capture. No simulators remained booted. See ~/SaneApps/outputs/license-kit-sanesales-decision-20261212/history6.png, ui6.log and replay6.log on Blink and ~/SaneApps/outputs/sales-proof-6/live.log on the Mini.
+
 ## 2026-12-12 — Local sales history and read-only sources
 
 - SaneSales stays free and MIT. **Settings → Providers** saves Lemon Squeezy orders per device. The app uses read-only history starting April 1, 2027 UTC. Disconnect keeps saved orders. Remove history clears the archive.
