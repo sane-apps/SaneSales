@@ -132,10 +132,10 @@
         },
         {
           "@type": "Question",
-          "name": "How can I support it?",
+          "name": "Where can I read the code?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Use it, star the repo, or donate at GitHub Sponsors. The code lives at github.com/sane-apps/SaneSales under the MIT License, so it is yours to read, build and keep."
+            "text": "The code lives at github.com/sane-apps/SaneSales under the MIT License, so it is yours to read, build and keep."
           }
         },
         {
@@ -151,7 +151,7 @@
           "name": "Lemon Squeezy is shutting down. What now?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Lemon Squeezy stops on 31 March 2027, and sellers are moving to Stripe. SaneSales already reads Stripe, so connect both while you switch and see every sale in one dashboard. Selling with Lemon Squeezy license keys? SaneApps License Kit keeps your customers' keys working."
+            "text": "Connect Stripe and Lemon Squeezy while you switch to see both stores in SaneSales. If you sell Mac apps, SaneApps License Kit lets you move existing keys to your own server."
           }
         }
       ]
@@ -1005,258 +1005,6 @@
             line-height: 1.7;
         }
 
-        .feature-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
-            gap: 24px;
-        }
-
-        .feature-card {
-            background:
-                radial-gradient(ellipse at 90% 50%, rgba(79, 143, 250, 0.18) 0%, transparent 50%),
-                radial-gradient(ellipse at 85% 30%, rgba(79, 143, 250, 0.1) 0%, transparent 40%),
-                linear-gradient(135deg, #0a1628 0%, #0d1f3c 50%, #081020 100%);
-            border: 1px solid rgba(79, 143, 250, 0.25);
-            border-radius: 20px;
-            padding: 36px;
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-            position: relative;
-            overflow: hidden;
-            box-shadow:
-                0 0 30px rgba(79, 143, 250, 0.08),
-                0 8px 32px rgba(0, 0, 0, 0.3);
-        }
-
-        .feature-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
-            opacity: 0;
-            transition: opacity 0.4s;
-        }
-
-        .feature-card:hover {
-            border-color: rgba(79, 143, 250, 0.45);
-            transform: translateY(-6px);
-            box-shadow:
-                0 0 50px rgba(79, 143, 250, 0.12),
-                0 20px 40px rgba(0, 0, 0, 0.4);
-        }
-
-        .feature-card:hover::before {
-            opacity: 1;
-        }
-
-        /* Featured card kept for markup compatibility */
-
-        .feature-icon {
-            margin-bottom: 20px;
-            color: var(--accent);
-            display: flex;
-            align-items: center;
-            height: 44px;
-            width: 44px;
-            background: var(--accent-subtle);
-            border-radius: 12px;
-            justify-content: center;
-        }
-
-        .feature-icon svg {
-            width: 24px;
-            height: 24px;
-            stroke-width: 1.75;
-        }
-
-        .feature-card h3 {
-            font-size: 1.2rem;
-            margin-bottom: 12px;
-            font-weight: 600;
-            letter-spacing: 0;
-        }
-
-        .feature-card p {
-            color: var(--text-secondary);
-            font-size: 0.95rem;
-            line-height: 1.65;
-        }
-
-        .feature-card p strong {
-            color: var(--accent);
-            font-weight: 600;
-        }
-
-        .feature-badge {
-            display: inline-flex;
-            align-items: center;
-            margin-bottom: 12px;
-            padding: 5px 10px;
-            border-radius: 999px;
-            border: 1px solid rgba(79, 143, 250, 0.28);
-            background: rgba(79, 143, 250, 0.10);
-            color: var(--accent);
-            font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-        }
-
-        .feature-badge.demo {
-            border-color: var(--border);
-            background: rgba(255, 255, 255, 0.04);
-            color: var(--text-secondary);
-        }
-
-        /* How It Works */
-        .how-it-works {
-            padding: 100px 0;
-            background: var(--bg-secondary);
-        }
-
-        .steps-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 32px;
-            max-width: 900px;
-            margin: 0 auto;
-        }
-
-        .step-card {
-            text-align: center;
-            padding: 36px 24px;
-        }
-
-        .step-number {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 56px;
-            height: 56px;
-            border-radius: 16px;
-            background: var(--accent-subtle);
-            color: var(--accent);
-            font-size: 1.5rem;
-            font-weight: 700;
-            margin-bottom: 20px;
-            border: 1px solid rgba(79, 143, 250, 0.2);
-        }
-
-        .step-card h3 {
-            font-size: 1.3rem;
-            margin-bottom: 12px;
-            font-weight: 600;
-        }
-
-        .step-card p {
-            color: var(--text-secondary);
-            font-size: 1.05rem;
-            line-height: 1.7;
-        }
-
-        /* Comparison Table */
-        .comparison {
-            padding: 100px 0;
-        }
-
-        .comparison-table-wrapper {
-            overflow-x: auto;
-            margin: 0 -24px;
-            padding: 0 24px;
-        }
-
-        .comparison-table {
-            width: 100%;
-            border-collapse: collapse;
-            background: var(--bg-card);
-            border-radius: 16px;
-            overflow: hidden;
-            border: 1px solid var(--border);
-            min-width: 640px;
-        }
-
-        .comparison-table th,
-        .comparison-table td {
-            padding: 16px 20px;
-            text-align: center;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .comparison-table th {
-            background: var(--bg-secondary);
-            font-weight: 600;
-            font-size: 0.95rem;
-            color: var(--text-secondary);
-        }
-
-        .comparison-table th.highlight-col {
-            background: linear-gradient(180deg, rgba(79, 143, 250, 0.15) 0%, rgba(79, 143, 250, 0.05) 100%);
-            color: var(--accent);
-        }
-
-        .comparison-table td.highlight-col {
-            background: rgba(79, 143, 250, 0.05);
-        }
-
-        .comparison-table tbody tr:last-child td {
-            border-bottom: none;
-        }
-
-        .comparison-table tbody tr:hover {
-            background: rgba(255, 255, 255, 0.02);
-        }
-
-        .feature-name {
-            text-align: left !important;
-            min-width: 200px;
-        }
-
-        .feature-label {
-            display: block;
-            font-weight: 600;
-            color: var(--text-primary);
-            margin-bottom: 4px;
-        }
-
-        .feature-desc {
-            display: block;
-            font-size: 0.95rem;
-            color: var(--text-secondary);
-        }
-
-        .check {
-            color: var(--success);
-            font-size: 1.25rem;
-            font-weight: bold;
-        }
-
-        .cross {
-            color: #9ca3af;
-            font-size: 1.1rem;
-        }
-
-        .note {
-            color: #f59e0b;
-            font-size: 0.95rem;
-            vertical-align: super;
-            margin-left: 1px;
-            font-weight: 600;
-        }
-
-        .comparison-footnote {
-            text-align: center;
-            color: var(--text-secondary);
-            font-size: 0.95rem;
-            margin-top: 24px;
-        }
-        .comparison-footnote a {
-            color: #7cb3ff;
-            text-decoration: underline;
-            text-underline-offset: 2px;
-        }
-
         /* Download Section */
         .download {
             padding: 120px 0;
@@ -1401,129 +1149,6 @@
         .faq-item.open .faq-answer {
             max-height: 300px;
         }
-
-        /* Support Section */
-        .support {
-            padding: 80px 0;
-            text-align: center;
-            border-top: 1px solid var(--border-subtle);
-            scroll-margin-top: 110px;
-        }
-
-        .support-subtitle {
-             font-style: italic;
-             max-width: 560px;
-             margin: 0 auto 32px;
-        }
-
-        .support-subtitle span {
-            margin-top: 8px;
-            display: inline-block;
-        }
-
-        .github-sponsor-btn {
-            display: inline-flex;
-            align-items: center;
-            margin-bottom: 32px;
-            background: linear-gradient(135deg, #ea4aaa 0%, #db61a2 100%);
-            border: none;
-        }
-
-        .github-sponsor-btn:hover {
-            background: linear-gradient(135deg, #f06bc4 0%, #ea4aaa 100%);
-            transform: translateY(-2px);
-        }
-
-        .crypto-addresses {
-            max-width: 640px;
-            margin: 0 auto;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 24px;
-            display: block;
-        }
-
-        .crypto-grid {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .crypto-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .crypto-logo {
-            flex-shrink: 0;
-            border-radius: 50%;
-        }
-
-        .crypto-addr {
-            background: var(--bg-primary);
-            padding: 8px 12px;
-            border-radius: 8px;
-            font-size: 0.95rem;
-            color: var(--text-secondary);
-            cursor: pointer;
-            transition: all 0.2s;
-            flex: 1;
-            text-align: left;
-            word-break: break-all;
-            border: 1px solid transparent;
-        }
-
-        .crypto-btc:hover .crypto-addr {
-            background: rgba(247, 147, 26, 0.2);
-            color: #F7931A;
-            border-color: #F7931A;
-        }
-
-        .crypto-eth:hover .crypto-addr {
-            background: rgba(98, 126, 234, 0.2);
-            color: #627EEA;
-            border-color: #627EEA;
-        }
-
-        .crypto-sol:hover .crypto-addr {
-            background: rgba(153, 69, 255, 0.2);
-            color: #9945FF;
-            border-color: #9945FF;
-        }
-
-        .crypto-zec:hover .crypto-addr {
-            background: rgba(244, 183, 40, 0.2);
-            color: #F4B728;
-            border-color: #F4B728;
-        }
-
-        .crypto-hint {
-            font-size: 0.95rem;
-            color: var(--accent);
-            font-weight: 500;
-            margin-top: 12px;
-        }
-
-        .crypto-how {
-            margin-top: 14px;
-            text-align: left;
-            color: var(--text-secondary);
-            font-size: 0.95rem;
-            line-height: 1.6;
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 14px 16px;
-        }
-
-        .crypto-how strong { color: var(--text-primary); }
-        .crypto-how ol { margin: 12px 0 0; padding-left: 20px; }
-        .crypto-how li { margin-bottom: 6px; }
-        .crypto-how a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
-        .crypto-how a:hover { text-decoration: underline; }
-
 
         /* Cross-Sell Section */
         .more-apps {
@@ -1682,11 +1307,6 @@
             color: var(--text-secondary);
             font-size: 0.95rem;
         }
-
-        .price-note { position: relative; display: inline; color: var(--text-primary); font-size: 0.75rem; vertical-align: super; margin-left: 3px; cursor: default; }
-        .price-note::after { content: "MIT licensed. Donate only if you want to support it."; position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%); background: var(--bg-card); color: var(--text-primary); padding: 8px 14px; border-radius: 8px; font-size: 0.8rem; font-style: italic; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.1s; z-index: 999; border: 1px solid var(--border); }
-        .price-note:hover::after { opacity: 1; }
-        @media (max-width: 768px) { .price-note { display: none; } }
 
         /* Hamburger Menu */
         .hamburger {
@@ -2078,8 +1698,6 @@ html {scroll-padding-bottom:110px}
 @media(max-width:440px){#sane-sticky-cta .sane-sticky-cta__text{display:none}#sane-sticky-cta .sane-sticky-cta__actions{flex:1;justify-content:space-evenly;font-size:14px}}
 @media(max-height:420px){#sane-sticky-cta{display:none}}
 
-.crypto-addr {display:block;max-width:100%;overflow-x:auto;white-space:nowrap;word-break:normal}
-img.crypto-logo {object-fit:contain}
 a[data-cta="cross_sell_saneapps_hub"],.hero a[href*="ref=website-hero"]:not(.btn),a.logo-family {display:inline-flex;align-items:center;min-height:28px}
 
 .faq-answer-inner a {color:var(--accent);overflow-wrap:anywhere}
@@ -2090,11 +1708,14 @@ a[data-cta="cross_sell_saneapps_hub"],.hero a[href*="ref=website-hero"]:not(.btn
 a[href="https://saneapps.com"]{display:inline-flex;align-items:center;min-height:32px}
 </style>
 <style>
-.review-grid{max-width:1180px;margin-inline:auto;padding-inline:20px}
-.review-grid .testimonial-track{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));width:100%!important;max-width:none;animation:none!important;gap:16px!important}
-.review-grid .testimonial-track>div{width:auto!important;max-width:none!important;min-width:0!important;text-align:left;justify-content:space-between;overflow-wrap:anywhere}
-.review-grid .testimonial-track>div:nth-child(n+5){display:none}
-@media(max-width:660px){.review-grid .testimonial-track{grid-template-columns:minmax(0,1fr)}}
+#screenshots, #features, #faq { scroll-margin-top: 94px; }
+main .features, main .faq, main .download { padding: 32px 0; }
+main .section-title { font-size: clamp(1.6rem, 4vw, 2.4rem); }
+main .section-subtitle { margin-bottom: 0; }
+main .download-card { padding: 28px 18px; }
+main .faq-question { padding-block: 14px; }
+footer { padding-block: 32px; }
+footer .footer-links { flex-direction: row; flex-wrap: wrap; gap: 14px 22px; }
 </style>
 </head>
 <body>
@@ -2111,7 +1732,6 @@ a[href="https://saneapps.com"]{display:inline-flex;align-items:center;min-height
             <div class="nav-links">
                 <a href="#features">Features</a>
                 <a href="#screenshots">Screenshots</a>
-                <a href="#compare">Compare</a>
                 <a href="#faq">FAQ</a>
                 <a href="guides.html">Guides</a>
                 <a href="mailto:hi@saneapps.com">Contact</a>
@@ -2127,7 +1747,6 @@ a[href="https://saneapps.com"]{display:inline-flex;align-items:center;min-height
         <button class="mobile-nav-close" onclick="toggleMobileNav()" aria-label="Close menu">&times;</button>
         <p class="mobile-nav-section">Navigation</p>
         <a href="#features" onclick="toggleMobileNav()">Features</a>
-        <a href="#compare" onclick="toggleMobileNav()">Compare</a>
         <a href="#faq" onclick="toggleMobileNav()">FAQ</a>
         <a href="guides.html">Guides</a>
         <a href="mailto:hi@saneapps.com" onclick="toggleMobileNav()">Contact</a>
@@ -2135,7 +1754,7 @@ a[href="https://saneapps.com"]{display:inline-flex;align-items:center;min-height
     </div>
     <main>
 
-    <section class="hero" id="screenshots">
+    <section class="hero">
         <div class="container">
             <div class="film-lead" id="dave"><div><p class="film-tag">Sales dashboard</p><h1 class="animate-in delay-2">See today’s sales <em>in one place</em></h1>
             <p class="subtitle animate-in delay-3">
@@ -2146,15 +1765,16 @@ a[href="https://saneapps.com"]{display:inline-flex;align-items:center;min-height
                 <a href="/download" class="btn btn-primary" data-cta="download_trial_hero_primary">Download free for Mac</a>
             </div>
                     <a href="https://apps.apple.com/us/app/sanesales/id6759010976" style="display:inline-block;padding:12px;color:#81dfff" data-appstore-ios-link data-appstore-ios-url="https://apps.apple.com/us/app/sanesales/id6759010976">Get the app for iPhone and iPad</a>
+                    <script defer src="https://saneapps.com/assets/download-email-v1.js" data-product="sanesales" crossorigin="anonymous" integrity="sha384-6bez9qITCbJZddURGwgPyOWx8Pr7yRPHRVB/hhr8lsxDmOm0/5xvs4yd70+c004a"></script>
 
             </div><div class="dave-film">
   <video controls playsinline preload="none" poster="/films/de996645a3/16x9.jpg" aria-label="Dave vs. The Tab Stack. Dave opens three dashboards to check two weeks of sales. See all three stores together in SaneSales.">
     <source media="(max-width:600px) and (orientation:portrait)" src="/films/de996645a3/9x16.mp4" type="video/mp4">
     <source src="/films/de996645a3/16x9.mp4" type="video/mp4">
   </video>
-  <button hidden class="film-cover" type="button" aria-label="Play Dave vs. The Tab Stack · 44 seconds">
+  <button hidden class="film-cover" type="button" aria-label="See three stores in one dashboard">
     <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="#071329" fill-opacity=".85" stroke="currentColor" stroke-width="3"/><path fill="currentColor" d="M32 23L59 40L32 57Z"/></svg>
-    <strong>Does this seem familiar?<small>Watch · 44 sec</small></strong>
+    <strong>See three stores in one dashboard<small>Watch · 44 sec</small></strong>
   </button>
 </div>
 <script>
@@ -2194,7 +1814,7 @@ a[href="https://saneapps.com"]{display:inline-flex;align-items:center;min-height
 }
 </script>
             <p class="hero-offer-note">Sample orders shown. Your sales data stays on your devices.</p>
-<div class="screenshot-tabs animate-in delay-5">
+<div class="screenshot-tabs animate-in delay-5" id="screenshots">
                 <button class="screenshot-tab active" data-screen="dashboard" onclick="showScreen('dashboard', this)">Dashboard</button>
                 <button class="screenshot-tab" data-screen="orders" onclick="showScreen('orders', this)">Orders</button>
                 <button class="screenshot-tab" data-screen="products" onclick="showScreen('products', this)">Products</button>
@@ -2226,314 +1846,20 @@ a[href="https://saneapps.com"]{display:inline-flex;align-items:center;min-height
                 <div class="iphone-shot"><p class="shot-label">iPhone</p><div class="hero-device-iphone"><picture><source srcset="images/screenshot-iphone-settings.webp" type="image/webp"><img src="images/screenshot-iphone-settings.png" alt="SaneSales iPhone settings" loading="lazy" width="1206" height="2622" decoding="async"></picture></div></div>
                 <div class="ipad-shot"><p class="shot-label">iPad</p><div class="hero-device-ipad"><picture><source srcset="images/screenshot-ipad-settings.webp" type="image/webp"><img src="images/screenshot-ipad-settings.png" alt="SaneSales iPad settings" loading="lazy" width="1280" height="1706" decoding="async"></picture></div></div>
             </div>
-            <div class="watch-showcase animate-in delay-5">
-                <div class="watch-grid">
-                    <div class="watch-shot">
-                        <p class="shot-label">Apple Watch Dashboard</p>
-                        <div class="hero-device-watch"><picture><source srcset="images/screenshot-watch-dashboard.webp?v=20260514-watch-clean" type="image/webp"><img src="images/screenshot-watch-dashboard.png?v=20260514-watch-clean" alt="SaneSales Apple Watch dashboard" loading="eager" width="416" height="496" decoding="async"></picture></div>
-                    </div>
-                    <div class="watch-shot">
-                        <p class="shot-label">Apple Watch Recent Sales</p>
-                        <div class="hero-device-watch"><picture><source srcset="images/screenshot-watch-recent.webp?v=20260514-watch-clean" type="image/webp"><img src="images/screenshot-watch-recent.png?v=20260514-watch-clean" alt="SaneSales Apple Watch recent sales" loading="eager" width="416" height="496" decoding="async"></picture></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-
-    <!-- How It Works -->
-    <section class="how-it-works">
-        <div class="container">
-            <h2 class="section-title">Set Up in Three Steps</h2>
-            <p class="section-subtitle">Paste a key and your sales appear. No sign-up, and no SaneApps server in the middle.</p>
-            <div class="steps-grid">
-                <div class="step-card">
-                    <div class="step-number">1</div>
-                    <h3>Connect</h3>
-                    <p>Paste your API key from Stripe, Gumroad or Lemon Squeezy. It is saved in your iCloud Keychain, never sent to SaneApps.</p>
-                </div>
-                <div class="step-card">
-                    <div class="step-number">2</div>
-                    <h3>Sync</h3>
-                    <p>SaneSales pulls your orders, products and revenue straight from each store. Your sales data stays on your devices.</p>
-                </div>
-                <div class="step-card">
-                    <div class="step-number">3</div>
-                    <h3>Track</h3>
-                    <p>See today, any date range, every order and every product. Export to CSV whenever you need it.</p>
-                </div>
-            </div>
-            <p class="section-subtitle" style="margin: 40px auto 0;"><a href="/download" data-cta="download_trial_after_how_it_works" style="color: var(--accent); font-weight: 700; text-decoration: none;">Download SaneSales &rarr;</a></p>
         </div>
     </section>
 
     <section class="features" id="features">
         <div class="container">
-            <h2 class="section-title">Track revenue and search orders</h2>
-            <p class="section-subtitle">Three stores. Four kinds of device. One app.</p>
-            <div class="feature-grid">
-                <!-- 1. Multi-Provider - THE unique selling point -->
-                <div class="feature-card featured">
-                    <div class="feature-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="8.5" cy="7" r="4"></circle>
-                            <polyline points="17 11 19 13 23 9"></polyline>
-                        </svg>
-                    </div>
-                    <h3>See Every Store in One Dashboard</h3>
-                    <p><strong>Stripe + Gumroad + Lemon Squeezy</strong>, side by side. Stop juggling three dashboards and a spreadsheet. Moving from Lemon Squeezy to Stripe? Connect both and watch every sale in one place.</p>
-                </div>
-                <!-- 2. Revenue Dashboard -->
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="12" y1="1" x2="12" y2="23"></line>
-                            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-                        </svg>
-                    </div>
-                    <h3>Know What You Really Earned</h3>
-                    <p>Today, 7-day, 30-day, custom and all-time revenue, with refunds already taken out.</p>
-                </div>
-                <!-- 3. Interactive Charts -->
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="18" y1="20" x2="18" y2="10"></line>
-                            <line x1="12" y1="20" x2="12" y2="4"></line>
-                            <line x1="6" y1="20" x2="6" y2="14"></line>
-                        </svg>
-                    </div>
-                    <h3>Spot Your Best Days</h3>
-                    <p>Daily revenue charts. Tap any day for its exact revenue and order count, across quick presets or your own date range.</p>
-                </div>
-                <!-- 4. Order Tracking -->
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="11" cy="11" r="8"></circle>
-                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                        </svg>
-                    </div>
-                    <h3>Find Any Order in Seconds</h3>
-                    <p>Search by customer, email, product or order ID. Filter by store and date across your full order history.</p>
-                </div>
-                <!-- 5. CSV Export -->
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                            <polyline points="7 10 12 15 17 10"></polyline>
-                            <line x1="12" y1="15" x2="12" y2="3"></line>
-                        </svg>
-                    </div>
-                    <h3>Hand Your Accountant One File</h3>
-                    <p>Export orders from every store into one CSV for accounting or taxes. On iPhone and iPad, pick the date range first.</p>
-                </div>
-                <!-- 6. Home Screen Widgets -->
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="3" width="7" height="7"></rect>
-                            <rect x="14" y="3" width="7" height="7"></rect>
-                            <rect x="14" y="14" width="7" height="7"></rect>
-                            <rect x="3" y="14" width="7" height="7"></rect>
-                        </svg>
-                    </div>
-                    <h3>Check Sales Without Opening the App</h3>
-                    <p>Today's revenue on your Home Screen, Lock Screen or watch face. Small and medium widgets on iPhone, iPad and Mac, plus Lock Screen and Apple Watch widgets.</p>
-                </div>
-                <!-- 7. macOS Menu Bar -->
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                            <line x1="8" y1="21" x2="16" y2="21"></line>
-                            <line x1="12" y1="17" x2="12" y2="21"></line>
-                        </svg>
-                    </div>
-                    <h3>Today's Revenue in Your Menu Bar</h3>
-                    <p>Turn on Show Revenue in Menu Bar and today's total sits there while you work. Right-click to refresh.</p>
-                </div>
-                <!-- 8. Product Breakdown -->
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
-                            <path d="M22 12A10 10 0 0 0 12 2v10z"></path>
-                        </svg>
-                    </div>
-                    <h3>See What's Selling</h3>
-                    <p>A donut chart shows revenue by product across every store. Tap a slice to see the details.</p>
-                </div>
-                <!-- 9. Privacy + transparent code -->
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                            <path d="M9 12l2 2 4-4"/>
-                        </svg>
-                    </div>
-                    <h3>Keep Your Sales Data Private</h3>
-                    <p>Your sales data stays on your devices. SaneApps never receives your customer lists, orders or revenue history. Read every line of the code on GitHub.</p>
-                </div>
-            </div>
-            <p class="section-subtitle" style="margin-top: 32px;">Guides: <a href="how-to-use-sanesales-demo-mode.html" style="color: var(--accent);">Try it with demo data</a> &middot; <a href="how-to-track-sales-apple-watch.html" style="color: var(--accent);">Sales on Apple Watch</a> &middot; <a href="how-to-export-sales-data-csv.html" style="color: var(--accent);">Export to CSV</a> &middot; <a href="guides.html" style="color: var(--accent);">All guides</a></p>
-            <p class="section-subtitle" style="margin: 0 auto;"><a href="/download" data-cta="download_trial_after_features" style="color: var(--accent); font-weight: 700; text-decoration: none;">Download SaneSales &rarr;</a></p>
-        </div>
-    </section>
-
-    <section class="comparison" id="compare">
-        <div class="container">
-            <h2 class="section-title">Why Not Baremetrics or ChartMogul?</h2>
-            <p class="section-subtitle">Baremetrics and ChartMogul are browser‑based billing analytics tools. SaneSales is a free native app that reads Stripe, Gumroad and Lemon Squeezy straight from your own devices. No monthly analytics bill.</p>
-            <div class="comparison-table-wrapper">
-                <table class="comparison-table">
-                    <thead>
-                        <tr>
-                            <th>Feature</th>
-                            <th class="highlight-col">SaneSales</th>
-                            <th>Baremetrics</th>
-                            <th>ChartMogul</th>
-                            <th>Spreadsheets</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <!-- UNIQUE TO SANESALES -->
-                        <tr>
-                            <td class="feature-name">
-                                <span class="feature-label">All Your Stores in One App</span>
-                                <span class="feature-desc">Stripe + Gumroad + Lemon Squeezy</span>
-                            </td>
-                            <td class="highlight-col"><span class="check">&#10003;</span></td>
-                            <td><span class="cross">&#10007;</span></td>
-                            <td><span class="cross">&#10007;</span></td>
-                            <td>Manual</td>
-                        </tr>
-                        <tr>
-                            <td class="feature-name">
-                                <span class="feature-label">Lemon Squeezy Support</span>
-                                <span class="feature-desc">Orders, products, revenue, refunds</span>
-                            </td>
-                            <td class="highlight-col"><span class="check">&#10003;</span></td>
-                            <td><span class="cross">&#10007;</span></td>
-                            <td><span class="cross">&#10007;</span></td>
-                            <td>Manual</td>
-                        </tr>
-                        <tr>
-                            <td class="feature-name">
-                                <span class="feature-label">Gumroad Support</span>
-                                <span class="feature-desc">Every sale, even thousands of orders</span>
-                            </td>
-                            <td class="highlight-col"><span class="check">&#10003;</span></td>
-                            <td><span class="cross">&#10007;</span></td>
-                            <td><span class="cross">&#10007;</span></td>
-                            <td>Manual</td>
-                        </tr>
-                        <tr>
-                            <td class="feature-name">
-                                <span class="feature-label">Native iOS + macOS</span>
-                                <span class="feature-desc">Native app for iPhone, iPad and Mac</span>
-                            </td>
-                            <td class="highlight-col"><span class="check">&#10003;</span></td>
-                            <td>Web only</td>
-                            <td>Web only</td>
-                            <td><span class="cross">&#10007;</span></td>
-                        </tr>
-                        <tr>
-                            <td class="feature-name">
-                                <span class="feature-label">Home Screen Widgets</span>
-                                <span class="feature-desc">Revenue at a glance on iOS & macOS</span>
-                            </td>
-                            <td class="highlight-col"><span class="check">&#10003;</span></td>
-                            <td><span class="cross">&#10007;</span></td>
-                            <td><span class="cross">&#10007;</span></td>
-                            <td><span class="cross">&#10007;</span></td>
-                        </tr>
-                        <tr>
-                            <td class="feature-name">
-                                <span class="feature-label">Menu Bar Revenue</span>
-                                <span class="feature-desc">Today's revenue in the macOS menu bar</span>
-                            </td>
-                            <td class="highlight-col"><span class="check">&#10003;</span></td>
-                            <td><span class="cross">&#10007;</span></td>
-                            <td><span class="cross">&#10007;</span></td>
-                            <td><span class="cross">&#10007;</span></td>
-                        </tr>
-                        <tr>
-                            <td class="feature-name">
-                                <span class="feature-label">Interactive Charts</span>
-                                <span class="feature-desc">Revenue bars, product donut, trends</span>
-                            </td>
-                            <td class="highlight-col"><span class="check">&#10003;</span></td>
-                            <td><span class="check">&#10003;</span></td>
-                            <td><span class="check">&#10003;</span></td>
-                            <td>Manual</td>
-                        </tr>
-                        <tr>
-                            <td class="feature-name">
-                                <span class="feature-label">CSV Export</span>
-                                <span class="feature-desc">Full order history for accounting</span>
-                            </td>
-                            <td class="highlight-col"><span class="check">&#10003;</span></td>
-                            <td><span class="check">&#10003;</span></td>
-                            <td><span class="check">&#10003;</span></td>
-                            <td><span class="check">&#10003;</span></td>
-                        </tr>
-                        <tr>
-                            <td class="feature-name">
-                                <span class="feature-label">Refund Tracking</span>
-                                <span class="feature-desc">Net revenue after refunds</span>
-                            </td>
-                            <td class="highlight-col"><span class="check">&#10003;</span></td>
-                            <td><span class="check">&#10003;</span></td>
-                            <td><span class="check">&#10003;</span></td>
-                            <td>Manual</td>
-                        </tr>
-                        <!-- TRUST & VALUE -->
-                        <tr>
-                            <td class="feature-name">
-                                <span class="feature-label">Your Data Stays Yours</span>
-                                <span class="feature-desc">SaneApps never receives your sales data</span>
-                            </td>
-                            <td class="highlight-col"><span class="check">&#10003;</span></td>
-                            <td>Their servers</td>
-                            <td>Their servers</td>
-                            <td>Local</td>
-                        </tr>
-                        <tr>
-                            <td class="feature-name">
-                                <span class="feature-label">100% Transparent Code</span>
-                                <span class="feature-desc">Audit the code yourself</span>
-                            </td>
-                            <td class="highlight-col">MIT</td>
-                            <td><span class="cross">&#10007;</span></td>
-                            <td><span class="cross">&#10007;</span></td>
-                            <td>N/A</td>
-                        </tr>
-                        <tr>
-                            <td class="feature-name">
-                                <span class="feature-label">Price</span>
-                                <span class="feature-desc">What it costs to use</span>
-                            </td>
-                            <td class="highlight-col">Free. MIT license.</td>
-                            <td>From $49/mo</td>
-                            <td>Free under $10K MRR, then from $69/mo</td>
-                            <td>Free</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            <p class="comparison-footnote">Your sales data, customers and provider keys never touch a SaneApps server. Still tracking sales in a spreadsheet? <a href="sanesales-vs-spreadsheets.html">See SaneSales vs spreadsheets.</a> Competitor prices and built‑in integrations were checked on each vendor's site on 12 Nov 2026.</p>
-            <p class="section-subtitle" style="margin: 40px auto 0;"><a href="/download" data-cta="download_trial_after_compare" style="color: var(--accent); font-weight: 700; text-decoration: none;">Download SaneSales &rarr;</a></p>
+            <h2 class="section-title">Find an order across all your stores</h2>
+            <p class="section-subtitle">Connect your stores, search by customer or product, then export orders for your accountant. After the first sync you can work offline.</p>
+            <p class="section-subtitle" style="margin-top:16px">Leaving Lemon Squeezy? <a href="https://saneapps.com/license-kit/" style="color:var(--accent)">Move your license keys with License Kit</a>.</p>
         </div>
     </section>
 
     <section class="faq" id="faq">
         <div class="container">
-            <h2 class="section-title">Frequently Asked Questions</h2>
-            <p class="section-subtitle">Straight answers before you download.</p>
+            <h2 class="section-title">Questions</h2>
             <div class="faq-grid">
                 <div class="faq-item">
                     <button class="faq-question" onclick="toggleFaq(this)">
@@ -2572,10 +1898,10 @@ a[href="https://saneapps.com"]{display:inline-flex;align-items:center;min-height
                 </div>
                 <div class="faq-item">
                     <button class="faq-question" onclick="toggleFaq(this)">
-                        How can I support it?
+                        Where can I read the code?
                         <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
-                    <div class="faq-answer"><div class="faq-answer-inner">Use it, star the repo, or donate at <a href="https://github.com/sponsors/MrSaneApps">GitHub Sponsors</a>. The code lives at <a href="https://github.com/sane-apps/SaneSales">github.com/sane-apps/SaneSales</a> under the MIT License, so it is yours to read, build and keep.</div></div>
+                    <div class="faq-answer"><div class="faq-answer-inner">The code lives at <a href="https://github.com/sane-apps/SaneSales">github.com/sane-apps/SaneSales</a> under the MIT License, so it is yours to read, build and keep.</div></div>
                 </div>
                 <div class="faq-item">
                     <button class="faq-question" onclick="toggleFaq(this)">
@@ -2589,101 +1915,19 @@ a[href="https://saneapps.com"]{display:inline-flex;align-items:center;min-height
                         Lemon Squeezy is shutting down. What now?
                         <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
-                    <div class="faq-answer"><div class="faq-answer-inner">Lemon Squeezy stops on 31 March 2027, and sellers are moving to Stripe. SaneSales already reads Stripe, so connect both while you switch and see every sale in one dashboard. Selling with Lemon Squeezy license keys? <a href="https://saneapps.com/license-kit/">SaneApps License Kit</a> keeps your customers' keys working. <a href="https://saneapps.com/leaving-lemon-squeezy">Read the free migration guide and checklist →</a></div></div>
-                </div>
-            </div>
-            <p class="section-subtitle" style="margin: 40px auto 0;"><a href="/download" data-cta="download_trial_after_faq" style="color: var(--accent); font-weight: 700; text-decoration: none;">Download SaneSales &rarr;</a></p>
-        </div>
-    </section>
-
-    <section style="padding: 60px 0 80px; text-align: center; overflow: hidden;">
-        <div class="container">
-            <h2 class="section-title">Built by an Indie Dev, for Indie Devs</h2>
-            <p style="color: var(--text-secondary); font-size: 1.1rem; margin-bottom: 40px;">I sell my own apps and got tired of opening store dashboards every morning to see what sold. So I built SaneSales, and now it's yours, free. Thousands of Mac users trust SaneApps daily.</p>
-        </div>
-        <div class="review-grid">
-            <div class="testimonial-track" style="display: flex; gap: 20px; animation: testimonialScroll 20s linear infinite; width: max-content;" onmouseenter="this.style.animationPlayState='paused'" onmouseleave="this.style.animationPlayState='running'">
-                <div class="testimonial-card" style="background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); border-radius: 16px; padding: 24px 28px; border: 1px solid var(--border); text-align: left; min-width: 340px; max-width: 340px; flex-shrink: 0;">
-                    <p style="font-style: italic; color: var(--text-primary); margin-bottom: 16px; font-size: 0.95rem; line-height: 1.6;">"Actually local and no telemetry is the only way to do this, cool, will check it."</p>
-                    <div style="color: var(--accent); font-size: 0.9rem; font-weight: 500;">@manuotel (X)</div>
-                </div>
-                <div class="testimonial-card" style="background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); border-radius: 16px; padding: 24px 28px; border: 1px solid var(--border); text-align: left; min-width: 340px; max-width: 340px; flex-shrink: 0;">
-                    <p style="font-style: italic; color: var(--text-primary); margin-bottom: 16px; font-size: 0.95rem; line-height: 1.6;">"I really think your app deserves much more recognition. I'm rooting for you!"</p>
-                    <div style="color: var(--accent); font-size: 0.9rem; font-weight: 500;">@3ryooo (X)</div>
-                </div>
-                <div class="testimonial-card" style="background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); border-radius: 16px; padding: 24px 28px; border: 1px solid var(--border); text-align: left; min-width: 340px; max-width: 340px; flex-shrink: 0;">
-                    <p style="font-style: italic; color: var(--text-primary); margin-bottom: 16px; font-size: 0.95rem; line-height: 1.6;">"This is awesome! Congrats man!"</p>
-                    <div style="color: var(--accent); font-size: 0.9rem; font-weight: 500;">@dyoburon (X)</div>
-                </div>
-                <div class="testimonial-card" style="background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); border-radius: 16px; padding: 24px 28px; border: 1px solid var(--border); text-align: left; min-width: 340px; max-width: 340px; flex-shrink: 0;">
-                    <p style="font-style: italic; color: var(--text-primary); margin-bottom: 16px; font-size: 0.95rem; line-height: 1.6;">"We all appreciate your rapid attention to all these recent concerns."</p>
-                    <div style="color: var(--accent); font-size: 0.9rem; font-weight: 500;">MartySkinner (GitHub)</div>
-                </div>
-                <!-- Duplicated for seamless loop -->
-                <div class="testimonial-card" style="background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); border-radius: 16px; padding: 24px 28px; border: 1px solid var(--border); text-align: left; min-width: 340px; max-width: 340px; flex-shrink: 0;">
-                    <p style="font-style: italic; color: var(--text-primary); margin-bottom: 16px; font-size: 0.95rem; line-height: 1.6;">"Actually local and no telemetry is the only way to do this, cool, will check it."</p>
-                    <div style="color: var(--accent); font-size: 0.9rem; font-weight: 500;">@manuotel (X)</div>
-                </div>
-                <div class="testimonial-card" style="background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); border-radius: 16px; padding: 24px 28px; border: 1px solid var(--border); text-align: left; min-width: 340px; max-width: 340px; flex-shrink: 0;">
-                    <p style="font-style: italic; color: var(--text-primary); margin-bottom: 16px; font-size: 0.95rem; line-height: 1.6;">"I really think your app deserves much more recognition. I'm rooting for you!"</p>
-                    <div style="color: var(--accent); font-size: 0.9rem; font-weight: 500;">@3ryooo (X)</div>
-                </div>
-                <div class="testimonial-card" style="background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); border-radius: 16px; padding: 24px 28px; border: 1px solid var(--border); text-align: left; min-width: 340px; max-width: 340px; flex-shrink: 0;">
-                    <p style="font-style: italic; color: var(--text-primary); margin-bottom: 16px; font-size: 0.95rem; line-height: 1.6;">"This is awesome! Congrats man!"</p>
-                    <div style="color: var(--accent); font-size: 0.9rem; font-weight: 500;">@dyoburon (X)</div>
-                </div>
-                <div class="testimonial-card" style="background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); border-radius: 16px; padding: 24px 28px; border: 1px solid var(--border); text-align: left; min-width: 340px; max-width: 340px; flex-shrink: 0;">
-                    <p style="font-style: italic; color: var(--text-primary); margin-bottom: 16px; font-size: 0.95rem; line-height: 1.6;">"We all appreciate your rapid attention to all these recent concerns."</p>
-                    <div style="color: var(--accent); font-size: 0.9rem; font-weight: 500;">MartySkinner (GitHub)</div>
+                    <div class="faq-answer"><div class="faq-answer-inner">Connect Stripe and Lemon Squeezy while you switch to see both stores in SaneSales. If you sell Mac apps, <a href="https://saneapps.com/license-kit/">SaneApps License Kit</a> lets you move existing keys to your own server. <a href="https://saneapps.com/leaving-lemon-squeezy">Read the free migration guide and checklist →</a></div></div>
                 </div>
             </div>
         </div>
     </section>
-    <style>
-        @keyframes testimonialScroll {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-50%); }
-        }
-
-        @media (max-width: 768px) {
-            .testimonial-mask {
-                overflow: visible !important;
-                -webkit-overflow-scrolling: touch;
-                scroll-snap-type: none;
-                mask-image: none !important;
-                -webkit-mask-image: none !important;
-                padding: 0 16px;
-            }
-
-            .testimonial-track {
-                display: grid !important;
-                animation: none !important;
-                width: 100% !important;
-                max-width: 420px;
-                margin: 0 auto;
-                gap: 14px !important;
-            }
-
-            .testimonial-card {
-                min-width: 0 !important;
-                max-width: none !important;
-                width: 100%;
-                scroll-snap-align: none;
-            }
-
-            .testimonial-card:nth-child(n + 4) {
-                display: none;
-            }
-        }
-    </style>
 
     <section class="download" id="get-started">
         <div class="container" id="pricing">
             <div class="download-card">
-                <h2>See what sold today across all your stores.</h2>
+                <h2>Check today’s sales</h2>
                 <p style="color: var(--text-primary);">Requires an Apple silicon Mac with macOS 14 or later, iOS or iPadOS 17 or later, or watchOS 10 or later.</p>
                 <div class="cta-buttons">
-                    <a href="/download" class="btn btn-primary" data-cta="download_trial_closing">Download SaneSales</a>
+                    <a href="/download" class="btn btn-primary" data-cta="download_trial_closing">Download free for Mac</a>
                 </div>
                     <a href="https://apps.apple.com/us/app/sanesales/id6759010976" style="display:inline-block;padding:12px;color:#81dfff" data-appstore-ios-link data-appstore-ios-url="https://apps.apple.com/us/app/sanesales/id6759010976">Get the app for iPhone and iPad</a>
             </div>
@@ -2702,7 +1946,8 @@ a[href="https://saneapps.com"]{display:inline-flex;align-items:center;min-height
                 <a href="support.html">Help</a>
                 <a href="mailto:hi@saneapps.com">Contact</a>
                 <a href="https://opensource.org/license/mit">MIT License</a>
-                <a href="https://github.com/sponsors/MrSaneApps"><svg height="12" viewBox="0 0 24 24" width="12" fill="#ea4aaa" style="vertical-align: -1px; margin-right: 3px;"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Sponsor</a>
+                <a href="https://github.com/sponsors/MrSaneApps">Support development</a>
+                <a href="https://saneapps.com/license-kit/">Sell your own Mac app?</a>
                 <a href="https://saneapps.com">SaneApps</a>
             </div>
             <p class="footer-copy">Made with ❤️ in America by Mr. Sane &middot; &copy; 2026 SaneApps</p>
@@ -2783,16 +2028,6 @@ a[href="https://saneapps.com"]{display:inline-flex;align-items:center;min-height
             });
         });
 
-        function copyToClipboard(el) {
-            navigator.clipboard.writeText(el.textContent);
-            if (el.closest('.crypto-item')) {
-                trackCta('crypto_copy', { asset: el.getAttribute('data-asset') || 'UNKNOWN' });
-            }
-            var orig = el.textContent;
-            el.textContent = 'Copied!';
-            setTimeout(function() { el.textContent = orig; }, 1500);
-        }
-
         var screenshotOrder = ['dashboard', 'orders', 'products', 'settings', 'charts'];
         var screenshotIndex = 0;
         var screenshotTimer = null;
@@ -2841,7 +2076,7 @@ a[href="https://saneapps.com"]{display:inline-flex;align-items:center;min-height
         });
     </script>
 <!-- conversion pass 12 Dec 2026: sticky call to action (see SaneProcess outputs/conversion-pass-20261212) -->
-<div class="sane-sticky-cta" id="sane-sticky-cta" role="region" aria-label="Get SaneSales" aria-hidden="true">
+<div class="sane-sticky-cta" id="sane-sticky-cta" role="region" aria-label="Download SaneSales" aria-hidden="true">
   <div class="sane-sticky-cta__text"><strong>SaneSales</strong> <span>Free Mac download, every feature unlocked. No account, no subscription.</span></div>
   <div class="sane-sticky-cta__actions"><a class="sane-sticky-cta__btn" href="/download">Download free</a></div>
 </div>
