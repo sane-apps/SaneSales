@@ -478,6 +478,7 @@
         }
 
         .hero-proof-heading {
+            scroll-margin-top: 104px;
             font-size: 1.35rem;
             font-weight: 600;
             color: var(--text-primary);
@@ -726,22 +727,6 @@
         padding: 80px 0;
     }
 
-    .launch-video {
-        width: min(960px, 100%);
-        margin: 0 auto 44px;
-    }
-
-    .launch-video img {
-        display: block;
-        width: 100%;
-        height: auto;
-        aspect-ratio: 16 / 9;
-        border-radius: 8px;
-        background: #05070c;
-        border: 1px solid var(--border);
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.34);
-    }
-
     .screenshot-gallery .hero-devices {
         align-items: flex-start;
     }
@@ -772,16 +757,18 @@
         }
 
         .hero .hero-carousel-subtitle {
-            max-width: none;
-            margin: 0 auto 24px;
+            max-width: 52ch;
+            margin: 0 auto 20px;
             font-size: 1.02rem;
-            line-height: 1.35;
+            line-height: 1.5;
+            text-wrap: balance;
         }
 
-        @media (min-width: 769px) {
-            .hero .hero-carousel-subtitle {
-                white-space: nowrap;
-            }
+        .hero-carousel-subtitle a {
+            color: var(--text-primary);
+            text-decoration-color: var(--accent);
+            text-underline-offset: 4px;
+            white-space: nowrap;
         }
 
         .screenshot-tab {
@@ -1859,9 +1846,19 @@
                 transform: none;
             }
 
+            .screenshot-tabs {
+                gap: 8px;
+                margin-bottom: 16px;
+            }
+
+            .screenshot-tab {
+                padding: 10px 12px;
+                min-height: 44px;
+            }
+
             .screenshot-pair {
                 display: grid;
-                grid-template-columns: 1fr 1fr;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
                 gap: 14px;
             }
 
@@ -2038,33 +2035,6 @@
             }
         }
     </style>
-<style>
-.episode, .episode * {box-sizing:border-box}
-section.episode {padding:72px 24px;margin:0 auto;background:#eef2f8;color:#1e2c59;font:18px/28px system-ui,sans-serif;text-align:left;scroll-margin-top:76px}
-.episode .pages {max-width:1160px;margin:auto}
-.episode h2 {font:700 32px/38px system-ui,sans-serif;letter-spacing:-.03em;color:#1e2c59;margin:0 0 24px}
-.episode ol {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;list-style:none;margin:0;padding:0}
-.episode li {border-radius:16px;overflow:hidden;background:white;margin:0;padding:0}
-.episode figure {margin:0;display:block}
-.episode figcaption {padding:16px;color:#1e2c59;font:16px/24px system-ui,sans-serif;text-align:left;margin:0}
-.episode .scene {display:flex;align-items:end;justify-content:center;min-height:0;contain:size;aspect-ratio:4/3;background:linear-gradient(#eef2f8 74%,#dce5f0 74%);padding-bottom:7%;position:relative;border:1px solid #dce5f0;border-radius:16px}
-.episode .scene img {min-width:0;object-fit:contain;width:auto;height:88%;max-width:none;margin:0;border:0;box-shadow:none}
-.episode .scene .cat {height:38%}
-.episode .scene .prop {width:36%;height:auto;align-self:center;transform:rotate(7deg)}
-.episode li:nth-child(2) {background:#0c0d22}
-.episode li:nth-child(2) figcaption {color:#eef2f8}
-.episode li:nth-child(2) .scene {background:radial-gradient(ellipse at 63% 60%,#522764,#0c0d22 72%);border:0}
-.episode .scene .guest {width:54%;height:auto;align-self:center}
-.episode li:last-child .guest {width:18%;align-self:end}
-.episode .trail {display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:20px}
-.episode a {display:inline-flex;align-items:center;min-height:44px;color:#1e2c59;text-decoration:underline;text-underline-offset:4px;font:600 16px/22px system-ui,sans-serif}
-.episode a:focus-visible {outline:3px solid #1e2c59;outline-offset:3px}
-
-@media(max-width:799px){
- section.episode {padding:40px 16px}
- .episode ol {grid-template-columns:1fr}
-}
-</style>
 </head>
 <body>
     <div class="gradient-bg"></div>
@@ -2131,11 +2101,11 @@ section.episode {padding:72px 24px;margin:0 auto;background:#eef2f8;color:#1e2c5
                 <a href="/download" class="btn btn-primary" data-cta="download_trial_hero_primary">Download free for Mac</a>
             </div>
             <p class="hero-offer-note animate-in delay-4">Free Mac download with every feature unlocked. No account, no trial, no paywall. Listed in open-source-mac-os-apps, the 50,000-star GitHub list of Mac apps.</p>
-            <h2 class="hero-proof-heading animate-in delay-4">See it in action</h2>
-            <p class="section-subtitle hero-carousel-subtitle animate-in delay-4">Today's sales, every order and every product, on every screen you own.</p>
-            <div class="launch-video animate-in delay-5">
-                <picture><source srcset="images/sanesales-launch-video-poster.webp?v=164297c4cc17" type="image/webp"><img src="images/sanesales-launch-video-poster.png?v=164297c4cc17" alt="SaneSales on Mac, iPhone and Apple Watch" width="1920" height="1080" fetchpriority="high" decoding="async"></picture>
-            </div>
+            <h2 id="dave" class="hero-proof-heading animate-in delay-4">Dave vs the Tab Stack</h2>
+            <p class="section-subtitle hero-carousel-subtitle animate-in delay-4">
+                Dave opened three dashboards to find one sale. Now he checks all three stores in SaneSales.
+                <a href="#pricing">Get SaneSales free</a>
+            </p>
             <div class="screenshot-tabs animate-in delay-5">
                 <button class="screenshot-tab active" data-screen="dashboard" onclick="showScreen('dashboard', this)">Dashboard</button>
                 <button class="screenshot-tab" data-screen="orders" onclick="showScreen('orders', this)">Orders</button>
@@ -2182,20 +2152,6 @@ section.episode {padding:72px 24px;margin:0 auto;background:#eef2f8;color:#1e2c5
             </div>
         </div>
     </section>
-
-    <section class="episode" id="dave" aria-labelledby="dave-title">
-    <div class="pages">
-      <h2 id="dave-title">Dave vs the Tab Stack</h2>
-      <ol role="list">
-        <li><figure><div class="scene" role="img" aria-label="A coral shop bell rings."><img class="" src="assets/story/dave-keen.webp" width="258" height="524" alt="Dave, keen" loading="lazy" decoding="async"><svg class="prop" aria-hidden="true" viewBox="0 0 160 160" fill="#ab55cd" stroke="#301940" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><circle cx="80" cy="32" r="12" fill="none"/><circle cx="80" cy="119" r="15"/><path fill="#ff7a66" d="M28 115q17-13 17-44a35 35 0 0 1 70 0q0 30 17 44Z"/><path stroke="white" d="M60 77q0-14 9-20"/></svg></div><figcaption>Dave opens a shop selling bells. His first order comes in.</figcaption></figure></li>
-        <li><figure><div class="scene" role="img" aria-label="Three dashboard windows totter on spindly legs."><img class="" src="assets/story/dave-hypno.webp" width="219" height="524" alt="Dave, hypnotised" loading="lazy" decoding="async"><svg class="guest" aria-hidden="true" viewBox="0 0 160 160" fill="#ab55cd" stroke="#301940" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="none" stroke="#ff6fd8" d="M49 110l-9 33H26m58-33 4 38h12m12-42 14 30h13"/><path transform="rotate(-12 70 60)" fill="#ff6fd8" d="M11 8h101v84H11Z"/><path transform="rotate(9 80 80)" d="M37 22h107v81H37Z"/><rect x="28" y="38" width="103" height="80" rx="7"/><path d="M28 53h103M39 46h1m7 0h1m7 0h1"/><g fill="#fff4ef"><ellipse cx="56" cy="76" rx="14" ry="11"/><ellipse cx="86" cy="72" rx="13" ry="10"/><circle cx="108" cy="85" r="9"/></g>
- <path d="M55 78v3m29-8v3m21 10v1M40 69l28 5m5-5 25-7M61 106q12-15 29-4" fill="none"/></svg></div><figcaption>Three dashboards later, he finds the sale. Now he has to take the bell off the door.</figcaption></figure></li>
-        <li><figure><div class="scene" role="img" aria-label="A tiny stack sulks beside Dave and Mr. Sane."><img class="" src="assets/story/dave-calm.webp" width="219" height="524" alt="Dave, calm again" loading="lazy" decoding="async"><img class="cat" src="assets/story/mr-sane-paw.webp" width="364" height="381" alt="Mr. Sane in his gold monocle" loading="lazy" decoding="async"><svg class="guest" aria-hidden="true" viewBox="0 0 160 160" fill="#ab55cd" stroke="#301940" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="none" stroke="#ff6fd8" d="M49 110l-9 33H26m58-33 4 38h12m12-42 14 30h13"/><path transform="rotate(-12 70 60)" fill="#ff6fd8" d="M11 8h101v84H11Z"/><path transform="rotate(9 80 80)" d="M37 22h107v81H37Z"/><rect x="28" y="38" width="103" height="80" rx="7"/><path d="M28 53h103M39 46h1m7 0h1m7 0h1"/><g fill="#fff4ef"><ellipse cx="56" cy="76" rx="14" ry="11"/><ellipse cx="86" cy="72" rx="13" ry="10"/><circle cx="108" cy="85" r="9"/></g>
- <path d="M55 78v3m29-8v3m21 10v1M40 69l28 5m5-5 25-7M61 106q12-15 29-4" fill="none"/></svg></div><figcaption>Dave checks his connected Stripe, Gumroad and Lemon Squeezy sales in SaneSales. One order, one bell.</figcaption></figure></li>
-      </ol>
-      <div class="trail"><a href="#pricing">Get SaneSales free</a><a href="https://saneapps.com/#episodes">All Dave stories</a></div>
-    </div>
-  </section>
 
     <section class="pricing-section" id="pricing" style="scroll-margin-top: 120px;">
         <div class="container">
