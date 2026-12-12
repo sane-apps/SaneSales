@@ -51,8 +51,8 @@
         .icon { flex-shrink: 0; width: 24px; text-align: center; font-weight: bold; color: var(--accent); }
         .icon-check { color: var(--success); }
         .cta-box { margin-top: 36px; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
-        .btn-large { display: inline-block; background: var(--accent); color: white; padding: 18px 32px; border-radius: 14px; text-decoration: none; font-weight: 700; transition: transform 0.3s; box-shadow: 0 8px 30px var(--accent-glow); }
-        .btn-large.secondary { background: transparent; border: 1px solid var(--border); box-shadow: none; }
+        .btn-large { display: inline-block; background: var(--accent); color: var(--bg-primary); padding: 18px 32px; border-radius: 14px; text-decoration: none; font-weight: 700; transition: transform 0.3s; box-shadow: 0 8px 30px var(--accent-glow); }
+        .btn-large.secondary { color: var(--text-primary); background: transparent; border: 1px solid var(--border); box-shadow: none; }
         .btn-large:hover { transform: translateY(-3px); }
         .comparison-table-wrapper { overflow-x: auto; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-card); }
         .comparison-table { width: 100%; border-collapse: collapse; min-width: 640px; }
@@ -69,6 +69,18 @@
             .faq h3 { margin-top: 28px; }
         .related { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
         .related a { color: var(--accent); text-decoration: none; padding: 10px 16px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.95rem; }
+        @media (max-width: 710px) {
+            .comparison-table { min-width: 0; }
+            .comparison-table, .comparison-table tbody, .comparison-table tr, .comparison-table td { display: block; }
+            .comparison-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+            .comparison-table thead tr { display: grid; width: max-content; }
+            .comparison-table td { padding: 10px 16px; border: 0; }
+            .comparison-table td:first-child { padding-top: 18px; font-weight: 700; color: var(--text-primary); }
+            .comparison-table tr + tr { border-top: 1px solid var(--border); }
+            .comparison-table td::before { display: block; font-size: 0.875rem; font-weight: 700; color: var(--text-muted); }
+            .comparison-table td:nth-child(2)::before { content: "Spreadsheet"; }
+            .comparison-table td:nth-child(3)::before { content: "SaneSales"; }
+        }
     </style>
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"SaneSales vs Spreadsheets for Indie Sales Tracking (2026)","author":{"@type":"Person","name":"Mr. Sane"},"publisher":{"@type":"Organization","name":"SaneSales","url":"https://sanesales.com","logo":{"@type":"ImageObject","url":"https://sanesales.com/images/branding.png"}},"datePublished":"2026-03-06","dateModified":"2026-11-12","image":"https://sanesales.com/images/og-image.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://sanesales.com/sanesales-vs-spreadsheets"},"description":"Compare SaneSales vs spreadsheets for indie sales tracking. Free and open source: live providers, 7D, 30D, custom date ranges, history, and export."}</script>
 
@@ -97,7 +109,7 @@
                 <li><span class="icon icon-check">&#10003;</span> <div><strong>Free and open source</strong> &mdash; connect live providers for revenue and orders</div></li>
                 <li><span class="icon icon-check">&#10003;</span> <div><strong>Every view included</strong>: 7-day, 30-day and custom date ranges, full history and CSV export</div></li>
                 <li><span class="icon icon-check">&#10003;</span> <div><strong>Every store in one app</strong> &mdash; add Stripe, Gumroad and Lemon Squeezy side by side</div></li>
-                <li><span class="icon icon-check">&#10003;</span> <div><strong>Local-first</strong> &mdash; no SaneApps server in the middle for your revenue data, and no third-party dashboard required</div></li>
+                <li><span class="icon icon-check">&#10003;</span> <div><strong>Local-first</strong> &mdash; no SaneApps server in the middle for your revenue data, and no third‑party dashboard required</div></li>
             </ul>
             <div class="cta-box">
                 <a href="/download" class="btn-large">Download SaneSales</a>

@@ -2068,6 +2068,27 @@
  .film-lead .story-demo{margin-top:6px}
 }
 </style>
+<style id="viewport-adjustments">
+html {scroll-padding-bottom:110px}
+#sane-sticky-cta {bottom:calc(10px + env(safe-area-inset-bottom, 0px));box-sizing:border-box}
+#sane-sticky-cta[aria-hidden="true"] {visibility:hidden;pointer-events:none}
+#sane-sticky-cta a {display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box}
+#sane-sticky-cta .sane-sticky-cta__btn {background:#1755ae;color:white}
+#sane-sticky-cta .sane-sticky-cta__btn:hover {background:#0e468f}
+@media(max-width:440px){#sane-sticky-cta .sane-sticky-cta__text{display:none}#sane-sticky-cta .sane-sticky-cta__actions{flex:1;justify-content:space-evenly;font-size:14px}}
+@media(max-height:420px){#sane-sticky-cta{display:none}}
+
+.crypto-addr {display:block;max-width:100%;overflow-x:auto;white-space:nowrap;word-break:normal}
+img.crypto-logo {object-fit:contain}
+a[data-cta="cross_sell_saneapps_hub"],.hero a[href*="ref=website-hero"]:not(.btn),a.logo-family {display:inline-flex;align-items:center;min-height:28px}
+
+.faq-answer-inner a {color:var(--accent);overflow-wrap:anywhere}
+.faq-item:not(.open) .faq-answer {visibility:hidden}
+.faq-item.open .faq-answer {max-height:none}
+</style>
+<style>
+a[href="https://saneapps.com"]{display:inline-flex;align-items:center;min-height:32px}
+</style>
 </head>
 <body>
     <div class="gradient-bg"></div>
@@ -2123,7 +2144,7 @@
             <div class="film-lead" id="dave"><div><p class="film-tag">Dave vs. The Tab Stack</p><h1 class="animate-in delay-2">See today’s sales <em>in one place</em></h1>
             <p class="subtitle animate-in delay-3">
                 <span class="subtitle-line">Check Stripe, Gumroad and Lemon Squeezy in your Mac menu bar.</span>
-                <span class="subtitle-line">Dave had three dashboards open to find one sale.</span>
+                <span class="subtitle-line">Dave had three dashboards open to find one total.</span>
             </p>
 
             <div class="cta-buttons animate-in delay-4">
@@ -2131,9 +2152,9 @@
             </div>
 
             </div><div class="dave-film">
-  <video controls playsinline preload="none" poster="/films/ec75433d/16x9.jpg" aria-label="Dave vs. The Tab Stack. Dave opens three dashboards to check one sale. See all three stores together in SaneSales.">
-    <source media="(max-width:600px) and (orientation:portrait)" src="/films/ec75433d/9x16.mp4" type="video/mp4">
-    <source src="/films/ec75433d/16x9.mp4" type="video/mp4">
+  <video controls playsinline preload="none" poster="/films/de996645a3/16x9.jpg" aria-label="Dave vs. The Tab Stack. Dave opens three dashboards to check two weeks of sales. See all three stores together in SaneSales.">
+    <source media="(max-width:600px) and (orientation:portrait)" src="/films/de996645a3/9x16.mp4" type="video/mp4">
+    <source src="/films/de996645a3/16x9.mp4" type="video/mp4">
   </video>
   <button hidden class="film-cover" type="button" aria-label="Play Dave vs. The Tab Stack · 44 seconds">
     <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="#071329" fill-opacity=".85" stroke="currentColor" stroke-width="3"/><path fill="currentColor" d="M32 23L59 40L32 57Z"/></svg>
@@ -2148,7 +2169,7 @@
   const portrait = matchMedia(video.querySelector('source').media);
   function reset() {
     video.controls = false;
-    video.poster = '/films/ec75433d/' + (portrait.matches ? '9x16' : '16x9') + '.jpg';
+    video.poster = '/films/de996645a3/' + (portrait.matches ? '9x16' : '16x9') + '.jpg';
     cover.hidden = false;
   }
   reset();
@@ -2169,9 +2190,9 @@
   "@context": "https://schema.org",
   "@type": "VideoObject",
   "name": "Dave vs. The Tab Stack | SaneSales",
-  "description": "Dave opens three dashboards to check one sale. See all three stores together in SaneSales.",
-  "thumbnailUrl": "https://sanesales.com/films/ec75433d/16x9.jpg",
-  "contentUrl": "https://sanesales.com/films/ec75433d/16x9.mp4",
+  "description": "Dave opens three dashboards to check two weeks of sales. See all three stores together in SaneSales.",
+  "thumbnailUrl": "https://sanesales.com/films/de996645a3/16x9.jpg",
+  "contentUrl": "https://sanesales.com/films/de996645a3/16x9.mp4",
   "uploadDate": "2026-12-12",
   "duration": "PT44S"
 }
@@ -2403,7 +2424,7 @@
     <section class="comparison" id="compare">
         <div class="container">
             <h2 class="section-title">Why Not Baremetrics or ChartMogul?</h2>
-            <p class="section-subtitle">Baremetrics and ChartMogul are browser-based billing analytics tools. SaneSales is a free native app that reads Stripe, Gumroad and Lemon Squeezy straight from your own devices. No monthly analytics bill.</p>
+            <p class="section-subtitle">Baremetrics and ChartMogul are browser‑based billing analytics tools. SaneSales is a free native app that reads Stripe, Gumroad and Lemon Squeezy straight from your own devices. No monthly analytics bill.</p>
             <div class="comparison-table-wrapper">
                 <table class="comparison-table">
                     <thead>
@@ -2541,7 +2562,7 @@
                     </tbody>
                 </table>
             </div>
-            <p class="comparison-footnote">Your sales data, customers and provider keys never touch a SaneApps server. Still tracking sales in a spreadsheet? <a href="sanesales-vs-spreadsheets.html">See SaneSales vs spreadsheets.</a> Competitor prices and built-in integrations were checked on each vendor's site on 12 Nov 2026.</p>
+            <p class="comparison-footnote">Your sales data, customers and provider keys never touch a SaneApps server. Still tracking sales in a spreadsheet? <a href="sanesales-vs-spreadsheets.html">See SaneSales vs spreadsheets.</a> Competitor prices and built‑in integrations were checked on each vendor's site on 12 Nov 2026.</p>
             <p class="section-subtitle" style="margin: 40px auto 0;"><a href="/download" data-cta="download_trial_after_compare" style="color: var(--accent); font-weight: 700; text-decoration: none;">Download SaneSales &rarr;</a></p>
         </div>
     </section>
@@ -2902,7 +2923,21 @@
 </style>
 <script>
 (function(){var b=document.getElementById("sane-sticky-cta");if(!b)return;var f=document.querySelector("footer");
-function u(){var y=window.scrollY||0,h=window.innerHeight;var nearEnd=f&&f.getBoundingClientRect().top<h;var show=y>h*0.9&&!nearEnd;b.classList.toggle("is-visible",show);b.setAttribute("aria-hidden",show?"false":"true");b.querySelectorAll("a").forEach(function(a){a.tabIndex=show?0:-1})}
+var blockers = Array.from(document.querySelectorAll('main video, .dave-film, #feed-film, .demo-link, main button, main summary, main input, main select, main a[href], .brew-install'));
+function u() {
+  var h = window.innerHeight, box = b.getBoundingClientRect();
+  var show = window.scrollY > h * .9 && h > 420 && !(f && f.getBoundingClientRect().top < h);
+  if (show) {
+    var top = h - box.height - (parseFloat(getComputedStyle(b).bottom) || 0);
+    show = !blockers.some(function(el) {
+      var r = el.getBoundingClientRect();
+      return r.width && r.bottom > top - 4 && r.top < h && r.right > box.left && r.left < box.right;
+    });
+  }
+  b.classList.toggle('is-visible', show);
+  b.setAttribute('aria-hidden', String(!show));
+  b.querySelectorAll('a').forEach(function(a){a.tabIndex=show?0:-1});
+}
 window.addEventListener("scroll",u,{passive:true});window.addEventListener("resize",u);u();})();
 </script>
 </body>
