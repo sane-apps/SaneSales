@@ -2,9 +2,7 @@
 
 # SaneSales
 
-### Bring Sanity to Your Sales Tracking
-
-**Private revenue tracking for indie sellers using Lemon Squeezy, Gumroad, and Stripe**
+### All your sales in one place, including your Lemon Squeezy history
 
 [![GitHub stars](https://img.shields.io/github/stars/sane-apps/SaneSales?style=flat-square)](https://github.com/sane-apps/SaneSales/stargazers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
@@ -31,7 +29,7 @@ You sell on more than one storefront. Every morning you check three dashboards, 
 
 ## The Solution
 
-SaneSales pulls your sales data from all three platforms into one private native app for Mac, iPhone, iPad, and Apple Watch. Live provider connections, revenue, orders, products, charts, widgets, menu bar totals, and export stay on your device.
+SaneSales pulls your sales data from your connected platforms into one private native app for Mac, iPhone, iPad, and Apple Watch. Live provider connections, revenue, orders, products, charts, widgets, menu bar totals, and export stay on your device.
 
 | | |
 |---|---|
@@ -65,6 +63,24 @@ SaneSales pulls your sales data from all three platforms into one private native
 | **Lemon Squeezy** | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Gumroad** | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Stripe** | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Paddle Billing** | ✅ | ✅ | — | ✅ | ✅ |
+| **Polar** | ✅ | ✅ | — | ✅ | ✅ |
+
+Use a live Paddle Billing key with `transaction.read` or a Polar organization token with `orders:read`. These connections read orders without importing a product catalog.
+
+### Keep your Lemon Squeezy history
+
+1. Connect Lemon Squeezy in **Settings → Providers**.
+2. Select **Save all orders**. Check the saved count on each device.
+3. Before disconnecting, use **Update history** to include recent orders and refunds.
+
+Each device keeps its own archive after you disconnect. From April 1, 2027 UTC, the app shows read-only history and stops requesting Lemon Squeezy orders. **Remove history** clears the archive. A connected account can still show live data before the cutoff.
+
+### Check License Kit activity
+
+Run `node tools/export-sales.mjs --remote` in your [License Kit](https://saneapps.com/license-kit/) project. See the kit instructions for optional Stripe charge, product, and price mappings.
+
+In **Settings → Providers → License Kit**, choose **View activity**, then **Import License Kit JSON**. Select the export. Import a new file to refresh local status. The viewer matches Stripe charges or payment intents and shows activations separately. Only Stripe supplies revenue for those sales.
 
 ---
 
@@ -81,7 +97,7 @@ SaneSales is the opposite:
 
 | Feature | SaneSales | Baremetrics | ChartMogul | Spreadsheets |
 |---------|:---------:|:-----------:|:----------:|:------------:|
-| **Multi-provider** | ✅ LemonSqueezy + Gumroad + Stripe | Cloud integrations | Cloud integrations | Manual |
+| **Multi-provider** | ✅ Stripe, Paddle, Polar, Gumroad, Lemon Squeezy | Cloud integrations | Cloud integrations | Manual |
 | **LemonSqueezy support** | ✅ | ❌ | ❌ | Manual |
 | **Gumroad support** | ✅ | ❌ | ❌ | Manual |
 | **Refund-aware revenue** | ✅ Net after refunds | ✅ | ✅ | Manual |
@@ -114,7 +130,7 @@ Or [build from source](#development) — it's MIT licensed.
 
 ## How It Works
 
-1. **Connect** — Paste your API key from LemonSqueezy, Gumroad, or Stripe
+1. **Connect** — Enter a key for Stripe, Paddle Billing, Polar, Gumroad, or Lemon Squeezy
 2. **Sync** — SaneSales fetches your orders, products, and revenue directly from the provider APIs
 3. **Track** — See everything in one dashboard with charts, shared date ranges, search, and export
 
@@ -162,7 +178,7 @@ Use the shared wrapper for normal build/test verification so local checks match 
 ```
 Core/
   Models/          Order, Product, Store, SalesMetrics (Codable, Sendable)
-  Services/        SalesProvider protocol, LemonSqueezy/Gumroad/Stripe actors
+  Services/        OrderProvider and SalesProvider adapters, local archives
   SalesManager     @MainActor @Observable — central state coordinator
 
 iOS/

@@ -50,6 +50,8 @@ struct SettingsProviderManagementAccessibilityModifier: ViewModifier {
             content.accessibilityIdentifier("settings.provider.gumroad.manage")
         case .stripe:
             content.accessibilityIdentifier("settings.provider.stripe.manage")
+        case .paddle, .polar:
+            content.accessibilityIdentifier("settings.provider.\(provider.rawValue).manage")
         }
     }
 }

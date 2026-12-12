@@ -103,7 +103,11 @@ struct SaneSalesMacSettingsView: View {
                 }
             }
         } message: {
-            Text(SaneSalesSettingsCopy.disconnectConfirmationMessage)
+            if removingProvider == .lemonSqueezy, manager.historyCount > 0 {
+                Text("This removes the API key. Your saved order history stays on this device.")
+            } else {
+                Text(SaneSalesSettingsCopy.disconnectConfirmationMessage)
+            }
         }
         .sheet(item: $proUpsellFeature) { feature in
             ProUpsellView(feature: feature, licenseService: licenseService)
@@ -235,11 +239,24 @@ struct SaneSalesMacSettingsView: View {
     private var providersTab: some View {
         settingsScrollView {
             CompactSection(SaneSalesSettingsCopy.providersSectionTitle, icon: "link.circle.fill", iconColor: SaneSettingsIconSemantic.sync.color) {
-                providerRow(.lemonSqueezy, isConnected: manager.isLemonSqueezyConnected)
+                if !manager.isHistoryOnly {
+                    providerRow(.lemonSqueezy, isConnected: manager.isLemonSqueezyConnected)
+                    CompactDivider()
+                }
+                LemonHistoryView {
+                    removingProvider = .lemonSqueezy
+                    showRemoveConfirmation = true
+                }
                 CompactDivider()
                 providerRow(.gumroad, isConnected: manager.isGumroadConnected)
                 CompactDivider()
                 providerRow(.stripe, isConnected: manager.isStripeConnected)
+                CompactDivider()
+                providerRow(.paddle, isConnected: manager.connectedProviders.contains(.paddle))
+                CompactDivider()
+                providerRow(.polar, isConnected: manager.connectedProviders.contains(.polar))
+                CompactDivider()
+                LicenseKitSettingsRow()
             }
         }
     }
@@ -424,6 +441,8 @@ struct SaneSalesMacSettingsView: View {
             manager.removeGumroadAPIKey()
         case .stripe:
             manager.removeStripeAPIKey()
+        case .paddle, .polar:
+            manager.disconnectBilling(provider)
         }
     }
 
@@ -601,6 +620,10 @@ struct SaneSalesMacSettingsView: View {
             SaneSalesSettingsCopy.gumroadAPIHelpText
         case .stripe:
             SaneSalesSettingsCopy.stripeAPIHelpText
+        case .paddle:
+            "Use a live Paddle Billing API key with transaction.read permission."
+        case .polar:
+            "Use a Polar organization token with orders:read permission."
         }
     }
 
@@ -615,6 +638,8 @@ struct SaneSalesMacSettingsView: View {
                 await manager.setGumroadAPIKey(key)
             case .stripe:
                 await manager.setStripeAPIKey(key)
+            case .paddle, .polar:
+                await manager.connectBilling(provider, key: key)
             }
 
             isValidating = false

@@ -6,6 +6,47 @@ final class SaneSalesIOSUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testMigrationSources() throws {
+        let app = launchProOnboarding()
+        defer { app.terminate() }
+        func capture(_ name: String) {
+            let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        let polar = app.buttons["onboarding.provider.polar"]
+        XCTAssertTrue(polar.waitForExistence(timeout: 8))
+        capture("Onboarding")
+        if !polar.isHittable { app.swipeUp() }
+        polar.tap()
+        XCTAssertEqual(app.staticTexts["onboarding.apiKeyLabel"].label, "Polar API Key")
+        capture("Polar")
+        app.buttons["onboarding.provider.paddle"].tap()
+        XCTAssertEqual(app.staticTexts["onboarding.apiKeyLabel"].label, "Paddle API Key")
+        capture("Paddle")
+        app.terminate()
+        _ = launchProDemo()
+        openMainSection("Settings", in: app)
+        let kit = app.buttons["settings.licenseKit.open"]
+        XCTAssertTrue(kit.waitForExistence(timeout: 6))
+        for _ in 0..<3 where !kit.isHittable { app.swipeUp() }
+        XCTAssertTrue(app.buttons["settings.provider.paddle.connect"].exists)
+        XCTAssertTrue(app.buttons["settings.provider.polar.connect"].exists)
+        if kit.frame.maxY > app.frame.height * 0.75 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+            start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.46)))
+        }
+        capture("Providers")
+        kit.tap()
+        let load = app.buttons["Import License Kit JSON"]
+        XCTAssertTrue(load.waitForExistence(timeout: 5))
+        XCTAssertTrue(load.isEnabled)
+        capture("Kit")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(kit.waitForExistence(timeout: 5))
+    }
+
     func testOnboardingProviderSwitchUpdatesLabelAndHelp() {
         let app = launchProOnboarding()
 

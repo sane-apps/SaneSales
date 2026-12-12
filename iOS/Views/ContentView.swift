@@ -367,12 +367,14 @@ extension Notification.Name {
 
 struct OnboardingView: View {
     private let phi: CGFloat = 1.618
-    private let providerOptions: [SalesProviderType] = [.lemonSqueezy, .gumroad, .stripe]
+    private var providerOptions: [SalesProviderType] {
+        SalesProviderType.allCases.filter { $0 != .lemonSqueezy || !manager.isHistoryOnly }
+    }
     @Environment(SalesManager.self) private var manager
     @Environment(LicenseService.self) private var licenseService
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
-    @State private var selectedProvider: SalesProviderType = .lemonSqueezy
+    @State private var selectedProvider: SalesProviderType = LemonHistory.isReadOnly() ? .stripe : .lemonSqueezy
     @State private var apiKey = ""
     @State private var isValidating = false
     @State private var showError = false
@@ -438,7 +440,7 @@ struct OnboardingView: View {
             Text("SaneSales")
                 .font(.system(.largeTitle, design: .rounded).weight(.bold))
 
-            Text("Track sales from your existing\nLemon Squeezy, Gumroad, and Stripe accounts.")
+            Text("All your sales in one place, including your Lemon Squeezy history.")
                 .font(.body)
                 .foregroundStyle(Color.textMuted)
                 .multilineTextAlignment(.center)
@@ -458,7 +460,7 @@ struct OnboardingView: View {
                     .font(.saneSubheadlineBold)
                     .foregroundStyle(.white)
 
-                Text("Try demo data right away, or connect live Lemon Squeezy, Gumroad, and Stripe accounts.")
+                Text("Try the demo or connect a sales account.")
                     .font(.saneFootnote)
                     .foregroundStyle(.white)
                     .fixedSize(horizontal: false, vertical: true)
@@ -586,6 +588,8 @@ struct OnboardingView: View {
         switch selectedProvider {
         case .lemonSqueezy: "lemonsqueezy.com \u{2192} Settings \u{2192} API"
         case .gumroad: "gumroad.com \u{2192} Settings \u{2192} Advanced \u{2192} Applications"
+        case .paddle: "Use a live Paddle Billing key with transaction.read permission."
+        case .polar: "Use a Polar organization token with orders:read permission."
         case .stripe: "dashboard.stripe.com \u{2192} Developers \u{2192} API keys (use Secret key)"
         }
     }
@@ -644,6 +648,8 @@ struct OnboardingView: View {
                 await manager.setGumroadAPIKey(key)
             case .stripe:
                 await manager.setStripeAPIKey(key)
+            case .paddle, .polar:
+                await manager.connectBilling(provider, key: key)
             }
             isValidating = false
             if success {
@@ -702,6 +708,8 @@ private extension View {
             accessibilityIdentifier("onboarding.provider.gumroad")
         case .stripe:
             accessibilityIdentifier("onboarding.provider.stripe")
+        case .paddle, .polar:
+            accessibilityIdentifier("onboarding.provider.\(provider.rawValue)")
         }
     }
 }

@@ -87,9 +87,15 @@ actor LemonSqueezyProvider: SalesProvider {
     func fetchAllOrders() async throws -> [Order] {
         var allOrders: [Order] = []
         var page = 1
+        var ids = Set<String>()
 
         while true {
+            try Task.checkCancellation()
             let result = try await fetchOrders(page: page)
+            guard result.lastPage >= page || (page == 1 && result.orders.isEmpty && result.lastPage == 0),
+                  !result.orders.isEmpty || (page == 1 && !result.hasMore),
+                  result.orders.allSatisfy({ ids.insert($0.id).inserted })
+            else { throw URLError(.cannotParseResponse) }
             allOrders.append(contentsOf: result.orders)
             if !result.hasMore { break }
             page += 1

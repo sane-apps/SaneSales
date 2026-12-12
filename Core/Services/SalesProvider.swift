@@ -1,15 +1,15 @@
 import Foundation
 
-/// Protocol for sales platform API adapters.
-/// Each provider (LemonSqueezy, Gumroad, Stripe) implements this.
-protocol SalesProvider: Sendable {
+protocol OrderProvider: Sendable {
     var providerType: SalesProviderType { get }
-
-    func fetchOrders(page: Int, pageSize: Int) async throws -> OrdersPage
     func fetchAllOrders() async throws -> [Order]
+    func validateAPIKey(_ key: String) async throws -> Bool
+}
+
+protocol SalesProvider: OrderProvider {
+    func fetchOrders(page: Int, pageSize: Int) async throws -> OrdersPage
     func fetchProducts() async throws -> [Product]
     func fetchStore() async throws -> Store
-    func validateAPIKey(_ key: String) async throws -> Bool
 }
 
 struct OrdersPage: Sendable {

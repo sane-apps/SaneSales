@@ -363,7 +363,7 @@ import SwiftUI
                                     freeFeatures: [
                                         (icon: "play.circle", text: "Demo mode to explore"),
                                         (icon: "chart.bar", text: "Sample orders, products, and revenue"),
-                                        (icon: "link", text: "Connect Lemon Squeezy, Gumroad, and Stripe"),
+                                        (icon: "link", text: "See all your sales in one place, including your Lemon Squeezy history"),
                                         (icon: "shield", text: "Private local demo data")
                                     ],
                                     proFeatures: Self.onboardingProFeatures,

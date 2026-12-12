@@ -4,82 +4,6 @@ import SwiftUI
     import WidgetKit
 #endif
 
-enum SalesSetupFlowPolicy {
-    static let startupLoadingTimeout: TimeInterval = 4
-
-    static func welcomeOverride(
-        arguments: [String] = CommandLine.arguments,
-        environment: [String: String] = ProcessInfo.processInfo.environment
-    ) -> Bool? {
-        if arguments.contains("--force-onboarding") {
-            return false
-        }
-
-        if arguments.contains("--skip-onboarding") || environment["SANEAPPS_SKIP_ONBOARDING"] == "1" {
-            return true
-        }
-
-        return nil
-    }
-
-    static func hasUsableContent(ordersCount: Int, productsCount: Int) -> Bool {
-        ordersCount > 0 || productsCount > 0
-    }
-
-    static func shouldTreatInitialRefreshFailureAsConnectionFailure(
-        error: SalesAPIError?,
-        ordersCount: Int,
-        productsCount: Int
-    ) -> Bool {
-        error != nil && !hasUsableContent(ordersCount: ordersCount, productsCount: productsCount)
-    }
-
-    static func shouldShowStartupLoading(
-        isWaitingForPurchaseState: Bool,
-        hasTimedOut: Bool = false,
-        arguments: [String] = CommandLine.arguments,
-        environment: [String: String] = ProcessInfo.processInfo.environment
-    ) -> Bool {
-        guard welcomeOverride(arguments: arguments, environment: environment) == nil else {
-            return false
-        }
-
-        return isWaitingForPurchaseState && !hasTimedOut
-    }
-
-    static func shouldShowInitialSetup(
-        hasSeenWelcome: Bool,
-        demoModeEnabled: Bool,
-        hasConnectedProviders: Bool,
-        hasAnyData: Bool,
-        hasError: Bool,
-        arguments: [String] = CommandLine.arguments,
-        environment: [String: String] = ProcessInfo.processInfo.environment
-    ) -> Bool {
-        if arguments.contains("--force-onboarding") {
-            return true
-        }
-
-        if arguments.contains("--skip-onboarding") || environment["SANEAPPS_SKIP_ONBOARDING"] == "1" {
-            return false
-        }
-
-        if arguments.contains("--demo") || demoModeEnabled {
-            return false
-        }
-
-        guard hasSeenWelcome || hasConnectedProviders else {
-            return true
-        }
-
-        if hasError && !hasAnyData {
-            return true
-        }
-
-        return false
-    }
-}
-
 /// Central state manager for all sales data. Coordinates providers, caching, and UI state.
 @MainActor
 @Observable
@@ -150,7 +74,7 @@ final class SalesManager {
     }
 
     var isAnyConnected: Bool {
-        isLemonSqueezyConnected || isGumroadConnected || isStripeConnected
+        !connectedProviders.isEmpty
     }
 
     /// Most common currency across all orders (falls back to store currency, then USD).
@@ -164,16 +88,20 @@ final class SalesManager {
 
     var connectedProviders: [SalesProviderType] {
         var result: [SalesProviderType] = []
-        if isLemonSqueezyConnected { result.append(.lemonSqueezy) }
+        if isLemonSqueezyConnected || (!isDemoModeActive && historyCount > 0) { result.append(.lemonSqueezy) }
         if isGumroadConnected { result.append(.gumroad) }
         if isStripeConnected { result.append(.stripe) }
+        if !isDemoModeActive {
+            result += SalesProviderType.billing.filter { billingProviders[$0] != nil }
+        }
         return result
     }
 
     var hasStoredProviderCredentials: Bool {
         KeychainService.exists(account: KeychainService.lemonSqueezyAPIKey) ||
             KeychainService.exists(account: KeychainService.gumroadAPIKey) ||
-            KeychainService.exists(account: KeychainService.stripeAPIKey)
+            KeychainService.exists(account: KeychainService.stripeAPIKey) ||
+            SalesProviderType.billing.contains { KeychainService.exists(account: $0.billingAccount) }
     }
 
     /// True when a free-tier user tries to add a second provider.
@@ -250,12 +178,24 @@ final class SalesManager {
 
     // MARK: - Providers
 
-    private var lemonSqueezyProvider: LemonSqueezyProvider?
-    private var gumroadProvider: GumroadProvider?
-    private var stripeProvider: StripeProvider?
-    private let cache = CacheService()
+    var lemonSqueezyProvider: LemonSqueezyProvider?
+    var gumroadProvider: GumroadProvider?
+    var stripeProvider: StripeProvider?
+    let cache: CacheService
+    var billingProviders: [SalesProviderType: BillingProvider] = [:]
+    let archive: LemonHistory
+    var savedHistory: [Order] = []
+    var historyCount: Int { savedHistory.count }
+    var isImportingHistory = false
+    var historyMessage: String?
+    private let now: () -> Date
+    var isHistoryOnly: Bool { LemonHistory.isReadOnly(at: now()) }
 
-    init() {
+    init(archive: LemonHistory = LemonHistory(), cache: CacheService = CacheService(),
+         now: @escaping () -> Date = Date.init) {
+        self.now = now
+        self.cache = cache
+        self.archive = archive
         applyLaunchBootstrapIfNeeded()
 
         if CommandLine.arguments.contains("--force-onboarding") {
@@ -312,6 +252,16 @@ final class SalesManager {
     // MARK: - Configuration
 
     func configureProviders() {
+        do {
+            savedHistory = try archive.read()
+        } catch {
+            historyMessage = "Couldn’t open your saved history."
+        }
+        for type in SalesProviderType.billing {
+            if let key = KeychainService.loadString(account: type.billingAccount) {
+                billingProviders[type] = BillingProvider(providerType: type, apiKey: key)
+            }
+        }
         if let key = KeychainService.loadString(account: KeychainService.lemonSqueezyAPIKey) {
             lemonSqueezyProvider = LemonSqueezyProvider(apiKey: key)
         }
@@ -320,132 +270,6 @@ final class SalesManager {
         }
         if let key = KeychainService.loadString(account: KeychainService.stripeAPIKey) {
             stripeProvider = StripeProvider(apiKey: key)
-        }
-    }
-
-    // MARK: - LemonSqueezy Key Management
-
-    func setLemonSqueezyAPIKey(_ key: String) async -> Bool {
-        let normalizedKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !normalizedKey.isEmpty else {
-            error = .invalidAPIKey
-            return false
-        }
-
-        guard allowProviderConnection(.lemonSqueezy) else {
-            return false
-        }
-
-        let provider = LemonSqueezyProvider(apiKey: normalizedKey)
-        do {
-            let valid = try await provider.validateAPIKey(normalizedKey)
-            if valid {
-                exitDemoModeForLiveProviderConnection()
-                KeychainService.save(string: normalizedKey, account: KeychainService.lemonSqueezyAPIKey)
-                lemonSqueezyProvider = provider
-                isLemonSqueezyConnected = true
-                await refresh()
-                return true
-            }
-            error = .invalidAPIKey
-            return false
-        } catch {
-            self.error = error as? SalesAPIError ?? .networkError(underlying: error)
-            return false
-        }
-    }
-
-    func removeLemonSqueezyAPIKey() {
-        KeychainService.delete(account: KeychainService.lemonSqueezyAPIKey)
-        lemonSqueezyProvider = nil
-        isLemonSqueezyConnected = false
-        Task {
-            await removeProviderData(for: .lemonSqueezy)
-            reloadWidgets()
-        }
-    }
-
-    // MARK: - Gumroad Key Management
-
-    func setGumroadAPIKey(_ key: String) async -> Bool {
-        let normalizedKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !normalizedKey.isEmpty else {
-            error = .invalidAPIKey
-            return false
-        }
-
-        guard allowProviderConnection(.gumroad) else {
-            return false
-        }
-
-        let provider = GumroadProvider(apiKey: normalizedKey)
-        do {
-            let valid = try await provider.validateAPIKey(normalizedKey)
-            if valid {
-                exitDemoModeForLiveProviderConnection()
-                KeychainService.save(string: normalizedKey, account: KeychainService.gumroadAPIKey)
-                gumroadProvider = provider
-                isGumroadConnected = true
-                await refresh()
-                return true
-            }
-            error = .invalidAPIKey
-            return false
-        } catch {
-            self.error = error as? SalesAPIError ?? .networkError(underlying: error)
-            return false
-        }
-    }
-
-    func removeGumroadAPIKey() {
-        KeychainService.delete(account: KeychainService.gumroadAPIKey)
-        gumroadProvider = nil
-        isGumroadConnected = false
-        Task {
-            await removeProviderData(for: .gumroad)
-            reloadWidgets()
-        }
-    }
-
-    // MARK: - Stripe Key Management
-
-    func setStripeAPIKey(_ key: String) async -> Bool {
-        let normalizedKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !normalizedKey.isEmpty else {
-            error = .invalidAPIKey
-            return false
-        }
-
-        guard allowProviderConnection(.stripe) else {
-            return false
-        }
-
-        let provider = StripeProvider(apiKey: normalizedKey)
-        do {
-            let valid = try await provider.validateAPIKey(normalizedKey)
-            if valid {
-                exitDemoModeForLiveProviderConnection()
-                KeychainService.save(string: normalizedKey, account: KeychainService.stripeAPIKey)
-                stripeProvider = provider
-                isStripeConnected = true
-                await refresh()
-                return true
-            }
-            error = .invalidAPIKey
-            return false
-        } catch {
-            self.error = error as? SalesAPIError ?? .networkError(underlying: error)
-            return false
-        }
-    }
-
-    func removeStripeAPIKey() {
-        KeychainService.delete(account: KeychainService.stripeAPIKey)
-        stripeProvider = nil
-        isStripeConnected = false
-        Task {
-            await removeProviderData(for: .stripe)
-            reloadWidgets()
         }
     }
 
@@ -487,13 +311,17 @@ final class SalesManager {
 
         // Fetch from all connected providers concurrently
         await withTaskGroup(of: ProviderResult.self) { group in
-            if let provider = lemonSqueezyProvider {
+            if !isHistoryOnly, let provider = lemonSqueezyProvider {
                 group.addTask { await Self.fetchProvider(provider) }
             }
             if let provider = gumroadProvider {
                 group.addTask { await Self.fetchProvider(provider) }
             }
             if let provider = stripeProvider {
+                group.addTask { await Self.fetchProvider(provider) }
+            }
+
+            for provider in billingProviders.values {
                 group.addTask { await Self.fetchProvider(provider) }
             }
 
@@ -510,8 +338,18 @@ final class SalesManager {
             }
         }
 
-        // Sort orders newest first
-        allOrders.sort { $0.createdAt > $1.createdAt }
+        guard !isDemoModeActive, hasLiveProviderAccess else {
+            isLoading = false
+            return
+        }
+        let connected = Set(connectedProviders)
+        allOrders.removeAll { !connected.contains($0.provider) }
+        allProducts.removeAll { !connected.contains($0.provider) }
+        allStores.removeAll { !connected.contains($0.provider) }
+        if isHistoryOnly && isLemonSqueezyConnected {
+            let previous = orders.isEmpty ? await cache.loadCachedOrders() ?? [] : orders
+            allOrders += previous.filter { $0.provider == .lemonSqueezy }
+        }
 
         guard !allOrders.isEmpty || !allProducts.isEmpty || !allStores.isEmpty || error == nil else {
             // A total provider failure should not wipe usable offline history.
@@ -520,6 +358,18 @@ final class SalesManager {
             return
         }
 
+        allOrders = LemonHistory.merge(saved: savedHistory, live: allOrders)
+        if historyCount > 0 && !isImportingHistory && !isHistoryOnly {
+            let updated = allOrders.filter { $0.provider == .lemonSqueezy }
+            if updated != savedHistory {
+                do {
+                    try archive.save(updated)
+                    savedHistory = updated
+                } catch {
+                    historyMessage = "Couldn’t update saved orders. Your previous history is unchanged."
+                }
+            }
+        }
         orders = allOrders
         products = allProducts
         stores = allStores
@@ -533,7 +383,7 @@ final class SalesManager {
         reloadWidgets()
     }
 
-    private func allowProviderConnection(_ provider: SalesProviderType) -> Bool {
+    func allowProviderConnection(_ provider: SalesProviderType) -> Bool {
         guard requiresProForProviderConnection(provider) else {
             return true
         }
@@ -542,7 +392,7 @@ final class SalesManager {
         return false
     }
 
-    private func exitDemoModeForLiveProviderConnection() {
+    func exitDemoModeForLiveProviderConnection() {
         guard demoModeAccess || isDemoModeActive || UserDefaults.standard.bool(forKey: "demo_mode") else {
             return
         }
@@ -554,9 +404,13 @@ final class SalesManager {
     }
 
     /// Fetch all data from a single provider. Runs off MainActor.
-    private nonisolated static func fetchProvider(_ provider: any SalesProvider) async -> ProviderResult {
+    private nonisolated static func fetchProvider(_ provider: any OrderProvider) async -> ProviderResult {
         var result = ProviderResult()
         do {
+            guard let provider = provider as? any SalesProvider else {
+                result.orders = try await provider.fetchAllOrders()
+                return result
+            }
             async let fetchedOrders = provider.fetchAllOrders()
             async let fetchedProducts = provider.fetchProducts()
             async let fetchedStore = provider.fetchStore()
@@ -590,8 +444,11 @@ final class SalesManager {
 
     // MARK: - Helpers
 
-    private func removeProviderData(for provider: SalesProviderType) async {
+    func removeProviderData(for provider: SalesProviderType) async {
         orders.removeAll { $0.provider == provider }
+        if provider == .lemonSqueezy {
+            orders = LemonHistory.merge(saved: savedHistory, live: orders)
+        }
         products.removeAll { $0.provider == provider }
         stores.removeAll { $0.provider == provider }
         metrics = SalesMetrics.compute(from: orders)
@@ -618,11 +475,12 @@ final class SalesManager {
     private func loadCachedData() {
         guard hasLiveProviderAccess else { return }
         Task {
-            if let cached = await cache.loadCachedOrders() {
-                guard self.hasLiveProviderAccess else { return }
-                orders = cached
-                metrics = SalesMetrics.compute(from: cached)
-                SharedStore.writeSalesSnapshot(from: cached)
+            let cached = await cache.loadCachedOrders() ?? []
+            guard hasLiveProviderAccess, !isDemoModeActive, orders.isEmpty else { return }
+            if !cached.isEmpty || !savedHistory.isEmpty {
+                orders = LemonHistory.merge(saved: savedHistory, live: cached)
+                metrics = SalesMetrics.compute(from: orders)
+                SharedStore.writeSalesSnapshot(from: orders)
             }
             if let cached = await cache.loadCachedProducts() {
                 guard self.hasLiveProviderAccess else { return }
@@ -728,6 +586,7 @@ final class SalesManager {
         KeychainService.delete(account: KeychainService.lemonSqueezyAPIKey)
         KeychainService.delete(account: KeychainService.gumroadAPIKey)
         KeychainService.delete(account: KeychainService.stripeAPIKey)
+        for type in SalesProviderType.billing { KeychainService.delete(account: type.billingAccount) }
     }
 
     func resetForUITests() {
@@ -736,6 +595,8 @@ final class SalesManager {
         lemonSqueezyProvider = nil
         gumroadProvider = nil
         stripeProvider = nil
+        billingProviders = [:]
+        savedHistory = []
 
         isLemonSqueezyConnected = false
         isGumroadConnected = false
@@ -759,7 +620,7 @@ final class SalesManager {
         reloadWidgets()
     }
 
-    private func reloadWidgets() {
+    func reloadWidgets() {
         #if canImport(WidgetKit)
             WidgetCenter.shared.reloadAllTimelines()
         #endif

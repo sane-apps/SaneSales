@@ -113,6 +113,8 @@ enum SalesProviderType: String, Codable, Sendable, CaseIterable, Identifiable {
     case lemonSqueezy = "lemonsqueezy"
     case gumroad
     case stripe
+    case paddle
+    case polar
 
     var id: String { rawValue }
 
@@ -121,6 +123,8 @@ enum SalesProviderType: String, Codable, Sendable, CaseIterable, Identifiable {
         case .lemonSqueezy: "Lemon Squeezy"
         case .gumroad: "Gumroad"
         case .stripe: "Stripe"
+        case .paddle: "Paddle"
+        case .polar: "Polar"
         }
     }
 
@@ -129,6 +133,8 @@ enum SalesProviderType: String, Codable, Sendable, CaseIterable, Identifiable {
         case .lemonSqueezy: "cart.fill"
         case .gumroad: "bag.fill"
         case .stripe: "creditcard.fill"
+        case .paddle: "ferry.fill"
+        case .polar: "snowflake"
         }
     }
 }

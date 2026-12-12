@@ -477,6 +477,8 @@ struct WatchDashboardView: View {
             return Color(red: 0.988, green: 0.761, blue: 0.200)
         case .gumroad:
             return Color(red: 1.0, green: 0.565, blue: 0.910)
+        case .paddle: return .yellow
+        case .polar: return .cyan
         case .stripe:
             return Color(red: 0.388, green: 0.357, blue: 1.0)
         }

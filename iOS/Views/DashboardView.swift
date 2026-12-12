@@ -1139,7 +1139,8 @@ extension DashboardView {
 
     func isProviderConnected(_ provider: SalesProviderType) -> Bool {
         switch provider {
-        case .lemonSqueezy: manager.isLemonSqueezyConnected
+        case .lemonSqueezy: manager.isHistoryOnly || manager.connectedProviders.contains(provider)
+        case .paddle, .polar: manager.connectedProviders.contains(provider)
         case .gumroad: manager.isGumroadConnected
         case .stripe: manager.isStripeConnected
         }

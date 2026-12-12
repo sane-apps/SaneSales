@@ -37,7 +37,9 @@
 ## Key Decisions
 
 ### ADR-001: Provider Protocol Pattern
-Each sales platform is an actor implementing `SalesProvider`. UI code never touches platform APIs directly — only `SalesManager` coordinates providers. Adding Gumroad/Stripe means implementing one actor, zero UI changes.
+`SalesManager` coordinates `OrderProvider` actors. Paddle Billing and Polar need order permission only. Lemon Squeezy, Gumroad, and Stripe implement `SalesProvider` for store and catalog data too.
+
+`LemonHistory` saves complete imports separately from the refresh cache. Live rows supersede archived orders by Lemon Squeezy ID. `LicenseKitSource` imports a local snapshot. `StripeIndex` joins by charge or payment intent and uses price or product IDs for labels. License Kit rows never enter `SalesMetrics`.
 
 ### ADR-002: Client-Side Aggregation
 LemonSqueezy has no daily revenue breakdown endpoint. We fetch all orders and compute `SalesMetrics` client-side (today/MTD/all-time/daily/product). This is fast — 160 orders processes in <1ms.

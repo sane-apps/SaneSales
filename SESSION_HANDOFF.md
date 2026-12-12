@@ -1,3 +1,11 @@
+## 2026-12-12 — Local sales history and read-only sources
+
+- SaneSales stays free and MIT. **Settings → Providers** saves Lemon Squeezy orders per device. The app uses read-only history starting April 1, 2027 UTC. Disconnect keeps saved orders. Remove history clears the archive.
+- Paddle Billing and Polar read orders. The License Kit viewer reads a local JSON export and joins Stripe IDs. It never issues keys or contributes a second copy of revenue.
+- SaneMaster verify passed 99 tests in 12 suites on the Mini. Coverage includes an interrupted second page, restart with the ordinary cache cleared, cutoff, provider pagination, charge deduplication, partial refunds, and duplicate License Kit IDs.
+- The iPhone migration test passed. I inspected the new provider choices, the saved history count after restart, and two synthetic orders in License Kit. The Mac Providers panel shows all five connections and the separate viewer.
+- Stripe Checkout verification covered zero-value sessions only. Positive-value Managed Payments support remains unconfirmed. Paddle and Polar tests use fixtures. No release or deployment.
+
 ## 2026-09-07 12:00 ET — Small settings fix pushed; paid apps take priority
 
 - Owner clarified that paid apps are the focus. Open-source apps receive only cheap, easy maintenance. Broader SaneSales UI/iPad/release audit is parked.

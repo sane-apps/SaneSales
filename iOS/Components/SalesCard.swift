@@ -177,6 +177,8 @@ extension SalesProviderType {
         case .lemonSqueezy: .providerLemonSqueezy
         case .gumroad: .providerGumroad
         case .stripe: .providerStripe
+        case .paddle: .yellow
+        case .polar: .cyan
         }
     }
 }

@@ -57,7 +57,40 @@ actor StripeProvider: SalesProvider {
             cursor = response.data.last?.id
         }
 
-        return allOrders
+        do {
+            let checkouts = try await managedCheckouts()
+            var seen = Set(allOrders.map(\.id))
+            allOrders += checkouts.filter { seen.insert($0.id).inserted }
+        } catch SalesAPIError.serverError(let code) where code == 403 || code == 404 {
+            return allOrders
+        }
+        return allOrders.sorted { $0.createdAt > $1.createdAt }
+    }
+
+    private func managedCheckouts() async throws -> [Order] {
+        var orders: [Order] = []
+        var cursor: String?
+        while true {
+            try Task.checkCancellation()
+            var query = [
+                URLQueryItem(name: "status", value: "complete"),
+                URLQueryItem(name: "limit", value: "100"),
+                URLQueryItem(name: "expand[]", value: "data.payment_intent.latest_charge")
+            ]
+            if let cursor { query.append(URLQueryItem(name: "starting_after", value: cursor)) }
+            let data = try await request(path: "checkout/sessions", queryItems: query)
+            let page = try JSONDecoder.stripe.decode(StripeList<StripeCheckout>.self, from: data)
+            for checkout in page.data where checkout.managedPayments?.enabled == true && checkout.paymentStatus == "paid" {
+                if let charge = checkout.paymentIntent?.latestCharge, let order = order(from: charge) {
+                    orders.append(order)
+                } else if let freeOrder = checkout.zeroValueOrder {
+                    orders.append(freeOrder)
+                }
+            }
+            guard page.hasMore else { return orders }
+            guard let last = page.data.last?.id, last != cursor else { throw URLError(.cannotParseResponse) }
+            cursor = last
+        }
     }
 
     // MARK: - Products
@@ -260,6 +293,42 @@ private struct StripeList<T: Decodable>: Decodable {
     enum CodingKeys: String, CodingKey {
         case data
         case hasMore = "has_more"
+    }
+}
+
+private struct StripeCheckout: Decodable {
+    struct Managed: Decodable { let enabled: Bool }
+    struct Intent: Decodable {
+        let latestCharge: StripeCharge?
+        enum CodingKeys: String, CodingKey { case latestCharge = "latest_charge" }
+    }
+    let id: String
+    let created: Int
+    let currency: String?
+    let amountTotal: Int?
+    let paymentStatus: String
+    let managedPayments: Managed?
+    let paymentIntent: Intent?
+
+    enum CodingKeys: String, CodingKey {
+        case id, created, currency
+        case amountTotal = "amount_total"
+        case paymentStatus = "payment_status"
+        case managedPayments = "managed_payments"
+        case paymentIntent = "payment_intent"
+    }
+
+    var zeroValueOrder: Order? {
+        guard amountTotal == 0, paymentIntent == nil, let currency else { return nil }
+        return Order(
+            id: id, orderNumber: nil, status: .paid, total: 0, subtotal: nil, tax: nil,
+            discountTotal: nil, currency: currency.uppercased(), customerEmail: "", customerName: "",
+            productName: "Stripe Checkout", variantName: nil, createdAt: Date(timeIntervalSince1970: TimeInterval(created)),
+            refundedAt: nil, refundedAmount: nil, provider: .stripe, totalFormatted: nil,
+            subtotalFormatted: nil, taxFormatted: nil, discountTotalFormatted: nil, taxName: nil,
+            taxRate: nil, taxInclusive: nil, receiptURL: nil, identifier: nil, gumroadSaleID: nil,
+            ipCountry: nil, stripePaymentIntentID: nil, paymentMethod: nil
+        )
     }
 }
 

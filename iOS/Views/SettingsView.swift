@@ -1,6 +1,5 @@
 import SaneUI
 
-// swiftlint:disable file_length
 import SwiftUI
 #if os(iOS)
     import UIKit
@@ -83,7 +82,11 @@ struct SettingsView: View {
                             }
                         }
                     } message: {
-                        Text("This will remove the API key and cached data for this provider.")
+                        if removingProvider == .lemonSqueezy, manager.historyCount > 0 {
+                            Text("This removes the API key. Your saved order history stays on this device.")
+                        } else {
+                            Text("This will remove the API key and cached data for this provider.")
+                        }
                     }
                     .task {
                         if licenseService.usesAppStorePurchase {
@@ -163,11 +166,24 @@ struct SettingsView: View {
     private var providersSection: some View {
         GlassSection("Providers", icon: "link.circle.fill", iconColor: SaneSettingsIconSemantic.sync.color) {
             VStack(spacing: 0) {
-                providerRow(.lemonSqueezy, isConnected: manager.isLemonSqueezyConnected)
+                if !manager.isHistoryOnly {
+                    providerRow(.lemonSqueezy, isConnected: manager.isLemonSqueezyConnected)
+                    GlassDivider()
+                }
+                LemonHistoryView {
+                    removingProvider = .lemonSqueezy
+                    showRemoveConfirmation = true
+                }
                 GlassDivider()
                 providerRow(.gumroad, isConnected: manager.isGumroadConnected)
                 GlassDivider()
                 providerRow(.stripe, isConnected: manager.isStripeConnected)
+                GlassDivider()
+                providerRow(.paddle, isConnected: manager.connectedProviders.contains(.paddle))
+                GlassDivider()
+                providerRow(.polar, isConnected: manager.connectedProviders.contains(.polar))
+                GlassDivider()
+                LicenseKitSettingsRow()
             }
         }
     }
@@ -197,19 +213,11 @@ struct SettingsView: View {
                     .font(.saneSubheadlineBold)
                     .foregroundStyle(Color.salesGreen)
                 #else
-                    let connectButton = Button("Connect") {
+                    Button("Connect") {
                         startProviderConnection(provider)
                     }
                     .buttonStyle(SaneActionButtonStyle())
-
-                    switch provider {
-                    case .lemonSqueezy:
-                        connectButton.accessibilityIdentifier("settings.provider.lemonsqueezy.connect")
-                    case .gumroad:
-                        connectButton.accessibilityIdentifier("settings.provider.gumroad.connect")
-                    case .stripe:
-                        connectButton.accessibilityIdentifier("settings.provider.stripe.connect")
-                    }
+                    .accessibilityIdentifier("settings.provider.\(provider.rawValue).connect")
                 #endif
             }
         }
@@ -539,6 +547,7 @@ struct SettingsView: View {
         case .lemonSqueezy: manager.removeLemonSqueezyAPIKey()
         case .gumroad: manager.removeGumroadAPIKey()
         case .stripe: manager.removeStripeAPIKey()
+        case .paddle, .polar: manager.disconnectBilling(provider)
         }
     }
 
@@ -600,143 +609,9 @@ struct SettingsView: View {
     }
 
     private func startProviderConnection(_ provider: SalesProviderType) {
+        guard provider != .lemonSqueezy || !manager.isHistoryOnly else { return }
         editingProvider = provider
         showingKeyEntry = true
-    }
-}
-
-struct ProviderConnectionSheet: View {
-    @Environment(SalesManager.self) private var manager
-    @Environment(\.dismiss) private var dismiss
-
-    let provider: SalesProviderType
-
-    @State private var apiKey = ""
-    @State private var isValidating = false
-    @State private var showError = false
-    @State private var errorTitle = ""
-    @State private var errorMessage = ""
-
-    var body: some View {
-        NavigationStack {
-            VStack(spacing: 20) {
-                Image(systemName: provider.icon)
-                    .font(.system(size: 40))
-                    .foregroundStyle(provider.brandColor)
-                    .padding(.top, 20)
-
-                Text("Connect \(provider.displayName) Account")
-                    .font(.title3.weight(.semibold))
-
-                VStack(alignment: .leading, spacing: 8) {
-                    SecureField("API Key", text: $apiKey)
-                        .textFieldStyle(.roundedBorder)
-                        .textContentType(.password)
-                        .autocorrectionDisabled()
-                    #if os(iOS)
-                        .textInputAutocapitalization(.never)
-                        .keyboardType(.asciiCapable)
-                    #endif
-
-                    Text(keyHelpText)
-                        .font(.saneCallout)
-                        .foregroundStyle(Color.textMuted)
-
-                    Text("Reads your existing sales data. Nothing is modified.")
-                        .font(.saneFootnote)
-                        .foregroundStyle(.white)
-
-                    Text("Saved in iCloud Keychain so your own Apple devices can reconnect automatically.")
-                        .font(.saneFootnote)
-                        .foregroundStyle(.white)
-                }
-                .padding(.horizontal)
-
-                Spacer()
-            }
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    if isValidating {
-                        ProgressView()
-                            .tint(.salesGreen)
-                    } else {
-                        Button("Save") {
-                            saveKey()
-                        }
-                        .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                        .tint(.salesGreen)
-                    }
-                }
-            }
-            .alert(errorTitle, isPresented: $showError) {
-                Button("OK") {}
-            } message: {
-                Text(errorMessage)
-            }
-        }
-    }
-
-    private var keyHelpText: String {
-        switch provider {
-        case .lemonSqueezy: return "lemonsqueezy.com \u{2192} Settings \u{2192} API"
-        case .gumroad: return "gumroad.com \u{2192} Settings \u{2192} Advanced \u{2192} Applications"
-        case .stripe: return "dashboard.stripe.com \u{2192} Developers \u{2192} API keys (use Secret key)"
-        }
-    }
-
-    private func saveKey() {
-        isValidating = true
-        let normalizedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        Task {
-            let success: Bool = switch provider {
-            case .lemonSqueezy:
-                await manager.setLemonSqueezyAPIKey(normalizedKey)
-            case .gumroad:
-                await manager.setGumroadAPIKey(normalizedKey)
-            case .stripe:
-                await manager.setStripeAPIKey(normalizedKey)
-            }
-
-            isValidating = false
-
-            if success {
-                dismiss()
-            } else {
-                switch manager.error {
-                case .invalidAPIKey:
-                    errorTitle = "Invalid API Key"
-                    errorMessage = "The server rejected this key. Check it and try again."
-                case .networkError:
-                    errorTitle = "Connection Failed"
-                    errorMessage = "Couldn't reach the server. Check your internet connection and try again."
-                case .rateLimited:
-                    errorTitle = "Rate Limited"
-                    errorMessage = "Too many requests. Wait a moment and try again."
-                case let .serverError(code):
-                    errorTitle = "Server Error"
-                    errorMessage = "The server returned an error (\(code)). Try again later."
-                case let .proRequired(feature):
-                    errorTitle = "Pro Required"
-                    errorMessage = "\(feature) requires Pro."
-                case .decodingError:
-                    errorTitle = "Provider Response Changed"
-                    errorMessage = "The key worked, but the provider returned data this build could not read. Try again from Settings or wait for the next update."
-                default:
-                    errorTitle = "Connection Failed"
-                    errorMessage = "Could not connect with that key. Check it and try again."
-                }
-                showError = true
-            }
-        }
     }
 }
 

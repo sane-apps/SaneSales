@@ -123,9 +123,9 @@ class SaneSalesCustomerUIActionSweep
       ['iOS/Views/SettingsView.swift', 'providerRow(.lemonSqueezy'],
       ['iOS/Views/SettingsView.swift', 'providerRow(.gumroad'],
       ['iOS/Views/SettingsView.swift', 'providerRow(.stripe'],
-      ['iOS/Views/SettingsView.swift', 'SecureField("API Key"'],
-      ['iOS/Views/SettingsView.swift', 'textContentType(.password)'],
-      ['iOS/Views/SettingsView.swift', '.disabled(apiKey.trimmingCharacters'],
+      ['iOS/Views/AdditionalSourcesView.swift', 'SecureField("API Key"'],
+      ['iOS/Views/AdditionalSourcesView.swift', 'textContentType(.password)'],
+      ['iOS/Views/AdditionalSourcesView.swift', '.disabled(apiKey.trimmingCharacters'],
       ['macOS/SaneSalesSettingsMacView.swift', 'SecureField(SaneSalesSettingsCopy.apiKeyPlaceholder'],
       ['Tests/KeychainServiceTests.swift', "Provider API keys sync through the user's iCloud Keychain"],
       ['Tests/ProviderTests.swift', 'MockURLProtocol']

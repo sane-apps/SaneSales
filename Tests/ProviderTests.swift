@@ -390,3 +390,169 @@ private final class RequestRecorder {
         return copy
     }
 }
+
+struct SalesMigrationTests {
+    @Test("Stripe keeps no-charge managed checkouts and counts a paid charge only once")
+    func managedSessions() async throws {
+        let id = UUID().uuidString
+        let session = makeMockSession(sessionID: id)
+        defer { MockURLProtocol.removeHandler(sessionID: id) }
+        let charge = """
+        {"id":"ch_1","amount":900,"amount_refunded":100,"created":1234,"currency":"usd",
+         "paid":true,"refunded":false,"status":"succeeded","payment_intent":"pi_1"}
+        """
+        MockURLProtocol.withHandler(sessionID: id) { request in
+            let url = try #require(request.url)
+            if url.path == "/v1/charges" {
+                return try makeJSONResponse(url: url, json: """
+                {"data":[\(charge)],"has_more":false}
+                """)
+            }
+            #expect(url.path == "/v1/checkout/sessions")
+            return try makeJSONResponse(url: url, json: """
+            {"data":[
+              {"id":"a","created":1234,"amount_total":900,"payment_status":"paid",
+               "managed_payments":{"enabled":true},"payment_intent":{"latest_charge":\(charge)}},
+              {"id":"b","created":1235,"amount_total":0,"currency":"usd","payment_status":"paid",
+               "managed_payments":{"enabled":true},"payment_intent":null},
+              {"id":"c","created":1236,"amount_total":0,"currency":"usd","payment_status":"unpaid",
+               "managed_payments":{"enabled":true},"payment_intent":null}
+            ],"has_more":false}
+            """)
+        }
+        let orders = try await StripeProvider(apiKey: "fixture", session: session).fetchAllOrders()
+        #expect(orders.map(\.id) == ["b", "ch_1"])
+        #expect(SalesMetrics.compute(from: orders).allTimeRevenue == 800)
+    }
+
+    @Test("A complete import survives restart, retry, a failed page and another provider's refresh")
+    @MainActor
+    func history() async throws {
+        let id = UUID().uuidString
+        let session = makeMockSession(sessionID: id)
+        defer { MockURLProtocol.removeHandler(sessionID: id) }
+        let archive = LemonHistory(directory: FileManager.default.temporaryDirectory.appending(path: id))
+        let cache = CacheService(defaults: UserDefaults(suiteName: id)!)
+        let manager = SalesManager(archive: archive, cache: cache, now: { Date(timeIntervalSince1970: 0) })
+        manager.updateProAccess(isPaidPro: true)
+        manager.lemonSqueezyProvider = LemonSqueezyProvider(apiKey: "fixture", session: session)
+        MockURLProtocol.withHandler(sessionID: id) { request in
+            let url = try #require(request.url)
+            let page = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+                .first { $0.name == "page[number]" }?.value
+            let number = try #require(page)
+            return try makeJSONResponse(url: url, json: """
+            {"data":[{"id":"\(number)","attributes":{"status":"paid","total":799,"currency":"USD",
+            "created_at":"2026-12-0\(number)T01:00:00Z"}}],"meta":{"page":{"last_page":2}}}
+            """)
+        }
+        await manager.importLemonHistory()
+        await manager.importLemonHistory()
+        #expect(manager.historyCount == 2)
+        #expect(manager.orders.map(\.id) == ["2", "1"])
+        MockURLProtocol.withHandler(sessionID: id) { request in
+            let url = try #require(request.url)
+            if url.absoluteString.contains("=2&") { throw URLError(.notConnectedToInternet) }
+            return try makeJSONResponse(url: url, json: """
+            {"data":[{"id":"3","attributes":{"status":"paid","total":900,"currency":"USD",
+            "created_at":"2026-12-03T01:00:00Z"}}],"meta":{"page":{"last_page":2}}}
+            """)
+        }
+        await manager.importLemonHistory()
+        await cache.clearCache()
+        let restarted = SalesManager(archive: archive, cache: cache, now: { .distantFuture })
+        #expect(restarted.historyCount == 2)
+        restarted.updateProAccess(isPaidPro: true)
+        restarted.lemonSqueezyProvider = manager.lemonSqueezyProvider
+        restarted.gumroadProvider = nil
+        restarted.stripeProvider = nil
+        restarted.billingProviders = [:]
+        await restarted.refresh()
+        #expect(restarted.error == nil)
+        #expect(restarted.orders.map(\.id) == ["2", "1"])
+        #expect(restarted.metrics.allTimeRevenue == 1598)
+        let stripe = try #require(DemoData.allOrders.first { $0.provider == .stripe })
+        let merged = LemonHistory.merge(saved: try archive.read(), live: [stripe])
+        #expect(merged.count == 3)
+        #expect(merged.filter { $0.provider == .lemonSqueezy }.map(\.id) == ["2", "1"])
+        restarted.forgetLemonHistory()
+        #expect(try archive.read().isEmpty)
+    }
+
+    @Test("March 31 is the final live day")
+    func cutoff() throws {
+        #expect(!LemonHistory.isReadOnly(at: try Date("2027-03-31T23:59:59Z", strategy: .iso8601)))
+        #expect(LemonHistory.isReadOnly(at: try Date("2027-04-01T00:00:00Z", strategy: .iso8601)))
+    }
+
+    @Test("License Kit joins Stripe charges and prices without adding revenue, and rejects duplicate imports")
+    func licenseKit() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let source = LicenseKitSource(directory: folder)
+        let url = folder.appending(path: "sales.json")
+        let fixture = """
+        {
+          "orders": [
+            {
+              "id": "43",
+              "number": 43,
+              "payment_intent": "pi_fixture_sanelot_43",
+              "product": "sanelot",
+              "amount_total": 999,
+              "currency": "usd",
+              "refunded_at": "2026-12-12T02:00:00.000Z",
+              "created_at": "2026-12-12T01:00:00.000Z",
+              "activations": 0,
+              "charge_id": "ch_fixture_sanelot_43",
+              "product_id": "prod_fixture_sanelot",
+              "price_id": "price_fixture_sanelot_999"
+            },
+            {
+              "id": "42",
+              "number": 42,
+              "payment_intent": "pi_fixture_sanelot_42",
+              "product": "sanelot",
+              "amount_total": 999,
+              "currency": "usd",
+              "refunded_at": null,
+              "created_at": "2026-12-12T00:00:00.000Z",
+              "activations": 1,
+              "charge_id": "ch_fixture_sanelot_42",
+              "product_id": "prod_fixture_sanelot",
+              "price_id": "price_fixture_sanelot_999"
+            }
+          ],
+          "activations": 5,
+          "next": null
+        }
+        """
+        try Data(fixture.utf8).write(to: url)
+        _ = try await source.replace(from: url)
+        _ = try await source.replace(from: url)
+        let result = try #require(try LicenseKitSource(directory: folder).load())
+        #expect(result.activations == 5)
+        #expect(result.orders.map(\.id) == ["43", "42"])
+        #expect(result.orders.first?.refundedAt != nil)
+        let active = try #require(result.orders.last)
+        #expect(active.activations == 1)
+        #expect(active.displayTotal?.contains("9.99") == true)
+        let stripe = """
+        {"id":"ch_fixture_sanelot_42","status":"paid","total":999,"currency":"USD",
+         "customerEmail":"","customerName":"","productName":"Stripe","createdAt":1,"provider":"stripe"}
+        """
+        let product = """
+        {"id":"prod_fixture_sanelot","name":"SaneLot","price":999,"currency":"USD",
+         "status":"active","createdAt":1,"provider":"stripe","stripeDefaultPrice":"price_fixture_sanelot_999"}
+        """
+        let orders = [try JSONDecoder().decode(Order.self, from: Data(stripe.utf8))]
+        let catalog = [try JSONDecoder().decode(Product.self, from: Data(product.utf8))]
+        let index = StripeIndex(orders: orders, catalog: catalog)
+        #expect(index.order(for: active)?.netTotal == 999)
+        #expect(index.name(for: active) == "SaneLot")
+        #expect(index.order(for: result.orders[0]) == nil)
+        try Data(fixture.replacingOccurrences(of: "\"43\"", with: "\"42\"").utf8).write(to: url)
+        await #expect(throws: CocoaError.self) { try await source.replace(from: url) }
+        #expect(try source.load()?.orders.count == 2)
+    }
+}

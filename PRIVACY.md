@@ -2,7 +2,7 @@
 
 > [README](README.md) · [ARCHITECTURE](ARCHITECTURE.md) · [DEVELOPMENT](DEVELOPMENT.md) · [PRIVACY](PRIVACY.md) · [SECURITY](SECURITY.md)
 
-**Last updated: May 6, 2026**
+**Last updated: December 12, 2026**
 
 SaneSales is built to keep your sales data off SaneApps servers and your provider keys in Apple-managed Keychain storage.
 
@@ -20,19 +20,21 @@ SaneSales is built to keep your sales data off SaneApps servers and your provide
 
 - API keys stored in Apple Keychain, with iCloud Keychain sync available for your own Apple devices
 - Cached sales data and settings stored on your device
+- Saved Lemon Squeezy orders, including customer and receipt details, until you remove the archive in Settings
+- Imported License Kit order and activation data until you replace or remove it in Settings. The app reads a file you select and needs no License Kit credential.
 - Searches, filters, dashboards, and exports
 
 ## Network Use
 
 SaneSales uses network access only for:
 
-- Direct API requests to LemonSqueezy, Gumroad, and Stripe after you configure them
+- Direct API requests to Stripe, Paddle, Polar, Gumroad, and Lemon Squeezy after you configure them
 - Sparkle update checks for direct-download macOS builds only
 - A few simple anonymous app and website counts that do not include your API keys, orders, revenue data, name, email address, page path, clicked URL, advertising identifier, or cross-site tracking identifier
 
 ## Third-Party Services
 
-- LemonSqueezy API, Gumroad API, and Stripe API: only if you connect them
+- Stripe, Paddle, Polar, Gumroad, and Lemon Squeezy APIs when connected
 - Apple iCloud Keychain: for syncing provider keys across your own Apple devices when enabled
 - Sparkle: for direct-download macOS app updates only
 - SaneApps distribution service: anonymous app and website button-click counts only
