@@ -1717,6 +1717,7 @@ main .faq-question { padding-block: 14px; }
 footer { padding-block: 32px; }
 footer .footer-links { flex-direction: row; flex-wrap: wrap; gap: 14px 22px; }
 </style>
+  <link rel="preload" as="image" href="/films/de996645a3/9x16.webp" media="(max-width:600px) and (orientation:portrait)" fetchpriority="high">
 </head>
 <body>
     <div class="gradient-bg"></div>
@@ -1768,11 +1769,11 @@ footer .footer-links { flex-direction: row; flex-wrap: wrap; gap: 14px 22px; }
                     <script defer src="https://saneapps.com/assets/download-email-v1.js" data-product="sanesales" crossorigin="anonymous" integrity="sha384-6bez9qITCbJZddURGwgPyOWx8Pr7yRPHRVB/hhr8lsxDmOm0/5xvs4yd70+c004a"></script>
 
             </div><div class="dave-film">
-  <video controls playsinline preload="none" poster="/films/de996645a3/16x9.jpg" aria-label="Dave vs. The Tab Stack. Dave opens three dashboards to check two weeks of sales. See all three stores together in SaneSales.">
+  <video controls playsinline preload="none" aria-label="Dave vs. The Tab Stack. Dave opens three dashboards to check two weeks of sales. See all three stores together in SaneSales.">
     <source media="(max-width:600px) and (orientation:portrait)" src="/films/de996645a3/9x16.mp4" type="video/mp4">
     <source src="/films/de996645a3/16x9.mp4" type="video/mp4">
   </video>
-  <button hidden class="film-cover" type="button" aria-label="See three stores in one dashboard">
+  <button hidden class="film-cover" type="button">
     <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="#071329" fill-opacity=".85" stroke="currentColor" stroke-width="3"/><path fill="currentColor" d="M32 23L59 40L32 57Z"/></svg>
     <strong>See three stores in one dashboard<small>Watch · 44 sec</small></strong>
   </button>
@@ -1785,7 +1786,7 @@ footer .footer-links { flex-direction: row; flex-wrap: wrap; gap: 14px 22px; }
   const portrait = matchMedia(video.querySelector('source').media);
   function reset() {
     video.controls = false;
-    video.poster = '/films/de996645a3/' + (portrait.matches ? '9x16' : '16x9') + '.jpg';
+    video.poster = '/films/de996645a3/' + (portrait.matches ? '9x16.webp' : '16x9.jpg');
     cover.hidden = false;
   }
   reset();
