@@ -182,10 +182,51 @@ appstore:
   privacy_policy_url: "https://sanesales.com/privacy"
   support_url: "https://sanesales.com/support"
   marketing_url: "https://sanesales.com"
+  metadata_next:
+    note: Staged 16 Dec 2026 (App Store marketing pass, RELEASE_SOP 0f). Not used by
+      appstore_submit.rb. Review, then move into appstore.metadata for the next version.
+      Subtitle lives on App Information and is shared by every platform of the app.
+    subtitle: Indie Sales & Revenue Tracker
+    platforms:
+      macos:
+        keywords: lemon,squeezy,gumroad,stripe,orders,refunds,dashboard,income,creator,merchant,menu,bar,widget,mrr
+        description: |-
+          See what sold today across Lemon Squeezy, Gumroad and Stripe, in one window and in your menu bar.
+  
+          SaneSales talks to each store straight from your Mac, so SaneApps never receives your sales, customers or API keys. Try the demo dashboard first, then connect your stores.
+  
+          Free, every feature unlocked, MIT-licensed code.
+  
+          Included: live sales from several stores at once, menu bar total, widgets, order search, product breakdowns, refund-aware totals, custom date ranges, CSV export, and keys synced by iCloud Keychain to your other Apple devices.
+      ios:
+        keywords: lemon,squeezy,gumroad,stripe,orders,refunds,dashboard,income,creator,merchant,widget,watch,mrr
+        description: |-
+          See what sold today across Lemon Squeezy, Gumroad and Stripe, on iPhone, iPad and Apple Watch.
+  
+          SaneSales talks to each store straight from your device, so SaneApps never receives your sales, customers or API keys. Try the demo dashboard first, then connect your stores.
+  
+          Free, every feature unlocked, MIT-licensed code.
+  
+          Included: live sales from several stores at once, widgets, Apple Watch, order search, product breakdowns, refund-aware totals, custom date ranges, CSV export, and keys synced by iCloud Keychain to your other Apple devices.
+    screenshot_plan:
+    - shot: 1
+      screen: Dashboard with today total and revenue trend (not onboarding)
+      headline: Every sale, one screen
+      subline: Lemon Squeezy, Gumroad, Stripe
+    - shot: 2
+      screen: Orders list across stores
+      headline: Orders from every store
+      subline: Search, filter, refunds counted
+    - shot: 3
+      screen: Widget / Apple Watch (iOS) or menu bar total (Mac)
+      headline: Sales at a glance
+      subline: Widgets and Apple Watch
+    ppo_note: A/B test "Benefit-first screenshots" (dashboard first) submitted 16 Dec
+      2026; read the result in App Analytics before re-shooting.
   metadata:
     macos:
       subtitle: "Private Revenue Tracker"
-      promotional_text: "Track Lemon Squeezy, Gumroad, and Stripe in one private native app. Free, with 100% Transparent Code."
+      promotional_text: "See today's sales from Lemon Squeezy, Gumroad and Stripe in one dashboard and in your menu bar. SaneApps never sees your sales data or keys. Free, with MIT-licensed code."
       description: >-
         Track Lemon Squeezy, Gumroad, and Stripe revenue in one private native app for indie sellers.
 
@@ -210,7 +251,7 @@ appstore:
       marketing_url: "https://sanesales.com"
     ios:
       subtitle: "Private Revenue Tracker"
-      promotional_text: "Track Lemon Squeezy, Gumroad, and Stripe in one private native app. Free, with 100% Transparent Code."
+      promotional_text: "See today's sales from Lemon Squeezy, Gumroad and Stripe in one place, with widgets and Apple Watch. SaneApps never sees your sales data or keys. Free, MIT-licensed code."
       description: >-
         Track Lemon Squeezy, Gumroad, and Stripe revenue on iPhone, iPad, and Apple Watch in one private native app for indie sellers.
 
