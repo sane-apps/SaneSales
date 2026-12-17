@@ -439,9 +439,6 @@ struct SettingsView: View {
 
     #if !APP_STORE
         private func triggerDonate() {
-            Task.detached {
-                await EventTracker.log("donate_clicked", app: "sanesales")
-            }
             openURL(OpenSourceRelease.donationURL)
         }
     #endif

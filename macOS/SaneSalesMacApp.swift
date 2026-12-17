@@ -320,16 +320,6 @@ import SwiftUI
                                 // Sync license and demo state into manager for Pro gating
                                 syncProAccess()
 
-                                // Fire launch event based on tier
-                                let tier = manager.hasLiveProviderAccess ? "pro" : "free"
-                                let isFirstLaunch = !hasSeenWelcome
-                                Task.detached {
-                                    await EventTracker.log("app_launch_\(tier)", app: "sanesales")
-                                    if isFirstLaunch, tier == "free" {
-                                        await EventTracker.log("new_free_user", app: "sanesales")
-                                    }
-                                }
-
                                 setupMenuBar()
                             }
                             .task {
@@ -373,16 +363,6 @@ import SwiftUI
                                     secondaryCompletionAccessibilityIdentifier: "onboarding.demoButton",
                                     onSecondaryCompletion: {
                                         manager.enableDemoMode()
-                                        Task.detached {
-                                            await EventTracker.log("demo_started", app: "sanesales")
-                                        }
-                                        let key = "SaneApps.EventTracker.logged.sanesales.first_value_action"
-                                        if !UserDefaults.standard.bool(forKey: key) {
-                                            UserDefaults.standard.set(true, forKey: key)
-                                            Task.detached {
-                                                await EventTracker.log("first_value_action", app: "sanesales")
-                                            }
-                                        }
                                     }
                                 )
                             }

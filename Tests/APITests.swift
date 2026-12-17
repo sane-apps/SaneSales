@@ -522,11 +522,35 @@ struct AppStoreReviewPathTests {
             encoding: .utf8
         )
 
-        #expect(settingsSource.contains("donate_clicked"))
+        #expect(!settingsSource.contains("donate_clicked"))
         #expect(settingsSource.contains("OpenSourceRelease.donationURL"))
         #expect(settingsSource.contains("settings.license.donateButton"))
         #expect(!settingsSource.contains("Unlock Pro"))
-        #expect(!settingsSource.contains("EventTracker.log(\"checkout_clicked\", app: \"sanesales\")"))
+        #expect(!settingsSource.contains("EventTracker"))
+    }
+
+    @Test("No channel sends usage pings or stores ping markers (owner, 17 Dec 2026)")
+    func noChannelSendsUsagePings() throws {
+        // Usage events are off on Mac and iPhone/iPad alike. The pinned SaneUI (0ad8f60 or later)
+        // makes EventTracker a no-op; the app must not call it or keep "already sent" markers.
+        let projectRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        var checked = 0
+        for folder in ["Core", "iOS", "macOS", "Widgets", "Shared"] {
+            let dir = projectRoot.appendingPathComponent(folder)
+            guard let files = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: nil) else { continue }
+            for case let file as URL in files where file.pathExtension == "swift" {
+                let text = try String(contentsOf: file, encoding: .utf8)
+                #expect(!text.contains("EventTracker"), "\(file.lastPathComponent)")
+                #expect(!text.contains("dist.saneapps.com"), "\(file.lastPathComponent)")
+                #expect(!text.contains("api/event"), "\(file.lastPathComponent)")
+                checked += 1
+            }
+        }
+        #expect(checked > 30)
+        let project = try String(contentsOf: projectRoot.appendingPathComponent("project.yml"), encoding: .utf8)
+        #expect(project.contains("revision: 0ad8f600d1c704d79787a909027680659e6c6be1"))
     }
 
     @Test("Website home page leads with provider-specific buyer intent")

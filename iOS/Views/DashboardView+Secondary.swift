@@ -104,13 +104,6 @@ extension DashboardView {
                 }
                 .padding(.horizontal, widthClass == .compact ? 10 : 12)
                 .padding(.vertical, widthClass == .compact ? 8 : 10)
-                .onAppear {
-                    guard manager.isConnected, !didLogChartGateView else { return }
-                    didLogChartGateView = true
-                    Task.detached {
-                        await EventTracker.log("chart_locked_viewed", app: "sanesales")
-                    }
-                }
             }
         } else {
             liveChartSection(widthClass)

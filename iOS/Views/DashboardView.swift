@@ -267,7 +267,6 @@ struct DashboardView: View {
     @State var selectedProviderFilter: SalesProviderType?
     @State private var quickConnectProvider: SalesProviderType?
     @State private var animateCards = false
-    @State var didLogChartGateView = false
     @State private var showingCustomRangeSheet = false
     @Namespace var pickerNamespace
     #if os(macOS)
@@ -1269,12 +1268,6 @@ extension DashboardView {
     }
 
     func showLockedFeature(event: String) {
-        Task.detached {
-            await EventTracker.log(event, app: "sanesales")
-            #if !APP_STORE
-                await EventTracker.log("donate_clicked", app: "sanesales")
-            #endif
-        }
         #if !APP_STORE
             openURL(OpenSourceRelease.donationURL)
         #endif
@@ -1345,9 +1338,6 @@ extension DashboardView {
 
     func beginQuickConnect(_ provider: SalesProviderType) {
         if manager.requiresProForProviderConnection(provider) {
-            Task.detached {
-                await EventTracker.log("second_provider_attempt", app: "sanesales")
-            }
             #if os(macOS)
                 proUpsellFeature = .multipleProviders
             #else

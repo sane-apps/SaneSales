@@ -11,7 +11,6 @@ struct OrdersListView: View {
     @AppStorage("pendingSettingsRoute") private var pendingSettingsRoute = ""
     @State private var searchText = ""
     @State private var providerFilter: SalesProviderType?
-    @State private var didLogOrderHistoryGate = false
     @State private var showingCustomRangeSheet = false
     #if os(macOS)
         @State private var proUpsellFeature: ProFeature?
@@ -605,13 +604,6 @@ struct OrdersListView: View {
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
-                .onAppear {
-                    guard manager.isConnected, !didLogOrderHistoryGate else { return }
-                    didLogOrderHistoryGate = true
-                    Task.detached {
-                        await EventTracker.log("order_history_gate_seen", app: "sanesales")
-                    }
-                }
             }
         }
     }
@@ -767,9 +759,6 @@ struct OrdersListView: View {
     }
 
     private func showOrderHistoryUpsell(event: String) {
-        Task.detached {
-            await EventTracker.log(event, app: "sanesales")
-        }
         #if os(macOS)
             proUpsellFeature = .orderHistory
         #else
