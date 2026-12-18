@@ -512,6 +512,9 @@ if has_scheme "${IOS_SCHEME}"; then
     capture_ios_shot "${IPHONE_UDID}" "${IOS_BUNDLE_ID}" "${OUT_DIR}/${NAME_PREFIX}04-products-dark-6.7.png" --demo --screenshot-tab products "${APP_EXTRA_ARGS[@]-}"
     capture_ios_shot "${IPHONE_UDID}" "${IOS_BUNDLE_ID}" "${OUT_DIR}/${NAME_PREFIX}05-settings-dark-6.7.png" --demo --screenshot-tab settings "${APP_EXTRA_ARGS[@]-}"
     captured_platforms+=("iphone")
+    # The Mini's mini-sim-guard allows one booted simulator; shut the iPhone down before the iPad boots.
+    xcrun simctl terminate "${IPHONE_UDID}" "${IOS_BUNDLE_ID}" >/dev/null 2>&1 || true
+    xcrun simctl shutdown "${IPHONE_UDID}" >/dev/null 2>&1 || true
   else
     log "Skipping iPhone screenshots (unsupported or CAPTURE_IPHONE=${CAPTURE_IPHONE})"
   fi

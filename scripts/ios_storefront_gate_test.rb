@@ -233,6 +233,29 @@ class IOSStorefrontGateTest < Minitest::Test
     assert_match(/README.md/, assert_raises(RuntimeError) { Gate.restore_capture_manifest!(@root) }.message)
   end
 
+  def test_only_the_target_simulator_stays_booted_for_the_resource_run
+    calls = []
+    booted = %w[PHONE PAD]
+    runner = lambda do |*args|
+      calls << args
+      args.first == 'list' ? JSON.generate('devices' => { 'iOS-27-3' => booted.map { |udid| { 'udid' => udid } } }) : ''
+    end
+    assert_equal ['PAD'], Gate.focus_simulator!('PHONE', runner: runner)
+    assert_equal [%w[shutdown PAD], %w[bootstatus PHONE -b]], calls.drop(1)
+    calls.clear
+    booted = []
+    Gate.focus_simulator!('PHONE', runner: runner)
+    assert_equal [%w[boot PHONE], %w[bootstatus PHONE -b]], calls.drop(1)
+  end
+
+  def test_capture_script_shuts_the_iphone_down_before_the_ipad_boots
+    script = File.read(File.join(Gate::ROOT, 'scripts', 'capture_appstore_screenshots.sh'))
+    iphone_done = script.index('captured_platforms+=("iphone")')
+    ipad_boot = script.index('boot_device "${IPAD_UDID}"')
+    shutdown = script.index('xcrun simctl shutdown "${IPHONE_UDID}"', iphone_done)
+    assert shutdown && shutdown < ipad_boot, 'iPhone simulator must be shut down before the iPad boots'
+  end
+
   def test_project_saneprocess_is_wired_for_the_gate
     config = Gate.screenshots_config(Gate::ROOT)
     %w[ios ios_receipt ipad ipad_receipt ipad_gate_receipt ipad_visual_verdict].each do |key|

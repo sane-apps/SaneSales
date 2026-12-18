@@ -259,6 +259,24 @@ module SaneSalesIOSStorefront
     matches.first
   end
 
+  # mini-sim-guard shuts down every simulator but the youngest when two are booted, even inside a
+  # booked job (17 Dec 2026: it stopped the iPhone during its resource run). Before each resource
+  # run, leave only that family's simulator booted.
+  def focus_simulator!(udid, runner: nil)
+    runner ||= lambda do |*args|
+      output, status = Open3.capture2e('xcrun', 'simctl', *args)
+      raise "simctl #{args.first} failed: #{output.strip}" unless status.success?
+
+      output
+    end
+    listing = JSON.parse(runner.call('list', 'devices', 'booted', '--json'))
+    booted = listing.fetch('devices').values.flatten.map { |device| device['udid'] }
+    (booted - [udid]).each { |other| runner.call('shutdown', other) }
+    runner.call('boot', udid) unless booted.include?(udid)
+    runner.call('bootstatus', udid, '-b')
+    booted - [udid]
+  end
+
   def built_app_identity(root)
     plist = File.join(root, BUILT_APP, 'Info.plist')
     read = lambda do |key|
@@ -324,6 +342,7 @@ module SaneSalesIOSStorefront
     FAMILIES.each do |family, spec|
       states = family_states(root, config, family, captured_after: started)
       device = simulator(spec[:simulator_name])
+      focus_simulator!(device['udid'])
       puts "Running #{app['bundle_id']} on #{device['name']} under resource_soak..."
       proof = SaneSalesReleaseGateResource.run(
         root: root, bundle_id: app['bundle_id'], simulator_udid: device['udid'],
