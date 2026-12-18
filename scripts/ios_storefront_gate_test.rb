@@ -219,6 +219,20 @@ class IOSStorefrontGateTest < Minitest::Test
     ENV['SANE_SIM_RUN'] = previous if previous
   end
 
+  def test_capture_manifest_is_restored_and_other_changes_refused
+    manifest = File.join(@root, 'Screenshots', '.capture_manifest')
+    File.write(manifest, "platforms=iphone,ipad,mac\n")
+    sh('git', '-C', @root, 'add', '-f', 'Screenshots/.capture_manifest')
+    sh('git', '-C', @root, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'manifest')
+    assert_nil Gate.restore_capture_manifest!(@root)
+    File.write(manifest, "platforms=iphone,ipad\n")
+    assert_equal "platforms=iphone,ipad\n", Gate.restore_capture_manifest!(@root)
+    assert_equal "platforms=iphone,ipad,mac\n", File.read(manifest)
+    assert_empty sh('git', '-C', @root, 'status', '--porcelain')
+    File.write(File.join(@root, 'README.md'), "changed\n")
+    assert_match(/README.md/, assert_raises(RuntimeError) { Gate.restore_capture_manifest!(@root) }.message)
+  end
+
   def test_project_saneprocess_is_wired_for_the_gate
     config = Gate.screenshots_config(Gate::ROOT)
     %w[ios ios_receipt ipad ipad_receipt ipad_gate_receipt ipad_visual_verdict].each do |key|

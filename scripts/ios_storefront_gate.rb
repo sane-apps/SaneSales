@@ -231,6 +231,22 @@ module SaneSalesIOSStorefront
     payload
   end
 
+  # capture_appstore_screenshots.sh rewrites the tracked Screenshots/.capture_manifest with only the
+  # platforms of this run. Keep its text in the receipt and restore the tracked copy (the Mac and watch
+  # store images it lists are still there), so the tree stays clean and bound to the pushed commit.
+  # Any other change fails.
+  MANIFEST = 'Screenshots/.capture_manifest'
+
+  def restore_capture_manifest!(root)
+    changed = git(root, 'status', '--porcelain=v1', '--untracked-files=all').lines.map { |line| line[3..].strip }
+    raise "capture changed tracked or new files: #{(changed - [MANIFEST]).join(', ')}" unless (changed - [MANIFEST]).empty?
+    return nil unless changed.include?(MANIFEST)
+
+    text = File.read(File.join(root, MANIFEST))
+    git(root, 'checkout', '--', MANIFEST)
+    text
+  end
+
   def simulator(name)
     output, status = Open3.capture2e('xcrun', 'simctl', 'list', 'devices', 'available', '--json')
     raise "simctl list failed: #{output}" unless status.success?
@@ -298,6 +314,7 @@ module SaneSalesIOSStorefront
     end
     raise "screenshot capture failed (exit #{status.exitstatus}); see #{log_path}" unless status.success?
 
+    run_manifest = restore_capture_manifest!(root)
     app = built_app_identity(root)
     expected_version = project_version(root)
     raise "built app is #{app['version']}, project.yml says #{expected_version}" if
@@ -314,6 +331,7 @@ module SaneSalesIOSStorefront
       )
       receipts[family] = family_receipt(family: family, states: states, binding: binding, device: device,
                                         resource_proof: proof, app: app, frames_opt_out: opt_out)
+                         .merge('capture_manifest' => run_manifest, 'capture_log' => relative(root, log_path))
     end
     raise 'source changed during capture' unless source_binding(root, remote_commit: binding['git_remote_commit']) == binding
 
