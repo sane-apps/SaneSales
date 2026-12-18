@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.13] - 2026-12-17
+
+This update no longer sends anonymous usage counts. Demo mode always shows sample data, and Export Orders (CSV) on the Mac now shows the exported file.
+
+---
+
 ## [1.3.12] - 2026-08-18
 
 SaneSales is now free and open source under the MIT License. Setup stays. Every feature stays unlocked. Buy is now Donate.
