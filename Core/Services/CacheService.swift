@@ -14,10 +14,10 @@ actor CacheService {
 
     // MARK: - Orders
 
-    func cacheOrders(_ orders: [Order]) {
+    func cacheOrders(_ orders: [Order], updatedAt: Date = Date()) {
         guard let data = try? encoder.encode(orders) else { return }
         defaults.set(data, forKey: SharedStore.cachedOrdersKey)
-        defaults.set(Date().timeIntervalSince1970, forKey: SharedStore.cacheLastUpdatedKey)
+        defaults.set(updatedAt.timeIntervalSince1970, forKey: SharedStore.cacheLastUpdatedKey)
     }
 
     func loadCachedOrders() -> [Order]? {
@@ -75,8 +75,14 @@ actor CacheService {
         defaults.set(data, forKey: SharedStore.cachedStoreKey)
     }
 
-    func cacheSalesData(orders: [Order], products: [Product], stores: [Store]) {
-        cacheOrders(orders)
+    /// False for data saved before 1.3.14, which holds Stripe yen-type amounts 100 times too small.
+    var hasCurrentAmounts: Bool {
+        defaults.bool(forKey: SharedStore.cacheHasCurrentAmountsKey)
+    }
+
+    func cacheSalesData(orders: [Order], products: [Product], stores: [Store], updatedAt: Date = Date()) {
+        cacheOrders(orders, updatedAt: updatedAt)
+        defaults.set(true, forKey: SharedStore.cacheHasCurrentAmountsKey)
         cacheProducts(products)
         if let firstStore = stores.first {
             cacheStore(firstStore)

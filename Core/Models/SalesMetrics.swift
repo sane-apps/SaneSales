@@ -26,16 +26,18 @@ struct SalesMetrics: Equatable, Sendable {
         productBreakdown: []
     )
 
-    /// Build metrics from a list of paid orders.
     /// Today's sales as of `now`. Read live, because `todayRevenue` goes stale at midnight.
-    static func revenueToday(from orders: [Order], now: Date = Date(), calendar: Calendar = .current) -> Int {
-        orders
+    static func revenueToday(
+        from orders: [Order], currency: String, now: Date = Date(), calendar: Calendar = .current
+    ) -> Int {
+        orders.inCurrency(currency)
             .filter { $0.status == .paid && calendar.isDate($0.createdAt, inSameDayAs: now) }
             .reduce(0) { $0 + $1.netTotal }
     }
 
-    static func compute(from orders: [Order]) -> SalesMetrics {
-        let paid = orders.filter { $0.status == .paid }
+    /// Totals for the paid orders in one currency: the one given, or the one most orders use.
+    static func compute(from orders: [Order], currency: String? = nil) -> SalesMetrics {
+        let paid = orders.inCurrency(currency ?? orders.mainCurrency ?? "USD").filter { $0.status == .paid }
         let calendar = Calendar.current
         let today = Date()
 

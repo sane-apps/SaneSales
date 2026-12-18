@@ -12,7 +12,8 @@ struct MetricsTests {
         productName: String = "TestProduct",
         date: Date = Date(),
         refundedAmount: Int? = nil,
-        provider: SalesProviderType = .lemonSqueezy
+        provider: SalesProviderType = .lemonSqueezy,
+        currency: String = "USD"
     ) -> Order {
         Order(
             id: id,
@@ -22,7 +23,7 @@ struct MetricsTests {
             subtotal: nil,
             tax: nil,
             discountTotal: nil,
-            currency: "USD",
+            currency: currency,
             customerEmail: "test@example.com",
             customerName: "Test User",
             productName: productName,
@@ -421,6 +422,9 @@ struct MetricsTests {
         #expect(series.map(\.revenue) == [100, 100, 100, 100, 100, 100])
         let dayAfter = calendar.startOfDay(for: changeDay.addingTimeInterval(86400))
         #expect(calendar.endOfDay(for: changeDay) == dayAfter.addingTimeInterval(-1))
+        let fromChangeDay = DateInterval(start: calendar.startOfDay(for: changeDay), end: end)
+        #expect(SaneSalesDateRangeStore.dayCount(in: fromChangeDay, calendar: calendar) == 4)
+        #expect(SaneSalesChartAxisPolicy.daySpan(of: [changeDay, end], calendar: calendar) == 4)
     }
 
     @Test("Today's revenue is read live, so yesterday's sales stop counting at midnight")
@@ -428,8 +432,8 @@ struct MetricsTests {
         let now = Date()
         let tomorrow = try #require(Calendar.current.date(byAdding: .day, value: 1, to: now))
         let orders = [makeOrder(total: 700, date: now, refundedAmount: 200), makeOrder(total: 900, status: .refunded, date: now)]
-        #expect(SalesMetrics.revenueToday(from: orders, now: now) == 500)
-        #expect(SalesMetrics.revenueToday(from: orders, now: tomorrow) == 0)
+        #expect(SalesMetrics.revenueToday(from: orders, currency: "USD", now: now) == 500)
+        #expect(SalesMetrics.revenueToday(from: orders, currency: "USD", now: tomorrow) == 0)
     }
 
     @Test("Thirty days means today and the 29 days before it")
@@ -482,6 +486,65 @@ struct MetricsTests {
 
         #expect(!manager.orders.contains { $0.id == "late" })
         #expect(!manager.isLoading)
+    }
+
+    @Test("Leaving the screen that asked for a refresh doesn't cancel it")
+    @MainActor
+    func refreshOutlivesItsScreen() async {
+        let manager = SalesManager()
+        manager.resetForUITests()
+        defer { manager.resetForUITests() }
+        let provider = GatedProvider(order: makeOrder(id: "late", total: 900, provider: .stripe))
+        manager.providersForTesting = [provider]
+        manager.isStripeConnected = true
+        manager.updateProAccess(isPaidPro: true)
+
+        let screen = Task { await manager.refresh() }
+        await provider.waitUntilAsked()
+        screen.cancel()
+        // Nothing here should write to the saved data that other tests read.
+        manager.discardRunningRefresh()
+        await provider.answer()
+        await screen.value
+
+        #expect(await provider.wasCancelled == false)
+    }
+
+    @Test("Totals count one currency and say what they leave out")
+    @MainActor
+    func mixedCurrencyTotals() {
+        let manager = SalesManager()
+        manager.resetForUITests()
+        defer { manager.resetForUITests() }
+        manager.updateProAccess(isPaidPro: true)
+        manager.orders = [
+            makeOrder(id: "a", total: 5000, provider: .lemonSqueezy),
+            makeOrder(id: "b", total: 1000, provider: .gumroad, currency: "usd"),
+            makeOrder(id: "c", total: 500_000, provider: .stripe, currency: "JPY")
+        ]
+
+        #expect(manager.primaryCurrency == "USD")
+        #expect(manager.metrics(filteredBy: nil).allTimeRevenue == 6000)
+        #expect(manager.otherCurrencyNote(filteredBy: nil) == "USD sales only. 1 order in other currencies not counted.")
+        #expect(SalesMetrics.revenueToday(from: manager.orders, currency: manager.primaryCurrency) == 6000)
+
+        // One store alone counts in its own currency.
+        #expect(manager.currency(filteredBy: .stripe) == "JPY")
+        #expect(manager.metrics(filteredBy: .stripe).allTimeRevenue == 500_000)
+        #expect(manager.otherCurrencyNote(filteredBy: .stripe) == nil)
+
+        let summary = SharedSalesSnapshot.make(from: manager.orders, lastUpdated: Date())
+        #expect(summary.currency == "USD")
+        #expect(summary.allTimeRevenue == 6000)
+    }
+
+    @Test("A currency tie picks the same one every time")
+    func currencyTie() {
+        let orders = [makeOrder(currency: "USD"), makeOrder(currency: "EUR"), makeOrder(currency: "usd"), makeOrder(currency: "eur")]
+        for _ in 0 ..< 20 {
+            #expect(orders.shuffled().mainCurrency == "EUR")
+        }
+        #expect([Order]().mainCurrency == nil)
     }
 
     @Test("A saved summary keeps the time of its own sync")
@@ -645,6 +708,7 @@ private actor GatedProvider: SalesProvider {
     private let order: Order
     private var isAsked = false
     private var isAnswered = false
+    private(set) var wasCancelled = false
     private var askedWaiters: [CheckedContinuation<Void, Never>] = []
     private var answerWaiters: [CheckedContinuation<Void, Never>] = []
 
@@ -670,6 +734,7 @@ private actor GatedProvider: SalesProvider {
         if !isAnswered {
             await withCheckedContinuation { answerWaiters.append($0) }
         }
+        wasCancelled = Task.isCancelled
         return [order]
     }
 

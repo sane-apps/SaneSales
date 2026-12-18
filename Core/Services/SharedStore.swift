@@ -8,6 +8,7 @@ enum SharedStore {
     static let cachedProductsKey = "cached_products"
     static let cachedStoreKey = "cached_store"
     static let cacheLastUpdatedKey = "cache_last_updated"
+    static let cacheHasCurrentAmountsKey = "cache_has_current_amounts"
     static let proEnabledKey = "pro_enabled"
     static let macOSWidgetsProEnabledKey = "macos_widgets_pro_enabled"
     static let paidProEnabledKey = "paid_pro_enabled"
@@ -79,15 +80,17 @@ struct SharedSalesSnapshot: Codable, Equatable, Sendable {
 
     static func make(from orders: [Order], lastUpdated: Date) -> SharedSalesSnapshot {
         let metrics = SalesMetrics.compute(from: orders)
-        let currency = dominantCurrency(for: orders)
+        let currency = orders.mainCurrency ?? "USD"
         let paidOrders = orders.filter { $0.status == .paid }
         let providerRows = Dictionary(grouping: paidOrders, by: \.provider)
             .map { provider, providerOrders in
-                SharedProviderSalesRow(
+                let currency = providerOrders.mainCurrency ?? "USD"
+                let counted = providerOrders.inCurrency(currency)
+                return SharedProviderSalesRow(
                     provider: provider,
-                    orderCount: providerOrders.count,
-                    revenueCents: providerOrders.reduce(0) { $0 + $1.netTotal },
-                    currency: dominantCurrency(for: providerOrders)
+                    orderCount: counted.count,
+                    revenueCents: counted.reduce(0) { $0 + $1.netTotal },
+                    currency: currency
                 )
             }
             .sorted { $0.revenueCents > $1.revenueCents }
@@ -141,12 +144,6 @@ struct SharedSalesSnapshot: Codable, Equatable, Sendable {
             recentRows: recentRows,
             lastUpdated: lastUpdated
         )
-    }
-
-    private static func dominantCurrency(for orders: [Order]) -> String {
-        Dictionary(grouping: orders, by: \.currency)
-            .mapValues(\.count)
-            .max(by: { $0.value < $1.value })?.key ?? "USD"
     }
 }
 

@@ -209,3 +209,18 @@ screens:
   - id: watch-empty
     source: [Watch/WatchDashboardView.swift]
     devices: [watch]
+  - id: 17-dashboard-two-currencies
+    source: [iOS/Views/DashboardView.swift, iOS/Views/DashboardView+Secondary.swift, iOS/Views/ChartsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 17-products-two-currencies
+    source: [iOS/Views/ProductsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: dashboard-two-currencies
+    source: [iOS/Views/DashboardView.swift, iOS/Views/DashboardView+Secondary.swift, iOS/Views/ChartsView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: orders-two-currencies
+    source: [iOS/Views/OrdersListView.swift, iOS/Views/OrdersListRowComponents.swift]
+    devices: [mac-default, mac-minimum]
+  - id: products-two-currencies
+    source: [iOS/Views/ProductsView.swift]
+    devices: [mac-default, mac-minimum]

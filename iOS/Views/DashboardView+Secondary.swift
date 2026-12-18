@@ -55,7 +55,7 @@ extension DashboardView {
                     Spacer(minLength: 10)
 
                     VStack(alignment: .trailing, spacing: 3) {
-                        Text(formatCents(order.netTotal))
+                        Text(formatCents(order.netTotal, currency: order.currency))
                             .font(.saneSubheadlineBold)
                             .foregroundStyle(.white)
                             .lineLimit(1)
@@ -226,7 +226,7 @@ extension DashboardView {
                     .frame(maxWidth: .infinity)
                     .padding()
             } else {
-                ChartsView(dailySales: chartData, currency: manager.primaryCurrency)
+                ChartsView(dailySales: chartData, currency: totalsCurrency)
                     .padding(.top, widthClass == .compact ? 4 : 8)
                     .frame(height: widthClass == .compact ? 132 : 208)
                     .clipped()

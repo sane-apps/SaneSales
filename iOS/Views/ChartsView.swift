@@ -196,7 +196,9 @@ enum SaneSalesChartAxisPolicy {
     static func daySpan(of days: [Date], calendar: Calendar = .current) -> Int {
         guard let first = days.min(), let last = days.max() else { return 0 }
         let start = calendar.startOfDay(for: first)
-        return (calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: last)).day ?? 0) + 1
+        // Measure to midday: a day that starts at 1 AM would otherwise count one day short.
+        let end = calendar.startOfDay(for: last).addingTimeInterval(12 * 3600)
+        return (calendar.dateComponents([.day], from: start, to: end).day ?? 0) + 1
     }
 
     /// One bar per day is a hairline over a long history, so use weeks, then months.

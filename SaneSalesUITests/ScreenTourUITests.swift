@@ -138,6 +138,17 @@ final class ScreenTourUITests: XCTestCase {
         }
     }
 
+    func testTourTwoCurrencies() throws {
+        let app = launch(["--skip-onboarding", "--demo", "--force-pro-mode", "--screenshot-mixed-currency"])
+        openTab("Dashboard", in: app)
+        app.buttons["dashboard.range.thirtyDays"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["totals.otherCurrencies"].firstMatch.waitForExistence(timeout: 5))
+        try shoot("17-dashboard-two-currencies", in: app)
+        openTab("Products", in: app)
+        try shoot("17-products-two-currencies", in: app)
+        try saveClippedList()
+    }
+
     // MARK: - Helpers
 
     private func launch(_ arguments: [String]) -> XCUIApplication {

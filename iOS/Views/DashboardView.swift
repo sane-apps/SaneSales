@@ -154,7 +154,8 @@ enum SaneSalesDateRangeStore {
 
     static func dayCount(in interval: DateInterval, calendar: Calendar = .current) -> Int {
         let startDay = calendar.startOfDay(for: interval.start)
-        let endDay = calendar.startOfDay(for: interval.end)
+        // Measure to midday: a day that starts at 1 AM would otherwise count one day short.
+        let endDay = calendar.startOfDay(for: interval.end).addingTimeInterval(12 * 3600)
         let components = calendar.dateComponents([.day], from: startDay, to: endDay)
         return max(1, (components.day ?? 0) + 1)
     }
@@ -200,6 +201,19 @@ extension Calendar {
         let start = startOfDay(for: date)
         let next = self.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86400)
         return startOfDay(for: next).addingTimeInterval(-1)
+    }
+}
+
+/// Shown only to sellers with sales in more than one currency.
+struct OtherCurrencyNote: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(.white)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("totals.otherCurrencies")
     }
 }
 
@@ -425,7 +439,7 @@ struct DashboardView: View {
                     await manager.refresh()
                 }
                 .task {
-                    if manager.orders.isEmpty, manager.isConnected, manager.hasLiveProviderAccess {
+                    if manager.orders.isEmpty, !manager.isLoading, manager.isConnected, manager.hasLiveProviderAccess {
                         await manager.refresh()
                     }
                 }
@@ -552,6 +566,10 @@ extension DashboardView {
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(Color.textMuted)
                 }
+            }
+
+            if let note = manager.otherCurrencyNote(filteredBy: selectedProviderFilter, in: selectedDateInterval) {
+                OtherCurrencyNote(text: note)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -933,8 +951,13 @@ extension DashboardView {
 extension DashboardView {
     // MARK: - Computed Data
 
+    /// The currency every total on this screen is counted in.
+    var totalsCurrency: String {
+        manager.currency(filteredBy: selectedProviderFilter)
+    }
+
     var dashboardOrders: [Order] {
-        manager.planScopedOrders(filteredBy: selectedProviderFilter)
+        manager.planScopedOrders(filteredBy: selectedProviderFilter).inCurrency(totalsCurrency)
     }
 
     var dashboardMetrics: SalesMetrics {
@@ -1107,10 +1130,10 @@ extension DashboardView {
 
     // MARK: - Helpers
 
-    func formatCents(_ cents: Int) -> String {
+    func formatCents(_ cents: Int, currency: String? = nil) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
-        formatter.currencyCode = manager.primaryCurrency
+        formatter.currencyCode = currency ?? totalsCurrency
         if let formatted = formatter.string(from: Decimal(cents) / 100 as NSDecimalNumber) {
             return formatted
         }

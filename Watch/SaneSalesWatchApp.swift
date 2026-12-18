@@ -22,7 +22,9 @@ struct SaneSalesWatchApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     // Raising the wrist on a new day must not show yesterday's sales as today's.
                     guard phase == .active else { return }
-                    viewModel.refresh(useDemoIfEmpty: CommandLine.arguments.contains("--demo"))
+                    viewModel.refresh(
+                        useDemoIfEmpty: viewModel.usingDemoData || CommandLine.arguments.contains("--demo")
+                    )
                 }
         }
     }

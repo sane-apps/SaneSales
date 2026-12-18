@@ -179,14 +179,17 @@ enum DemoData {
             id: Int, product: String, total: Int, provider: SalesProviderType,
             customer: String, email: String, date: Date
         ) -> Order {
-            Order(
+            // For pictures of the line that says which currency the totals count.
+            let isYen = id % 9 == 2 && CommandLine.arguments.contains("--screenshot-mixed-currency")
+            let total = isYen ? total * 100 : total
+            return Order(
                 id: "demo-\(id)", orderNumber: 1000 + id, status: .paid,
                 total: total, subtotal: total, tax: 0, discountTotal: 0,
-                currency: "USD", customerEmail: email, customerName: customer,
+                currency: isYen ? "JPY" : "USD", customerEmail: email, customerName: customer,
                 productName: product, variantName: nil, createdAt: date, refundedAt: nil, refundedAmount: nil,
                 provider: provider,
-                totalFormatted: formatCents(total), subtotalFormatted: formatCents(total),
-                taxFormatted: "$0.00", discountTotalFormatted: nil,
+                totalFormatted: isYen ? nil : formatCents(total), subtotalFormatted: isYen ? nil : formatCents(total),
+                taxFormatted: isYen ? nil : "$0.00", discountTotalFormatted: nil,
                 taxName: nil, taxRate: nil, taxInclusive: nil,
                 receiptURL: nil, identifier: "DEMO-\(String(format: "%04d", id))",
                 gumroadSaleID: provider == .gumroad ? "gr-sale-\(id)" : nil,

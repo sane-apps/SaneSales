@@ -61,6 +61,9 @@ for tab in dashboard orders products; do
 done
 shoot dashboard-all "${demo[@]}" --selected-range=All --screenshot-tab=dashboard
 shoot dashboard-7d "${demo[@]}" --selected-range=7D --screenshot-tab=dashboard
+for tab in dashboard orders products; do
+  shoot "${tab}-two-currencies" "${demo[@]}" --screenshot-tab="${tab}" --selected-range=30D --screenshot-mixed-currency
+done
 for tab in general providers data license about; do
   shoot "settings-${tab}" "${demo[@]}" --screenshot-tab=settings --screenshot-settings-tab="${tab}"
 done

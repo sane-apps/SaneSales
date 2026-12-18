@@ -115,8 +115,9 @@ final class MenuBarManager: NSObject {
         guard let button = statusItem?.button else { return }
 
         if showRevenue, let manager = salesManager {
-            let revenue = Decimal(SalesMetrics.revenueToday(from: manager.orders)) / 100
-            button.title = " " + revenue.formatted(.currency(code: manager.primaryCurrency))
+            let currency = manager.primaryCurrency
+            let revenue = Decimal(SalesMetrics.revenueToday(from: manager.orders, currency: currency)) / 100
+            button.title = " " + revenue.formatted(.currency(code: currency))
         } else {
             button.title = ""
         }

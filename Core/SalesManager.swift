@@ -110,6 +110,8 @@ final class SalesManager {
     /// Goes up whenever a newer refresh starts or the data it would fill is dropped, so a slow
     /// answer can't bring back a disconnected store or replace the demo catalog.
     private var refreshGeneration = 0
+    /// A disconnect dropped a running refresh, and the stores still connected need a new one.
+    private var needsRefreshAfterDisconnect = false
     #if DEBUG
         /// Unit tests set this to answer a refresh without the network.
         var providersForTesting: [any SalesProvider]?
@@ -169,11 +171,22 @@ final class SalesManager {
 
     /// Most common currency across all orders (falls back to store currency, then USD).
     var primaryCurrency: String {
-        guard !orders.isEmpty else {
-            return stores.first?.currency ?? "USD"
-        }
-        let counts = Dictionary(grouping: orders, by: \.currency).mapValues(\.count)
-        return counts.max(by: { $0.value < $1.value })?.key ?? "USD"
+        currency(filteredBy: nil)
+    }
+
+    /// The currency the totals of one store, or of all stores together, are counted in.
+    func currency(filteredBy provider: SalesProviderType?) -> String {
+        let store = stores.first { provider == nil || $0.provider == provider }
+        return allOrders(filteredBy: provider).mainCurrency ?? store?.currency.uppercased() ?? "USD"
+    }
+
+    /// Says what a total leaves out. Nil for the usual seller, whose sales all share one currency.
+    func otherCurrencyNote(filteredBy provider: SalesProviderType?, in interval: DateInterval? = nil) -> String? {
+        let currency = currency(filteredBy: provider)
+        let paid = planScopedOrders(filteredBy: provider, in: interval).filter { $0.status == .paid }
+        let left = paid.count - paid.inCurrency(currency).count
+        guard left > 0 else { return nil }
+        return "\(currency) sales only. \(left) \(left == 1 ? "order" : "orders") in other currencies not counted."
     }
 
     var connectedProviders: [SalesProviderType] {
@@ -206,7 +219,7 @@ final class SalesManager {
     }
 
     var planScopedMetrics: SalesMetrics {
-        SalesMetrics.compute(from: planScopedOrders)
+        SalesMetrics.compute(from: planScopedOrders, currency: primaryCurrency)
     }
 
     func allOrders(filteredBy provider: SalesProviderType?, in interval: DateInterval? = nil) -> [Order] {
@@ -247,7 +260,7 @@ final class SalesManager {
         let source = scopedToPlan
             ? planScopedOrders(filteredBy: provider, in: interval)
             : allOrders(filteredBy: provider, in: interval)
-        return SalesMetrics.compute(from: source)
+        return SalesMetrics.compute(from: source, currency: currency(filteredBy: provider))
     }
 
     private func filtered(source: [Order], containedIn interval: DateInterval?) -> [Order] {
@@ -477,7 +490,12 @@ final class SalesManager {
 
     // MARK: - Data Loading (Multi-Provider)
 
+    /// Runs in its own task, so leaving the screen that asked for it can't cancel it halfway.
     func refresh() async {
+        await Task { await performRefresh() }.value
+    }
+
+    private func performRefresh() async {
         reevaluateProAccess()
 
         let demoLaunch = isDemoModeActive || CommandLine.arguments.contains("--demo")
@@ -505,6 +523,7 @@ final class SalesManager {
         }
 
         refreshGeneration += 1
+        needsRefreshAfterDisconnect = false
         let generation = refreshGeneration
         isLoading = true
         error = nil
@@ -621,7 +640,7 @@ final class SalesManager {
     // MARK: - Helpers
 
     private func removeProviderData(for provider: SalesProviderType) async {
-        let wasRefreshing = isLoading
+        if isLoading { needsRefreshAfterDisconnect = true }
         discardRunningRefresh()
         orders.removeAll { $0.provider == provider }
         products.removeAll { $0.provider == provider }
@@ -632,16 +651,17 @@ final class SalesManager {
             await cache.clearCache()
         } else {
             let generation = refreshGeneration
-            await cache.cacheSalesData(orders: orders, products: products, stores: stores)
+            let syncedAt = lastUpdated ?? Date()
+            await cache.cacheSalesData(orders: orders, products: products, stores: stores, updatedAt: syncedAt)
             guard generation == refreshGeneration else { return }
-            SharedStore.writeSalesSnapshot(from: orders, lastUpdated: lastUpdated ?? Date())
-            // The stores that stay connected still need the refresh that was just dropped.
-            if wasRefreshing { await refresh() }
+            SharedStore.writeSalesSnapshot(from: orders, lastUpdated: syncedAt)
+            if needsRefreshAfterDisconnect { await refresh() }
         }
     }
 
     private func clearLoadedSalesData() {
         discardRunningRefresh()
+        needsRefreshAfterDisconnect = false
         orders = []
         products = []
         stores = []
@@ -660,7 +680,7 @@ final class SalesManager {
                 orders = cached
                 metrics = SalesMetrics.compute(from: cached)
                 // Widgets and the watch show the age of the last sync, not of this launch.
-                if let cachedAt = await cache.lastUpdated {
+                if await cache.hasCurrentAmounts, let cachedAt = await cache.lastUpdated {
                     guard self.hasLiveProviderAccess, !self.isShowingDemoData else { return }
                     SharedStore.writeSalesSnapshot(from: cached, lastUpdated: cachedAt)
                 }
@@ -673,7 +693,8 @@ final class SalesManager {
                 guard self.hasLiveProviderAccess, !self.isShowingDemoData else { return }
                 stores = [cached]
             }
-            lastUpdated = await cache.lastUpdated
+            // Left empty for data saved by 1.3.13 or earlier, so the app refreshes it at launch.
+            lastUpdated = await cache.hasCurrentAmounts ? cache.lastUpdated : nil
         }
     }
 

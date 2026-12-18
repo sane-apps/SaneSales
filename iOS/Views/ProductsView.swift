@@ -91,6 +91,11 @@ struct ProductsView: View {
                                 VStack(spacing: DashboardView.DashboardLayout.sectionSpacing) {
                                     productsOverview(widthClass)
 
+                                    if let note = manager.otherCurrencyNote(filteredBy: nil) {
+                                        OtherCurrencyNote(text: note)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                    }
+
                                     if !manager.hasLiveProviderAccess && !hasRevenueBreakdown {
                                         noSalesCallout
                                     }
