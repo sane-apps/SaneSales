@@ -594,6 +594,7 @@ targets:
       - path: Core/Models
         excludes:
           - "**/CLAUDE.md"
+      - Core/Services/WatchSync.swift
       - Core/Services/SharedStore.swift
       - Core/SaneSalesTrialPolicy.swift
       - Resources/Assets.xcassets

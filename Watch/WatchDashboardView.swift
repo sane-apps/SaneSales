@@ -243,8 +243,6 @@ struct WatchDashboardView: View {
     private func watchContent(snapshot: WatchSalesSnapshot, width: CGFloat) -> some View {
         let contentWidth = max(120, width - (WatchLayout.horizontalPadding * 2))
         let sectionSpacing = WatchLayout.sectionSpacing(for: contentWidth)
-        let primaryHeight = WatchLayout.primaryCardHeight(for: contentWidth)
-        let miniHeight = WatchLayout.miniCardHeight(for: contentWidth)
         let cornerRadius = WatchLayout.cardCornerRadius(for: contentWidth)
 
         return ScrollViewReader { proxy in
@@ -264,28 +262,25 @@ struct WatchDashboardView: View {
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.65)
 
-                            Text("\(snapshot.metrics.todayOrders) paid orders")
+                            Text(snapshot.metrics.todayOrders == 1 ? "1 paid order" : "\(snapshot.metrics.todayOrders) paid orders")
                                 .font(.system(size: 12, weight: .medium))
                                 .foregroundStyle(.white)
                         }
                     }
-                    .frame(height: primaryHeight)
 
                     HStack(spacing: sectionSpacing / WatchLayout.phi) {
                         WatchMiniCard(
                             title: "Month",
                             value: currencyString(cents: snapshot.metrics.monthRevenue, currency: snapshot.currency, compact: true),
-                            subtitle: "\(snapshot.metrics.monthOrders) orders",
+                            subtitle: snapshot.metrics.monthOrders == 1 ? "1 order" : "\(snapshot.metrics.monthOrders) orders",
                             cornerRadius: cornerRadius,
-                            height: miniHeight,
                             accentColor: WatchPalette.brandBlue
                         )
                         WatchMiniCard(
                             title: "All Time",
                             value: currencyString(cents: snapshot.metrics.allTimeRevenue, currency: snapshot.currency, compact: true),
-                            subtitle: "\(snapshot.metrics.allTimeOrders) orders",
+                            subtitle: snapshot.metrics.allTimeOrders == 1 ? "1 order" : "\(snapshot.metrics.allTimeOrders) orders",
                             cornerRadius: cornerRadius,
-                            height: miniHeight,
                             accentColor: WatchPalette.salesGold
                         )
                     }
@@ -305,9 +300,11 @@ struct WatchDashboardView: View {
                                             .font(.system(size: 11, weight: .semibold))
                                             .foregroundStyle(.white)
                                             .lineLimit(1)
-                                        Spacer()
+                                            .minimumScaleFactor(0.8)
+                                        Spacer(minLength: 0)
                                         Text(currencyString(cents: row.revenueCents, currency: row.currency, compact: true))
                                             .font(.system(size: 11, weight: .bold, design: .rounded))
+                                            .fixedSize()
                                             .foregroundStyle(.white)
                                     }
                                 }
@@ -317,8 +314,6 @@ struct WatchDashboardView: View {
 
                     if !snapshot.recentRows.isEmpty {
                         let compactRecent = contentWidth < 172
-                        let timeWidth = max(30, min(40, contentWidth * 0.19))
-                        let amountWidth = max(52, min(68, contentWidth * 0.30))
                         WatchGlassCard(cornerRadius: cornerRadius, accentColor: WatchPalette.salesGreenSoft) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Recent Sales")
@@ -335,28 +330,22 @@ struct WatchDashboardView: View {
                                             .foregroundStyle(.white)
                                             .lineLimit(1)
                                             .minimumScaleFactor(0.74)
-                                            .layoutPriority(1)
 
-                                        Spacer(minLength: 4)
+                                        Spacer(minLength: 0)
 
                                         if !compactRecent {
                                             Text(row.createdAt, style: .time)
                                                 .font(.system(size: 10, weight: .medium))
                                                 .monospacedDigit()
-                                                .lineLimit(1)
-                                                .minimumScaleFactor(0.8)
-                                                .frame(width: timeWidth, alignment: .trailing)
+                                                .fixedSize()
                                                 .foregroundStyle(.white)
-                                                .layoutPriority(2)
                                         }
 
                                         Text(currencyString(cents: row.amountCents, currency: row.currency, compact: true))
                                             .font(.system(size: 11, weight: .bold, design: .rounded))
-                                            .lineLimit(1)
-                                            .minimumScaleFactor(0.78)
-                                            .frame(width: amountWidth, alignment: .trailing)
+                                            .fixedSize()
+                                            .frame(minWidth: 30, alignment: .trailing)
                                             .foregroundStyle(.white)
-                                            .layoutPriority(3)
                                     }
                                     .padding(.vertical, 1)
                                 }
@@ -550,7 +539,9 @@ private struct WatchGlassCard<Content: View>: View {
 
     var body: some View {
         content
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(10)
+            .padding(.top, 4)
             .background(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .fill(
@@ -581,7 +572,6 @@ private struct WatchMiniCard: View {
     let value: String
     let subtitle: String
     let cornerRadius: CGFloat
-    let height: CGFloat
     let accentColor: Color
 
     var body: some View {
@@ -601,7 +591,6 @@ private struct WatchMiniCard: View {
                     .lineLimit(1)
             }
         }
-        .frame(height: height)
     }
 }
 
@@ -646,14 +635,6 @@ private enum WatchLayout {
 
     static func sectionSpacing(for width: CGFloat) -> CGFloat {
         max(6, min(11, width / (phi * phi * phi * 2.8)))
-    }
-
-    static func primaryCardHeight(for width: CGFloat) -> CGFloat {
-        max(96, min(126, width / phi))
-    }
-
-    static func miniCardHeight(for width: CGFloat) -> CGFloat {
-        max(60, min(82, primaryCardHeight(for: width) / phi))
     }
 
     static func cardCornerRadius(for width: CGFloat) -> CGFloat {

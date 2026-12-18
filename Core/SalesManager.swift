@@ -770,6 +770,9 @@ final class SalesManager {
         #if canImport(WidgetKit)
             WidgetCenter.shared.reloadAllTimelines()
         #endif
+        #if os(iOS)
+            WatchSync.shared.sendLatest()
+        #endif
     }
 
     func demoConnectedProviders(

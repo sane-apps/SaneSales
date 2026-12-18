@@ -28,6 +28,7 @@ struct SaneSalesApp: App {
             if #unavailable(iOS 26) {
                 configureTabBarAppearance()
             }
+            WatchSync.shared.start()
         #endif
         if CommandLine.arguments.contains("--uitest-reset") {
             SalesManager.resetUITestPersistentState()

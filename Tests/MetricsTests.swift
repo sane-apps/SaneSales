@@ -121,6 +121,31 @@ struct MetricsTests {
         #expect(SaneSalesChartAxisPolicy.bars(from: days, unit: .month).count <= 31)
     }
 
+    @Test("The watch stores the summary the iPhone sends, and forgets it when stores are disconnected")
+    func watchSyncRoundTrip() throws {
+        let phoneName = "WatchSyncPhone-\(UUID().uuidString)", watchName = "WatchSyncWatch-\(UUID().uuidString)"
+        let phone = try #require(UserDefaults(suiteName: phoneName))
+        let watch = try #require(UserDefaults(suiteName: watchName))
+        defer {
+            phone.removePersistentDomain(forName: phoneName)
+            watch.removePersistentDomain(forName: watchName)
+        }
+
+        SharedStore.writeSalesSnapshot(from: DemoData.allOrders, defaults: phone)
+        let sent = try #require(SharedStore.loadSalesSnapshot(defaults: phone))
+        #expect(WatchSyncPayload.store(WatchSyncPayload.context(defaults: phone), defaults: watch))
+        #expect(SharedStore.loadSalesSnapshot(defaults: watch) == sent)
+
+        // An empty or damaged message must not wipe good data.
+        #expect(!WatchSyncPayload.store([:], defaults: watch))
+        #expect(!WatchSyncPayload.store([WatchSyncPayload.snapshotKey: Data("broken".utf8)], defaults: watch))
+        #expect(SharedStore.loadSalesSnapshot(defaults: watch) == sent)
+
+        SharedStore.clearSharedSalesData(defaults: phone)
+        #expect(WatchSyncPayload.store(WatchSyncPayload.context(defaults: phone), defaults: watch))
+        #expect(SharedStore.loadSalesSnapshot(defaults: watch) == nil)
+    }
+
     @Test("Empty orders produce zero metrics")
     func emptyMetrics() {
         let metrics = SalesMetrics.compute(from: [])

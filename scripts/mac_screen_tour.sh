@@ -41,7 +41,7 @@ shoot() { # name, then launch arguments
   done
   sleep 4
   for size in "${sizes[@]}"; do
-    ${MAC_SHOT_COMMAND} SaneSales "${size%x*}" "${size#*x}" "$(pwd)/${out}/${name}-${size}.png" ||
+    ${MAC_SHOT_COMMAND} SaneSales "${size%x*}" "${size#*x}" "$(pwd)/${out}/${name}-${size}.png" "${before:-}" ||
       echo "MISSING ${name}-${size}"
   done
 }
@@ -54,11 +54,23 @@ shoot orders-today "${demo[@]}" --screenshot-tab orders
 for tab in dashboard orders products; do
   shoot "${tab}-custom" "${demo[@]}" --screenshot-tab "${tab}" "${custom[@]}"
 done
+shoot dashboard-all "-selectedTimeRange" All "${demo[@]}" --screenshot-tab dashboard
+shoot dashboard-7d "-selectedTimeRange" 7D "${demo[@]}" --screenshot-tab dashboard
 for tab in general providers data license about; do
   shoot "settings-${tab}" "${demo[@]}" --screenshot-tab settings --screenshot-settings-tab "${tab}"
 done
 for tab in dashboard orders products settings; do
   shoot "no-store-${tab}" --skip-onboarding --force-pro-mode --screenshot-tab "${tab}"
 done
+
+# Screens that need a click first. The picture covers the whole window area, so sheets show.
+click() { echo "peekaboo see --app SaneSales >/dev/null; peekaboo click '$1' --app SaneSales --foreground --wait-for 5s"; }
+export SHOT_REGION=1
+shoot custom-dates-sheet "${demo[@]}" --screenshot-tab dashboard --screenshot-custom-range-sheet
+before="$(click 'Demo Buyer 08')"
+shoot order-detail "${demo[@]}" --screenshot-tab orders
+before="$(click 'Connect')"
+shoot connect-sheet --skip-onboarding --force-pro-mode \
+  --screenshot-tab settings --screenshot-settings-tab providers
 trash "${out}"/*.raw.png "${out}"/*.display 2>/dev/null || true
 ls "${out}"
