@@ -27,8 +27,8 @@ module SaneSalesReleaseGateResource
       (sleeper || Kernel.method(:sleep)).call(LAUNCH_WARMUP_SECONDS)
       artifact_path = File.join(output_dir, 'resource-soak.json')
       log_path = File.join(output_dir, 'resource-soak.log')
-      command = [
-        RbConfig.ruby, File.join(root, 'scripts', 'SaneMaster.rb'), 'resource_soak',
+      command = sanemaster_command(root) + [
+        'resource_soak',
         '--target', 'ios-simulator', '--bundle-id', bundle_id,
         '--simulator-udid', simulator_udid, '--fixed',
         '--duration-seconds', duration_seconds.to_s, '--interval-seconds', '2',
@@ -65,6 +65,14 @@ module SaneSalesReleaseGateResource
     raise cleanup_error if cleanup_error
 
     result
+  end
+
+  # SaneSales' scripts/SaneMaster.rb is a bash wrapper (it delegates to SaneProcess), unlike
+  # SaneLot's Ruby entry point; running it with ruby fails "no Ruby script found in input".
+  def sanemaster_command(root)
+    path = File.join(root, 'scripts', 'SaneMaster.rb')
+    first_line = File.open(path, &:gets).to_s
+    first_line.start_with?('#!') && !first_line.include?('ruby') ? ['/bin/bash', path] : [RbConfig.ruby, path]
   end
 
   def launch_app!(root:, bundle_id:, simulator_udid:, runner: nil, terminate_runner: nil)

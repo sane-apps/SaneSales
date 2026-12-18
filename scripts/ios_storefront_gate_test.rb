@@ -201,6 +201,24 @@ class IOSStorefrontGateTest < Minitest::Test
     assert_match(/duplicate/, assert_raises(RuntimeError) { Gate.family_states(@root, CONFIG, 'ipad') }.message)
   end
 
+  def test_resource_run_calls_the_sanemaster_wrapper_with_its_own_interpreter
+    command = SaneSalesReleaseGateResource.sanemaster_command(Gate::ROOT)
+    assert_equal ['/bin/bash', File.join(Gate::ROOT, 'scripts', 'SaneMaster.rb')], command
+    ruby_root = File.join(@tmp, 'ruby-entry')
+    FileUtils.mkdir_p(File.join(ruby_root, 'scripts'))
+    File.write(File.join(ruby_root, 'scripts', 'SaneMaster.rb'), "#!/usr/bin/env ruby\nputs 1\n")
+    assert_equal RbConfig.ruby, SaneSalesReleaseGateResource.sanemaster_command(ruby_root).first
+  end
+
+  def test_capture_refuses_to_run_outside_a_booked_simulator_job
+    previous = ENV.delete('SANE_SIM_RUN')
+    skip 'not on the Mini' unless Socket.gethostname.downcase.include?('mini')
+    error = assert_raises(RuntimeError) { Gate.run_capture(@root) }
+    assert_includes error.message, 'sane-sim-run'
+  ensure
+    ENV['SANE_SIM_RUN'] = previous if previous
+  end
+
   def test_project_saneprocess_is_wired_for_the_gate
     config = Gate.screenshots_config(Gate::ROOT)
     %w[ios ios_receipt ipad ipad_receipt ipad_gate_receipt ipad_visual_verdict].each do |key|

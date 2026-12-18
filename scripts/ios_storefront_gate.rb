@@ -10,7 +10,7 @@
 # evidence:
 #
 #   ruby scripts/ios_storefront_gate.rb capture
-#     Mini only, clean and pushed source. Builds the Release-AppStore simulator app through
+#     Mini only, through sane-sim-run (see SIM_RUN_HINT), clean and pushed source. Builds the Release-AppStore simulator app through
 #     scripts/capture_appstore_screenshots.sh (iPhone + iPad only), checks the five store images
 #     per family (fresh, right size, distinct), runs the app on each simulator under
 #     SaneMaster resource_soak, then writes 0600 receipts to outputs/storefront/.
@@ -50,6 +50,7 @@ module SaneSalesIOSStorefront
     }
   }.freeze
   CAPTURE_TIMEOUT_SECONDS = 1800
+  SIM_RUN_HINT = 'run capture through sane-sim-run: sane-sim-run --book 45 sanesales-ios-storefront-capture -- ruby scripts/ios_storefront_gate.rb capture'
   BUILT_APP = 'build/ScreenshotDerivedData/Build/Products/Release-AppStore-iphonesimulator/SaneSales.app'
 
   def screenshots_config(root = ROOT)
@@ -264,6 +265,9 @@ module SaneSalesIOSStorefront
   def run_capture(root)
     host = Socket.gethostname
     raise "capture runs on the Mac Mini only, not #{host}" unless host.downcase.include?('mini')
+    # mini-sim-guard shuts every simulator down when load passes 12 unless a labelled sim job holds
+    # the lock (17 Dec 2026: the plain heavy_run capture lost its iPad mid-shot).
+    raise SIM_RUN_HINT unless ENV['SANE_SIM_RUN'] == '1'
 
     config = screenshots_config(root)
     opt_out = config['frames_opt_out'].to_s.strip
