@@ -309,7 +309,8 @@ import SwiftUI
                             .modifier(WindowActionCapture())
                             .background(MainWindowCaptureView())
                             .preferredColorScheme(.dark)
-                            .frame(minWidth: 600, minHeight: 400)
+                            // Narrower than 660 the sidebar and the content were both cut at the window edges.
+                            .frame(minWidth: 720, minHeight: 480)
                             .onOpenURL { url in
                                 handleDeepLink(url)
                             }

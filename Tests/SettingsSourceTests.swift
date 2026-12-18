@@ -21,6 +21,11 @@ struct SettingsSourceTests {
         let textWidth = NSHostingView(rootView: labels.fixedSize()).fittingSize.width
         // Five pills, at least 8 points of space on each side of the text.
         #expect(pickerWidth - textWidth >= 80)
+        // Offered too little width, the pills keep their full text instead of reading "Cust...".
+        let squeezed = NSHostingController(rootView: picker).sizeThatFits(in: CGSize(width: 120, height: 60)).width
+        #expect(squeezed >= pickerWidth)
+        // Beside the store button (about 140 points) they must fit the width Orders gives the pair.
+        #expect(pickerWidth + 12 + 160 <= 520)
     }
 
     @Test("App Store menus drop the License item and keep the rest")

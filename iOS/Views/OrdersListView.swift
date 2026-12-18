@@ -351,7 +351,7 @@ struct OrdersListView: View {
 
                 if !hasLockedHistory {
                     ordersFilterControls(.regular)
-                        .frame(maxWidth: 420, alignment: .trailing)
+                        .frame(maxWidth: 520, alignment: .trailing)
                 }
             }
 
