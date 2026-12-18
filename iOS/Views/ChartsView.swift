@@ -82,15 +82,15 @@ struct ChartsView: View {
             }
             .chartXAxis {
                 AxisMarks(values: xAxisDates) { value in
-                    // Charts starts a label at the bar's middle, so pull it back by half its width.
-                    AxisValueLabel(collisionResolution: .disabled, horizontalSpacing: 0) {
+                    // Charts starts a label at the bar's middle and drops one that runs past the edge.
+                    // A one-point box with the text spilling out evenly is centered and always drawn.
+                    AxisValueLabel(collisionResolution: .disabled, horizontalSpacing: 0, verticalSpacing: 8) {
                         if let date = value.as(Date.self) {
                             Text(xAxisLabel(for: date))
                                 .font(.callout)
                                 .foregroundStyle(.white)
                                 .fixedSize()
-                                .frame(width: xAxisLabelWidth)
-                                .offset(x: -xAxisLabelWidth / 2)
+                                .frame(width: 1)
                         }
                     }
                 }
@@ -233,8 +233,8 @@ enum SaneSalesChartAxisPolicy {
         return [domain.lowerBound, domain.upperBound.addingTimeInterval(-1)]
     }
 
-    /// The middle of each day that gets a label, leaving out any label that would touch
-    /// the one before it or run off the right edge.
+    /// The middle of each day that gets a label: evenly spaced, never touching, and with the
+    /// same room left over at both ends of the chart.
     static func xAxisDates(
         for days: [Date],
         plotWidth: CGFloat,
@@ -246,13 +246,14 @@ enum SaneSalesChartAxisPolicy {
         let start = calendar.startOfDay(for: first)
         let span = daySpan(of: days, calendar: calendar)
         let dayWidth = plotWidth / CGFloat(span)
-        var previousEnd = -CGFloat.infinity
-        return stride(from: 0, to: span, by: xAxisStride(for: span)).compactMap { index in
-            let center = (CGFloat(index) + 0.5) * dayWidth
-            guard center - labelWidth / 2 >= previousEnd + gap,
-                  center + labelWidth / 2 <= plotWidth + 6
-            else { return nil }
-            previousEnd = center + labelWidth / 2
+        let base = xAxisStride(for: span)
+        let step = base * max(1, Int(((labelWidth + gap) / dayWidth / CGFloat(base)).rounded(.up)))
+        // The first day whose label clears the dollar amounts, and its mirror image on the right.
+        let edge = max(0, Int(((labelWidth / 2 - 6) / dayWidth - 0.5).rounded(.up)))
+        let room = span - 1 - 2 * edge
+        guard room >= 0 else { return [calendar.date(byAdding: .hour, value: span * 12, to: start) ?? start] }
+        let offset = edge + (room % step) / 2
+        return stride(from: offset, through: span - 1 - edge, by: step).map { index in
             let day = calendar.date(byAdding: .day, value: index, to: start) ?? start
             return calendar.date(byAdding: .hour, value: 12, to: day) ?? day
         }

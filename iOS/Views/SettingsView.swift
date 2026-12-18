@@ -380,7 +380,7 @@ struct SettingsView: View {
 
     private var licenseDescription: String {
         if manager.hasLiveProviderAccess {
-            return "SaneSales is free, with 100% Transparent Code. Live provider tracking, custom date ranges, full history, CSV export, widgets, and deeper comparisons are included."
+            return "SaneSales is free, with 100% Transparent Code. Every feature is included."
         }
         if manager.isDemoModeActive {
             #if APP_STORE

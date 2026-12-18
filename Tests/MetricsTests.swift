@@ -84,7 +84,10 @@ struct MetricsTests {
                 all.firstIndex(of: calendar.startOfDay(for: date)).map { (CGFloat($0) + 0.5) * 260 / CGFloat(count) }
             }
             #expect(zip(centers, centers.dropFirst()).allSatisfy { $1 - $0 >= 62 })
-            #expect(centers.allSatisfy { $0 + 28 <= 266 })
+            #expect(centers.allSatisfy { $0 + 28 <= 266 && $0 - 28 >= -6 })
+            // As much empty room on the left as on the right, give or take a day.
+            let left = try #require(centers.first), right = try #require(centers.last)
+            #expect(abs(left - (260 - right)) <= 260 / CGFloat(count) + 0.01)
         }
         #expect(SaneSalesChartAxisPolicy.xAxisDates(for: [], plotWidth: 300, labelWidth: 36).isEmpty)
 
@@ -92,7 +95,7 @@ struct MetricsTests {
         let quiet = try [days(200)[0], days(200)[150], today]
         #expect(SaneSalesChartAxisPolicy.daySpan(of: quiet) == 200)
         let shown = SaneSalesChartAxisPolicy.xAxisDates(for: quiet, plotWidth: 600, labelWidth: 56)
-        #expect(shown.count == 6)
+        #expect(shown.count == 7)
         let gaps = zip(shown, shown.dropFirst()).compactMap { calendar.dateComponents([.day], from: $0, to: $1).day }
         #expect(gaps.allSatisfy { $0 == 30 })
     }

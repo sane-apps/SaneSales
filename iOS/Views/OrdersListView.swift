@@ -647,10 +647,10 @@ struct OrdersListView: View {
                         emptyStateDetailRow(detail)
                     }
                 }
-                .frame(maxWidth: 520, alignment: .leading)
+                .frame(maxWidth: 520)
 
                 if manager.connectedProviders.isEmpty {
-                    Text("Choose the store you already use. SaneSales will sync today's orders after you connect it.")
+                    Text("Choose your store. Today's orders appear once it's connected.")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
@@ -665,7 +665,7 @@ struct OrdersListView: View {
                             Text("Refresh Now")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(SaneActionButtonStyle(prominent: true))
+                        .buttonStyle(SaneActionButtonStyle(prominent: true, expandsHorizontally: true))
 
                         Button {
                             if emptyOrdersCopy.secondaryActionTitle == "Show All Orders" {
@@ -684,7 +684,7 @@ struct OrdersListView: View {
                             Text(emptyOrdersCopy.secondaryActionTitle)
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(SaneActionButtonStyle())
+                        .buttonStyle(SaneActionButtonStyle(expandsHorizontally: true))
                     }
                 }
             }
@@ -724,7 +724,7 @@ struct OrdersListView: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(SaneActionButtonStyle(prominent: provider == .lemonSqueezy))
+                .buttonStyle(SaneActionButtonStyle(prominent: provider == .lemonSqueezy, expandsHorizontally: true))
             }
         }
     }

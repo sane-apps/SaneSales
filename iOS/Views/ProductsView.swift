@@ -279,10 +279,10 @@ struct ProductsView: View {
 
     @ViewBuilder
     private func donutCenter(_ widthClass: WidthClass) -> some View {
-        let useCompactAmount = compactChartLayout || widthClass == .compact
         let titleSize: CGFloat = widthClass == .compact ? 10 : (compactChartLayout ? 11 : 12)
         let amountSize: CGFloat = widthClass == .compact ? 15 : (compactChartLayout ? 18 : 20)
-        let centerWidth: CGFloat = widthClass == .compact ? 88 : (compactChartLayout ? 110 : 132)
+        // Narrower than the hole in the ring, so the amount never runs over the colors.
+        let centerWidth: CGFloat = widthClass == .compact ? 62 : (compactChartLayout ? 100 : 92)
 
         if let selected = selectedProduct {
             VStack(spacing: 2) {
@@ -291,7 +291,7 @@ struct ProductsView: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                Text(useCompactAmount ? compactChartAmount(selected.revenue) : formatCents(selected.revenue))
+                Text(compactChartAmount(selected.revenue))
                     .font(.system(size: amountSize, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -308,7 +308,7 @@ struct ProductsView: View {
                 Text("Total")
                     .font(.system(size: titleSize, weight: .medium))
                     .foregroundStyle(Color.textMuted)
-                Text(useCompactAmount ? compactChartAmount(totalRevenue) : formatCents(totalRevenue))
+                Text(compactChartAmount(totalRevenue))
                     .font(.system(size: amountSize, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -471,10 +471,10 @@ struct ProductsView: View {
                         emptyStateDetailRow(detail)
                     }
                 }
-                .frame(maxWidth: 520, alignment: .leading)
+                .frame(maxWidth: 520)
 
                 if !isConnected {
-                    Text("Choose the store you already use. SaneSales will pull in your catalog first, then the revenue breakdown fills in.")
+                    Text("Choose your store. Your catalog loads first, then your revenue.")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
@@ -489,7 +489,7 @@ struct ProductsView: View {
                             Text(manager.hasLiveProviderAccess ? "Refresh Data" : "Reload Demo")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(SaneActionButtonStyle(prominent: true))
+                        .buttonStyle(SaneActionButtonStyle(prominent: true, expandsHorizontally: true))
 
                         Button {
                             queueSettingsRoute(for: manager.connectedProviders.first)
@@ -497,7 +497,7 @@ struct ProductsView: View {
                             Text(manager.hasLiveProviderAccess ? "Check Provider" : "Open Settings")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(SaneActionButtonStyle())
+                        .buttonStyle(SaneActionButtonStyle(expandsHorizontally: true))
                     }
                 }
             }
@@ -602,7 +602,7 @@ struct ProductsView: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(SaneActionButtonStyle(prominent: provider == .lemonSqueezy))
+                .buttonStyle(SaneActionButtonStyle(prominent: provider == .lemonSqueezy, expandsHorizontally: true))
             }
         }
     }
