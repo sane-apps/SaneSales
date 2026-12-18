@@ -1,3 +1,11 @@
+## 2026-12-17 10:40 PM ET — Sweep records observed clicks; three app fixes for 1.3.13
+
+- Branch sweep-observed-clicks-20261217 (from release/usage-off-20261217 5d1e428), not pushed yet: f24a5f9 demo mode no longer loads an old live cache over sample data (free build forces live access); cee8ebc Mac CSV export sheet no longer opens empty (item-driven sheet) and Products donut exposes its center to VoiceOver; b665c9f/7d17e79/a40b130 sweep runs the 14 Dec lane's AX click driver and records observed clicks with a re-read after each; b9ce647 receipt.
+- Proof: live sweep 44/44 driver events + 4/4 restores (logs/sanesales-ui-sweep6.log in the usage-counts-off record), verify 95/95, sweep tests 18/18, negative controls fail on old code. Mac visual verdict PASS: ~/SaneApps/outputs/usage-counts-off-20261217/visual-audit/SaneSales/VERDICT.md.
+- The other lane's uncommitted files in apps/SaneSales were left alone; backup in outputs/usage-counts-off-20261217/sanesales-sweep-lane-backup-1214/.
+- Before a sweep rerun: trash ~/Library/Containers/com.sanesales.app/Data/tmp/SaneSales-Export-*.csv (the driver refuses to overwrite a prior export).
+- Running: iPad 13-inch capture + iOS build (logs/sanesales-ipad13-capture.log). Next: push, upgrade proof, release preflight, clearance, the release run, store submits.
+
 ## 2026-09-07 12:00 ET — Small settings fix pushed; paid apps take priority
 
 - Owner clarified that paid apps are the focus. Open-source apps receive only cheap, easy maintenance. Broader SaneSales UI/iPad/release audit is parked.
