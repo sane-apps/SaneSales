@@ -2,9 +2,9 @@
   "app": "SaneSales",
   "status": "passed",
   "host": "Stephans-Mac-mini.local",
-  "generated_at": "2026-12-18T03:45:34Z",
+  "generated_at": "2026-12-18T17:43:28Z",
   "manifest_sha256": "84305ecedb329341d9d6a8107ef5ca40ccd6a7c2019107f12dde5047cf5a9a47",
-  "source_fingerprint": "cb6bc4942cd40b9742b173113689ea23cb95bdc59f052a0dcc0530fe17550412",
+  "source_fingerprint": "629df9af2b72a992b2eb938caf9d79b2b4ac0afb89194f09e66f2562457e0bff",
   "tested_action_ids": [
     "main-navigation-tabs",
     "onboarding-demo-provider-pro-entry",
@@ -41,7 +41,7 @@
   ],
   "transcript": [
     "mini_host=Stephans-Mac-mini.local",
-    "pid=94203",
+    "pid=86132",
     "manifest_actions=15",
     "ax_events=44",
     "restore_events=4",
@@ -115,7 +115,7 @@
         },
         {
           "type": "screenshot",
-          "detail": "Observed live_window_capture PNG (1292x872, sha256=fa9ce6bb4cd6) for main-navigation-tabs",
+          "detail": "Observed live_window_capture PNG (1292x872, sha256=4885f1c2dc45) for main-navigation-tabs",
           "path": "outputs/customer-ui/visual/main-navigation-tabs.png"
         }
       ]
@@ -178,7 +178,7 @@
         },
         {
           "type": "screenshot",
-          "detail": "Observed platform_fixture PNG (1280x900, sha256=e01d4e9a12a0) for onboarding-demo-provider-pro-entry",
+          "detail": "Observed platform_fixture PNG (2880x1800, sha256=7fa871bda923) for onboarding-demo-provider-pro-entry",
           "path": "outputs/customer-ui/visual/onboarding-demo-provider-pro-entry.png"
         },
         {
@@ -274,7 +274,7 @@
         },
         {
           "type": "screenshot",
-          "detail": "Observed live_window_capture PNG (1292x872, sha256=fc482eca5c52) for dashboard-range-refresh-filter-actions",
+          "detail": "Observed live_window_capture PNG (1292x872, sha256=4e7f0378b7ab) for dashboard-range-refresh-filter-actions",
           "path": "outputs/customer-ui/visual/dashboard-range-refresh-filter-actions.png"
         },
         {
@@ -375,7 +375,7 @@
         },
         {
           "type": "screenshot",
-          "detail": "Observed live_window_capture PNG (1292x872, sha256=d328a991a046) for orders-search-filter-detail-actions",
+          "detail": "Observed live_window_capture PNG (1292x872, sha256=d75c01794e90) for orders-search-filter-detail-actions",
           "path": "outputs/customer-ui/visual/orders-search-filter-detail-actions.png"
         },
         {
@@ -444,7 +444,7 @@
         },
         {
           "type": "screenshot",
-          "detail": "Observed live_window_capture PNG (1292x872, sha256=105cfa9dcf10) for products-chart-catalog-actions",
+          "detail": "Observed live_window_capture PNG (1292x872, sha256=7023a03bfbf8) for products-chart-catalog-actions",
           "path": "outputs/customer-ui/visual/products-chart-catalog-actions.png"
         },
         {
@@ -710,13 +710,13 @@
         "Snapshot",
         "Demo Mode",
         "demo_refresh_completed=true",
-        "last_updated=Dec 17, 2026 at 10:47 PM",
+        "last_updated=Dec 18, 2026 at 12:45 PM",
         "products_count=4",
         "cached_orders=657",
         "Export Ready",
         "Reveal in Finder",
         "SaneSales-Export-",
-        "csv_filename=SaneSales-Export-2026-12-17.csv",
+        "csv_filename=SaneSales-Export-2026-12-18.csv",
         "csv_header_verified=true",
         "csv_data_rows=657",
         "csv_demo_data_only=true",
@@ -754,12 +754,12 @@
         },
         {
           "type": "mini_click",
-          "detail": "Executed 3 observed runtime step(s) for settings-data-demo-refresh-export-actions (readbacks: Snapshot, Demo Mode, demo_refresh_completed=true, last_updated=Dec 17, 2026 at 10:47 PM)",
+          "detail": "Executed 3 observed runtime step(s) for settings-data-demo-refresh-export-actions (readbacks: Snapshot, Demo Mode, demo_refresh_completed=true, last_updated=Dec 18, 2026 at 12:45 PM)",
           "path": "outputs/customer-ui/sanesales-mini-click-transcript.json"
         },
         {
           "type": "screenshot",
-          "detail": "Observed live_window_capture PNG (1292x872, sha256=5d18dd9581cf) for settings-data-demo-refresh-export-actions",
+          "detail": "Observed live_window_capture PNG (1292x872, sha256=ccb301f90b77) for settings-data-demo-refresh-export-actions",
           "path": "outputs/customer-ui/visual/settings-data-demo-refresh-export-actions.png"
         },
         {
@@ -938,7 +938,7 @@
         },
         {
           "type": "screenshot",
-          "detail": "Observed live_window_capture PNG (1180x990, sha256=935e5e6892fa) for macos-menubar-dock-command-actions",
+          "detail": "Observed live_window_capture PNG (1180x990, sha256=3c480cdc67b3) for macos-menubar-dock-command-actions",
           "path": "outputs/customer-ui/visual/macos-menubar-dock-command-actions.png"
         }
       ]
@@ -1101,7 +1101,7 @@
         "Cached Orders",
         "snapshot_present=false",
         "omits_customer_pii_fields=true",
-        "fixture_count=13"
+        "fixture_count=9"
       ],
       "workflow": {
         "runner": "scripts/customer_ui_action_sweep.rb",
@@ -1136,7 +1136,7 @@
         },
         {
           "type": "screenshot",
-          "detail": "Observed live_window_capture PNG (1292x872, sha256=da64b77471c9) for cache-offline-privacy-recovery-actions",
+          "detail": "Observed live_window_capture PNG (1292x872, sha256=3f1a8f9a0a57) for cache-offline-privacy-recovery-actions",
           "path": "outputs/customer-ui/visual/cache-offline-privacy-recovery-actions.png"
         },
         {
