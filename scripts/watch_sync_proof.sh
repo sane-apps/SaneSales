@@ -63,7 +63,12 @@ print(json.dumps(dict(
 PY
 )"
 xcrun simctl launch "${phone}" "${phone_id}" --skip-onboarding >/dev/null
-sleep 4
+prefs=""
+for _ in $(seq 1 60); do # the app has started once its shared settings folder exists
+  prefs="$(xcrun simctl get_app_container "${phone}" "${phone_id}" "${group}" 2>/dev/null || true)/Library/Preferences"
+  [[ -d "${prefs}" ]] && break
+  sleep 0.5
+done
 xcrun simctl terminate "${phone}" "${phone_id}" >/dev/null
 xcrun simctl spawn "${phone}" defaults write "$(xcrun simctl get_app_container "${phone}" "${phone_id}" "${group}")/Library/Preferences/${group}" sales_snapshot -data "${snapshot}"
 xcrun simctl launch "${phone}" "${phone_id}" --skip-onboarding >/dev/null
