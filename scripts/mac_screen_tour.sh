@@ -72,6 +72,10 @@ shoot order-detail "${demo[@]}" --screenshot-tab orders
 before="$(click 'Connect')"
 shoot connect-sheet --skip-onboarding --force-pro-mode \
   --screenshot-tab settings --screenshot-settings-tab providers
+before="$(click 'Report')"
+shoot bug-report "${demo[@]}" --screenshot-tab settings --screenshot-settings-tab about
+before="$(click 'Manage'); sleep 1; peekaboo click 'Disconnect' --app SaneSales --foreground --wait-for 5s"
+shoot disconnect-question "${demo[@]}" --screenshot-tab settings --screenshot-settings-tab providers
 
 # The other welcome pages, one launch each. Quitting between them also proves Quit works over a sheet.
 sizes=(1440x900)

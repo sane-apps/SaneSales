@@ -95,6 +95,39 @@ final class ScreenTourUITests: XCTestCase {
         try saveClippedList()
     }
 
+    /// Windows that open over Settings: bug report, disconnect question and a refused key.
+    func testTourSettingsWindows() throws {
+        let app = launch(["--skip-onboarding", "--demo", "--demo-connected-provider=lemonsqueezy", "--force-pro-mode"])
+        openTab("Settings", in: app)
+
+        let manage = app.buttons["settings.provider.lemonsqueezy.manage"].firstMatch
+        XCTAssertTrue(manage.waitForExistence(timeout: 5))
+        manage.tap()
+        try shoot("13-manage-store-menu", in: app, audit: false)
+        app.buttons["Disconnect"].firstMatch.tap()
+        try shoot("14-disconnect-question", in: app, audit: false)
+        let cancel = app.buttons["Cancel"].firstMatch
+        if cancel.exists { cancel.tap() } else { dismissMenu(in: app) }
+
+        app.buttons["settings.provider.gumroad.connect"].firstMatch.tap()
+        let field = app.secureTextFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("not-a-real-key")
+        try shoot("15-connect-typed", in: app, audit: false)
+        app.buttons["Save"].firstMatch.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 30), "A refused key showed no message")
+        try shoot("15-connect-refused", in: app, audit: false)
+        app.alerts.firstMatch.buttons.firstMatch.tap()
+        app.buttons["Cancel"].firstMatch.tap()
+
+        let report = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Report a Bug'")).firstMatch
+        for _ in 0 ..< 6 where !(report.exists && report.isHittable) { app.swipeUp() }
+        app.swipeUp()
+        report.tap()
+        try shootWholePage("16-bug-report", in: app)
+    }
+
     /// Every customer gets full access, so the empty screens to check are the ones without a store.
     func testTourNoStore() throws {
         let app = launch(["--skip-onboarding", "--force-pro-mode"])
