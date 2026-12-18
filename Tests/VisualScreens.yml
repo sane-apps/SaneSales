@@ -1,0 +1,211 @@
+# Every screen a customer can reach, for the release check full_visual_review.
+# Pictures come from scripts/screen_tour.sh, scripts/mac_screen_tour.sh and scripts/watch_sync_proof.sh.
+devices: [mac-default, mac-minimum, iphone-small, iphone-large, ipad-13, watch]
+screens:
+  - id: 01-welcome
+    source: [iOS/Views/ContentView.swift, iOS/SaneSalesApp.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 01-welcome-end
+    source: [iOS/Views/ContentView.swift, iOS/SaneSalesApp.swift]
+    devices: [iphone-small]
+  - id: 01-welcome-gumroad
+    source: [iOS/Views/ContentView.swift, iOS/SaneSalesApp.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 01-welcome-stripe
+    source: [iOS/Views/ContentView.swift, iOS/SaneSalesApp.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 02-dashboard-allTime
+    source: [iOS/Views/DashboardView.swift, iOS/Views/DashboardView+Secondary.swift, iOS/Views/ChartsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 02-dashboard-custom
+    source: [iOS/Views/DashboardView.swift, iOS/Views/DashboardView+Secondary.swift, iOS/Views/ChartsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 02-dashboard-custom-end
+    source: [iOS/Views/DashboardView.swift, iOS/Views/DashboardView+Secondary.swift, iOS/Views/ChartsView.swift]
+    devices: [iphone-small, iphone-large]
+  - id: 02-dashboard-sevenDays
+    source: [iOS/Views/DashboardView.swift, iOS/Views/DashboardView+Secondary.swift, iOS/Views/ChartsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 02-dashboard-thirtyDays
+    source: [iOS/Views/DashboardView.swift, iOS/Views/DashboardView+Secondary.swift, iOS/Views/ChartsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 02-dashboard-today
+    source: [iOS/Views/DashboardView.swift, iOS/Views/DashboardView+Secondary.swift, iOS/Views/ChartsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 03-custom-dates-sheet
+    source: [iOS/Views/SalesDateRangeControls.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 04-dashboard-store-menu
+    source: [iOS/Views/DashboardView.swift, iOS/Views/DashboardView+Secondary.swift, iOS/Views/ChartsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 05-orders-all
+    source: [iOS/Views/OrdersListView.swift, iOS/Views/OrdersListRowComponents.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 05-orders-all-end
+    source: [iOS/Views/OrdersListView.swift, iOS/Views/OrdersListRowComponents.swift]
+    devices: [iphone-small, iphone-large]
+  - id: 05-orders-today
+    source: [iOS/Views/OrdersListView.swift, iOS/Views/OrdersListRowComponents.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 06-orders-no-results
+    source: [iOS/Views/OrdersListView.swift, iOS/Views/OrdersListRowComponents.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 06-orders-search
+    source: [iOS/Views/OrdersListView.swift, iOS/Views/OrdersListRowComponents.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 07-order-detail
+    source: [iOS/Views/OrderDetailView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 07-order-detail-end
+    source: [iOS/Views/OrderDetailView.swift]
+    devices: [iphone-small, iphone-large]
+  - id: 08-products
+    source: [iOS/Views/ProductsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 08-products-end
+    source: [iOS/Views/ProductsView.swift]
+    devices: [iphone-small, iphone-large]
+  - id: 09-settings
+    source: [iOS/Views/SettingsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 09-settings-end
+    source: [iOS/Views/SettingsView.swift]
+    devices: [iphone-small, iphone-large]
+  - id: 10-orders-one-store
+    source: [iOS/Views/OrdersListView.swift, iOS/Views/OrdersListRowComponents.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 10-settings-one-store
+    source: [iOS/Views/SettingsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 11-connect-store-sheet
+    source: [iOS/Views/SettingsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 12-no-store-dashboard
+    source: [iOS/Views/DashboardView.swift, iOS/Views/DashboardView+Secondary.swift, iOS/Views/ChartsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 12-no-store-dashboard-end
+    source: [iOS/Views/DashboardView.swift, iOS/Views/DashboardView+Secondary.swift, iOS/Views/ChartsView.swift]
+    devices: [iphone-small]
+  - id: 12-no-store-orders
+    source: [iOS/Views/OrdersListView.swift, iOS/Views/OrdersListRowComponents.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 12-no-store-products
+    source: [iOS/Views/ProductsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 12-no-store-products-end
+    source: [iOS/Views/ProductsView.swift]
+    devices: [iphone-small]
+  - id: 12-no-store-settings
+    source: [iOS/Views/SettingsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 12-no-store-settings-end
+    source: [iOS/Views/SettingsView.swift]
+    devices: [iphone-small, iphone-large]
+  - id: 13-manage-store-menu
+    source: [iOS/Views/SettingsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 14-disconnect-question
+    source: [iOS/Views/SettingsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 15-connect-refused
+    source: [iOS/Views/SettingsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 15-connect-typed
+    source: [iOS/Views/SettingsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 16-bug-report
+    source: [iOS/Views/SettingsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: 16-bug-report-end
+    source: [iOS/Views/SettingsView.swift]
+    devices: [iphone-small, iphone-large, ipad-13]
+  - id: mac-welcome
+    source: [macOS/SaneSalesMacApp.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-dashboard-today
+    source: [iOS/Views/DashboardView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-dashboard-7d
+    source: [iOS/Views/ChartsView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-dashboard-all
+    source: [iOS/Views/ChartsView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-dashboard-custom
+    source: [iOS/Views/DashboardView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-orders-today
+    source: [iOS/Views/OrdersListView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-orders-custom
+    source: [iOS/Views/OrdersListView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-products-custom
+    source: [iOS/Views/ProductsView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-settings-general
+    source: [macOS/SaneSalesSettingsMacView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-settings-providers
+    source: [macOS/SaneSalesSettingsMacView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-settings-data
+    source: [macOS/SaneSalesSettingsMacView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-settings-license
+    source: [macOS/SaneSalesSettingsMacView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-settings-about
+    source: [macOS/SaneSalesSettingsMacView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-no-store-dashboard
+    source: [iOS/Views/DashboardView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-no-store-orders
+    source: [iOS/Views/OrdersListView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-no-store-products
+    source: [iOS/Views/ProductsView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-no-store-settings
+    source: [macOS/SaneSalesSettingsMacView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-custom-dates-sheet
+    source: [iOS/Views/SalesDateRangeControls.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-order-detail
+    source: [iOS/Views/OrderDetailView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-connect-sheet
+    source: [macOS/SaneSalesSettingsMacView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-bug-report
+    source: [macOS/SaneSalesSettingsMacView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-disconnect-question
+    source: [macOS/SaneSalesSettingsMacView.swift]
+    devices: [mac-default, mac-minimum]
+  - id: mac-welcome-page2
+    source: [macOS/SaneSalesMacApp.swift]
+    devices: [mac-default]
+  - id: mac-welcome-page3
+    source: [macOS/SaneSalesMacApp.swift]
+    devices: [mac-default]
+  - id: mac-welcome-page4
+    source: [macOS/SaneSalesMacApp.swift]
+    devices: [mac-default]
+  - id: mac-welcome-page5
+    source: [macOS/SaneSalesMacApp.swift]
+    devices: [mac-default]
+  - id: mac-welcome-page6
+    source: [macOS/SaneSalesMacApp.swift]
+    devices: [mac-default]
+  - id: mac-welcome-page7
+    source: [macOS/SaneSalesMacApp.swift]
+    devices: [mac-default]
+  - id: watch-synced
+    source: [Watch/SaneSalesWatchApp.swift, Watch/WatchDashboardView.swift]
+    devices: [watch]
+  - id: watch-empty
+    source: [Watch/WatchDashboardView.swift]
+    devices: [watch]
