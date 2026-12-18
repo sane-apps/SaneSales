@@ -9,30 +9,44 @@ extension View {
             .listRowInsets(EdgeInsets(top: 8, leading: 30, bottom: 8, trailing: 30))
             .listRowSeparator(.hidden)
     }
+}
 
-    func orderSectionHeader() -> some View {
-        #if os(macOS)
-            // Mac list headers ignore row insets, so line the title up with the cards here.
-            padding(EdgeInsets(top: 8, leading: 10, bottom: 6, trailing: 10))
-                .listRowSeparator(.hidden)
-                .listSectionSeparator(.hidden)
-        #else
-            listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 6, trailing: 20))
-                .listSectionSeparator(.hidden)
-        #endif
+/// A date title that scrolls with its orders. A pinned list header let the rows show through it.
+struct OrderSectionTitle: View {
+    private let title: String
+
+    init(_ title: String) {
+        self.title = title
+    }
+
+    #if os(macOS)
+        // Mac lists add their own side margin.
+        private let side: CGFloat = 12
+    #else
+        private let side: CGFloat = 20
+    #endif
+
+    var body: some View {
+        Text(title)
+            .font(.saneSectionHeader)
+            .foregroundStyle(Color.textMuted)
+            .accessibilityAddTraits(.isHeader)
+            .listRowInsets(EdgeInsets(top: 14, leading: side, bottom: 6, trailing: side))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
     }
 }
 
-/// Removes the wide blank strip iOS puts above each group title.
+/// Keeps each row as tall as its content, with no blank strip above the first title.
 struct CompactOrderSections: ViewModifier {
     func body(content: Content) -> some View {
         #if os(iOS)
             content
-                .listSectionSpacing(.compact)
-                .environment(\.defaultMinListHeaderHeight, 0)
+                .environment(\.defaultMinListRowHeight, 0)
                 .contentMargins(.top, 0, for: .scrollContent)
         #else
             content
+                .environment(\.defaultMinListRowHeight, 0)
         #endif
     }
 }

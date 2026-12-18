@@ -262,19 +262,12 @@ struct OrdersListView: View {
             } else {
                 List {
                     ForEach(groupedOrders, id: \.0) { section, orders in
-                        Section {
-                            ForEach(orders) { order in
-                                NavigationLink(value: order.id) {
-                                    OrderRow(order: order)
-                                }
-                                .orderCardRow(background: orderRowBackground)
+                        OrderSectionTitle(section.rawValue)
+                        ForEach(orders) { order in
+                            NavigationLink(value: order.id) {
+                                OrderRow(order: order)
                             }
-                        } header: {
-                            Text(section.rawValue)
-                                .font(.saneSectionHeader)
-                                .foregroundStyle(Color.textMuted)
-                                .textCase(nil)
-                                .orderSectionHeader()
+                            .orderCardRow(background: orderRowBackground)
                         }
                     }
                 }
@@ -544,54 +537,40 @@ struct OrdersListView: View {
             } else {
                 List {
                     ForEach(groupedOrders, id: \.0) { section, orders in
-                        Section {
-                            ForEach(orders) { order in
-                                NavigationLink(value: order.id) {
-                                    OrderRow(order: order)
-                                }
-                                .orderCardRow(background: orderRowBackground)
+                        OrderSectionTitle(section.rawValue)
+                        ForEach(orders) { order in
+                            NavigationLink(value: order.id) {
+                                OrderRow(order: order)
                             }
-                        } header: {
-                            Text(section.rawValue)
-                                .font(.saneSectionHeader)
-                                .foregroundStyle(Color.textMuted)
-                                .textCase(nil)
-                                .orderSectionHeader()
+                            .orderCardRow(background: orderRowBackground)
                         }
                     }
 
                     if hasLockedHistory && widthClass != .compact {
-                        Section {
-                            Button {
-                                showOrderHistoryUpsell(event: "order_history_locked_tap")
-                            } label: {
-                                HStack(spacing: 10) {
-                                    Image(systemName: "lock.fill")
-                                        .foregroundStyle(.teal)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("Showing today’s \(displayedOrders.count) orders")
-                                            .font(.saneSubheadlineBold)
-                                            .foregroundStyle(.white)
-                                        Text("Connect a live store for custom date ranges, \(lockedHistoryCount) older \(lockedHistoryCount == 1 ? "order" : "orders"), deeper search, and export.")
-                                            .font(.saneCallout)
-                                            .foregroundStyle(Color.textMuted)
-                                    }
-                                    Spacer()
-                                    Text(licenseService.displayPriceLabel)
+                        OrderSectionTitle("Older Orders • Pro")
+                        Button {
+                            showOrderHistoryUpsell(event: "order_history_locked_tap")
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "lock.fill")
+                                    .foregroundStyle(.teal)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Showing today’s \(displayedOrders.count) orders")
                                         .font(.saneSubheadlineBold)
-                                        .foregroundStyle(.teal)
+                                        .foregroundStyle(.white)
+                                    Text("Connect a live store for custom date ranges, \(lockedHistoryCount) older \(lockedHistoryCount == 1 ? "order" : "orders"), deeper search, and export.")
+                                        .font(.saneCallout)
+                                        .foregroundStyle(Color.textMuted)
                                 }
-                                .padding(.vertical, 8)
+                                Spacer()
+                                Text(licenseService.displayPriceLabel)
+                                    .font(.saneSubheadlineBold)
+                                    .foregroundStyle(.teal)
                             }
-                            .buttonStyle(.plain)
-                            .orderCardRow(background: orderRowBackground)
-                        } header: {
-                            Text("Older Orders • Pro")
-                                .font(.saneSectionHeader)
-                                .foregroundStyle(Color.textMuted)
-                                .textCase(nil)
-                                .orderSectionHeader()
+                            .padding(.vertical, 8)
                         }
+                        .buttonStyle(.plain)
+                        .orderCardRow(background: orderRowBackground)
                     }
                 }
                 .listStyle(.plain)
