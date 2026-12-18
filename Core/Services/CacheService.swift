@@ -80,9 +80,13 @@ actor CacheService {
         defaults.bool(forKey: SharedStore.cacheHasCurrentAmountsKey)
     }
 
-    func cacheSalesData(orders: [Order], products: [Product], stores: [Store], updatedAt: Date = Date()) {
+    /// `amountsAreCurrent` is true when every store just answered. Otherwise the saved mark stays as it was.
+    func cacheSalesData(
+        orders: [Order], products: [Product], stores: [Store],
+        updatedAt: Date = Date(), amountsAreCurrent: Bool
+    ) {
         cacheOrders(orders, updatedAt: updatedAt)
-        defaults.set(true, forKey: SharedStore.cacheHasCurrentAmountsKey)
+        if amountsAreCurrent { defaults.set(true, forKey: SharedStore.cacheHasCurrentAmountsKey) }
         cacheProducts(products)
         if let firstStore = stores.first {
             cacheStore(firstStore)

@@ -180,7 +180,7 @@ enum DemoData {
             customer: String, email: String, date: Date
         ) -> Order {
             // For pictures of the line that says which currency the totals count.
-            let isYen = id % 9 == 2 && CommandLine.arguments.contains("--screenshot-mixed-currency")
+            let isYen = (id % 9 == 2 || product == "ColorKit") && CommandLine.arguments.contains("--screenshot-mixed-currency")
             let total = isYen ? total * 100 : total
             return Order(
                 id: "demo-\(id)", orderNumber: 1000 + id, status: .paid,

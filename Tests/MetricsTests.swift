@@ -510,6 +510,50 @@ struct MetricsTests {
         #expect(await provider.wasCancelled == false)
     }
 
+    @Test("A second screen sees the running refresh and doesn't start another")
+    @MainActor
+    func secondCallerSeesRunningRefresh() async {
+        let manager = SalesManager()
+        manager.resetForUITests()
+        defer { manager.resetForUITests() }
+        let provider = GatedProvider(order: makeOrder(id: "late", total: 900, provider: .stripe))
+        manager.providersForTesting = [provider]
+        manager.isStripeConnected = true
+        manager.updateProAccess(isPaidPro: true)
+
+        let first = Task { await manager.refresh() }
+        let second = Task { if !manager.isLoading { await manager.refresh() } }
+        await second.value
+        await provider.waitUntilAsked()
+        manager.discardRunningRefresh()
+        await provider.answer()
+        await first.value
+
+        #expect(await provider.timesAsked == 1)
+    }
+
+    @Test("Saved amounts are marked current only after every store answered")
+    func savedAmountsMark() async throws {
+        let suiteName = "SaneSalesAmountsMark-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let cache = CacheService(defaults: defaults)
+
+        await cache.cacheSalesData(orders: [makeOrder()], products: [], stores: [], amountsAreCurrent: false)
+        #expect(await cache.hasCurrentAmounts == false)
+        await cache.cacheSalesData(orders: [makeOrder()], products: [], stores: [], amountsAreCurrent: true)
+        #expect(await cache.hasCurrentAmounts)
+        await cache.cacheSalesData(orders: [], products: [], stores: [], amountsAreCurrent: false)
+        #expect(await cache.hasCurrentAmounts)
+    }
+
+    @Test("Refunded orders don't choose the currency while there are paid ones")
+    func paidOrdersChooseCurrency() {
+        let refunded = (0 ..< 3).map { _ in makeOrder(status: .refunded, currency: "EUR") }
+        #expect((refunded + [makeOrder()]).mainCurrency == "USD")
+        #expect(refunded.mainCurrency == "EUR")
+    }
+
     @Test("Totals count one currency and say what they leave out")
     @MainActor
     func mixedCurrencyTotals() {
@@ -709,6 +753,7 @@ private actor GatedProvider: SalesProvider {
     private var isAsked = false
     private var isAnswered = false
     private(set) var wasCancelled = false
+    private(set) var timesAsked = 0
     private var askedWaiters: [CheckedContinuation<Void, Never>] = []
     private var answerWaiters: [CheckedContinuation<Void, Never>] = []
 
@@ -729,6 +774,7 @@ private actor GatedProvider: SalesProvider {
 
     func fetchAllOrders() async throws -> [Order] {
         isAsked = true
+        timesAsked += 1
         askedWaiters.forEach { $0.resume() }
         askedWaiters = []
         if !isAnswered {

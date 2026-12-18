@@ -490,44 +490,48 @@ final class SalesManager {
 
     // MARK: - Data Loading (Multi-Provider)
 
-    /// Runs in its own task, so leaving the screen that asked for it can't cancel it halfway.
     func refresh() async {
-        await Task { await performRefresh() }.value
+        guard let generation = beginRefresh() else { return }
+        // Its own task, so leaving the screen that asked for it can't cancel it halfway.
+        await Task { await loadFromProviders(generation: generation) }.value
     }
 
-    private func performRefresh() async {
+    /// Sets `isLoading` before anything waits, so a second caller sees that a refresh is running.
+    private func beginRefresh() -> Int? {
         reevaluateProAccess()
 
         let demoLaunch = isDemoModeActive || CommandLine.arguments.contains("--demo")
         if demoLaunch && !hasLiveProviderAccess {
             error = .proRequired(feature: "Live sales tracking")
             reloadWidgets()
-            return
+            return nil
         }
         if demoLaunch {
             // Paid or forced access must not replace the sample catalog with a live fetch.
             DemoData.loadInto(manager: self, connectedProviders: demoConnectedProviders())
             error = nil
-            return
+            return nil
         }
 
         guard isAnyConnected else {
             error = .noAPIKey
-            return
+            return nil
         }
 
         guard hasLiveProviderAccess else {
             error = .proRequired(feature: "Live sales tracking")
             reloadWidgets()
-            return
+            return nil
         }
 
         refreshGeneration += 1
         needsRefreshAfterDisconnect = false
-        let generation = refreshGeneration
         isLoading = true
         error = nil
+        return refreshGeneration
+    }
 
+    private func loadFromProviders(generation: Int) async {
         // Fetch from all connected providers concurrently
         let providers = activeProviders
         let results = await withTaskGroup(of: ProviderResult.self) { group in
@@ -560,7 +564,11 @@ final class SalesManager {
         metrics = SalesMetrics.compute(from: merged.orders)
         lastUpdated = refreshedAt
 
-        await cache.cacheSalesData(orders: merged.orders, products: merged.products, stores: merged.stores)
+        // A store that failed keeps its old orders, which may still hold amounts from before 1.3.14.
+        await cache.cacheSalesData(
+            orders: merged.orders, products: merged.products, stores: merged.stores,
+            amountsAreCurrent: results.allSatisfy { $0.error == nil }
+        )
         guard generation == refreshGeneration else { return }
         SharedStore.writeSalesSnapshot(from: merged.orders, lastUpdated: refreshedAt)
 
@@ -652,7 +660,9 @@ final class SalesManager {
         } else {
             let generation = refreshGeneration
             let syncedAt = lastUpdated ?? Date()
-            await cache.cacheSalesData(orders: orders, products: products, stores: stores, updatedAt: syncedAt)
+            await cache.cacheSalesData(
+                orders: orders, products: products, stores: stores, updatedAt: syncedAt, amountsAreCurrent: false
+            )
             guard generation == refreshGeneration else { return }
             SharedStore.writeSalesSnapshot(from: orders, lastUpdated: syncedAt)
             if needsRefreshAfterDisconnect { await refresh() }

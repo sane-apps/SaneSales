@@ -134,10 +134,11 @@ enum SalesProviderType: String, Codable, Sendable, CaseIterable, Identifiable {
 }
 
 extension Sequence<Order> {
-    /// The currency most orders use. Totals count only this one, because adding yen to dollars gives
+    /// The currency most paid orders use. Totals count only this one, because adding yen to dollars gives
     /// a number that means nothing. A tie goes to the first code in the alphabet, so every screen agrees.
     var mainCurrency: String? {
-        Dictionary(grouping: self) { $0.currency.uppercased() }
+        let paid = filter { $0.status == .paid }
+        return Dictionary(grouping: paid.isEmpty ? Array(self) : paid) { $0.currency.uppercased() }
             .mapValues(\.count)
             .min { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }?
             .key

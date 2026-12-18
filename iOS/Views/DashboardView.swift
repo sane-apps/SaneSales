@@ -568,7 +568,7 @@ extension DashboardView {
                 }
             }
 
-            if let note = manager.otherCurrencyNote(filteredBy: selectedProviderFilter, in: selectedDateInterval) {
+            if let note = currencyNote {
                 OtherCurrencyNote(text: note)
             }
         }
@@ -954,6 +954,15 @@ extension DashboardView {
     /// The currency every total on this screen is counted in.
     var totalsCurrency: String {
         manager.currency(filteredBy: selectedProviderFilter)
+    }
+
+    /// Counts what the chosen range leaves out. The month and all-time cards can leave orders out
+    /// when the range does not, so the currency is still named then.
+    var currencyNote: String? {
+        manager.otherCurrencyNote(filteredBy: selectedProviderFilter, in: selectedDateInterval)
+            ?? manager.otherCurrencyNote(filteredBy: selectedProviderFilter).map { _ in
+                "Totals count \(totalsCurrency) sales only."
+            }
     }
 
     var dashboardOrders: [Order] {

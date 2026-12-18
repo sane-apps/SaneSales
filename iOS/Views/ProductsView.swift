@@ -727,7 +727,8 @@ struct ProductsView: View {
         }
 
         if manager.hasLiveProviderAccess || manager.isDemoModeActive {
-            return "No sales yet"
+            let soldElsewhere = manager.planScopedOrders.contains { $0.status == .paid && $0.productName == product.name }
+            return soldElsewhere ? "Sold in other currencies" : "No sales yet"
         }
         return "No sales today"
     }
