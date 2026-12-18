@@ -223,8 +223,8 @@ struct SettingsSourceTests {
         #expect(source.contains("availableOrderCountForEmptyState"))
     }
 
-    @Test("Customer UI proof uses explicit action screenshot mapping")
-    func customerUIProofUsesExplicitActionScreenshotMapping() throws {
+    @Test("Customer UI proof records observed clicks, not manifest plans")
+    func customerUIProofRecordsObservedClicksNotManifestPlans() throws {
         let projectRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
@@ -233,12 +233,13 @@ struct SettingsSourceTests {
             encoding: .utf8
         )
 
-        #expect(source.contains("ACTION_SCREENSHOT_FIXTURES"))
-        #expect(source.contains("ACTION_SCREENSHOT_FIXTURES.fetch(id)"))
-        #expect(source.contains("render_widget_visual_proof!"))
-        #expect(source.contains("'widgets-ios-macos-lockscreen-actions' => 'outputs/customer-ui/widget/widget-proof-contact-sheet.png'"))
-        #expect(source.contains("'orders-search-filter-detail-actions' => 'Screenshots/appstore-03-orders-dark-mac.png'"))
-        #expect(source.contains("'products-chart-catalog-actions' => 'Screenshots/appstore-04-products-dark-mac.png'"))
+        // 17 Dec 2026: the old runner copied manifest rows into the click transcript and
+        // appended text to fixture PNGs to make them unique. The release gate rejects both.
+        #expect(source.contains("customer_ui_ax_driver.swift"))
+        #expect(source.contains("execute_driver_plan!"))
+        #expect(source.contains("verify_unique_visual_artifacts!"))
+        #expect(source.contains("run_widget_visual_proof!"))
+        #expect(!source.contains("SaneSales customer UI proof: #{id}"))
         #expect(!source.contains("screenshots.fetch(index % screenshots.length)"))
     }
 }
