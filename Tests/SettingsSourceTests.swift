@@ -1,3 +1,6 @@
+#if os(macOS)
+    import AppKit
+#endif
 import Foundation
 import SaneUI
 import SwiftUI
@@ -6,6 +9,7 @@ import Testing
 @testable import SaneSales
 
 struct SettingsSourceTests {
+    #if os(macOS)
     @Test("Custom range pill keeps side padding when the Orders header is tight")
     @MainActor
     func rangePillsKeepSidePadding() {
@@ -34,6 +38,7 @@ struct SettingsSourceTests {
         SaneSalesContextMenu.removeLicenseItem(from: menu, action: license)
         #expect(menu.items.map(\.title) == ["Settings...", "Quit"])
     }
+    #endif
 
     @Test("Mac App Store build has no License tab because there is nothing to buy or restore")
     func macAppStoreBuildHidesLicenseTab() throws {
