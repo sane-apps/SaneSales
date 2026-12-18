@@ -2,9 +2,9 @@
   "app": "SaneSales",
   "status": "passed",
   "host": "Stephans-Mac-mini.local",
-  "generated_at": "2026-12-18T03:26:45Z",
+  "generated_at": "2026-12-18T03:45:34Z",
   "manifest_sha256": "84305ecedb329341d9d6a8107ef5ca40ccd6a7c2019107f12dde5047cf5a9a47",
-  "source_fingerprint": "094a56793829fd537f794a50de4bd19b6dbd1819842796971c889fb8aa158827",
+  "source_fingerprint": "cb6bc4942cd40b9742b173113689ea23cb95bdc59f052a0dcc0530fe17550412",
   "tested_action_ids": [
     "main-navigation-tabs",
     "onboarding-demo-provider-pro-entry",
@@ -41,7 +41,7 @@
   ],
   "transcript": [
     "mini_host=Stephans-Mac-mini.local",
-    "pid=69036",
+    "pid=94203",
     "manifest_actions=15",
     "ax_events=44",
     "restore_events=4",
@@ -115,7 +115,7 @@
         },
         {
           "type": "screenshot",
-          "detail": "Observed live_window_capture PNG (1292x872, sha256=3b1d2803be34) for main-navigation-tabs",
+          "detail": "Observed live_window_capture PNG (1292x872, sha256=fa9ce6bb4cd6) for main-navigation-tabs",
           "path": "outputs/customer-ui/visual/main-navigation-tabs.png"
         }
       ]
@@ -274,7 +274,7 @@
         },
         {
           "type": "screenshot",
-          "detail": "Observed live_window_capture PNG (1292x872, sha256=7ead4e478d28) for dashboard-range-refresh-filter-actions",
+          "detail": "Observed live_window_capture PNG (1292x872, sha256=fc482eca5c52) for dashboard-range-refresh-filter-actions",
           "path": "outputs/customer-ui/visual/dashboard-range-refresh-filter-actions.png"
         },
         {
@@ -375,7 +375,7 @@
         },
         {
           "type": "screenshot",
-          "detail": "Observed live_window_capture PNG (1292x872, sha256=9cf97a6502e9) for orders-search-filter-detail-actions",
+          "detail": "Observed live_window_capture PNG (1292x872, sha256=d328a991a046) for orders-search-filter-detail-actions",
           "path": "outputs/customer-ui/visual/orders-search-filter-detail-actions.png"
         },
         {
@@ -444,7 +444,7 @@
         },
         {
           "type": "screenshot",
-          "detail": "Observed live_window_capture PNG (1292x872, sha256=0d601a06983f) for products-chart-catalog-actions",
+          "detail": "Observed live_window_capture PNG (1292x872, sha256=105cfa9dcf10) for products-chart-catalog-actions",
           "path": "outputs/customer-ui/visual/products-chart-catalog-actions.png"
         },
         {
@@ -710,7 +710,7 @@
         "Snapshot",
         "Demo Mode",
         "demo_refresh_completed=true",
-        "last_updated=Dec 17, 2026 at 10:28 PM",
+        "last_updated=Dec 17, 2026 at 10:47 PM",
         "products_count=4",
         "cached_orders=657",
         "Export Ready",
@@ -754,12 +754,12 @@
         },
         {
           "type": "mini_click",
-          "detail": "Executed 3 observed runtime step(s) for settings-data-demo-refresh-export-actions (readbacks: Snapshot, Demo Mode, demo_refresh_completed=true, last_updated=Dec 17, 2026 at 10:28 PM)",
+          "detail": "Executed 3 observed runtime step(s) for settings-data-demo-refresh-export-actions (readbacks: Snapshot, Demo Mode, demo_refresh_completed=true, last_updated=Dec 17, 2026 at 10:47 PM)",
           "path": "outputs/customer-ui/sanesales-mini-click-transcript.json"
         },
         {
           "type": "screenshot",
-          "detail": "Observed live_window_capture PNG (1292x872, sha256=1b4e0a20f696) for settings-data-demo-refresh-export-actions",
+          "detail": "Observed live_window_capture PNG (1292x872, sha256=5d18dd9581cf) for settings-data-demo-refresh-export-actions",
           "path": "outputs/customer-ui/visual/settings-data-demo-refresh-export-actions.png"
         },
         {
@@ -1136,7 +1136,7 @@
         },
         {
           "type": "screenshot",
-          "detail": "Observed live_window_capture PNG (1292x872, sha256=573475125e9b) for cache-offline-privacy-recovery-actions",
+          "detail": "Observed live_window_capture PNG (1292x872, sha256=da64b77471c9) for cache-offline-privacy-recovery-actions",
           "path": "outputs/customer-ui/visual/cache-offline-privacy-recovery-actions.png"
         },
         {
