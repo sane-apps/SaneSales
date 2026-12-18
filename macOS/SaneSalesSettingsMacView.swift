@@ -7,8 +7,20 @@ enum SaneSalesSettingsTab: String, SaneSettingsTab {
     case general = "General"
     case providers = "Providers"
     case data = "Data"
-    case license = "License"
+    // The App Store build is free with nothing to buy or restore, so it has no License tab.
+    #if !APP_STORE
+        case license = "License"
+    #endif
     case about = "About"
+
+    /// Where License links lead: the App Store build has no License tab, so they open General.
+    static var licenseOrGeneral: SaneSalesSettingsTab {
+        #if APP_STORE
+            return .general
+        #else
+            return .license
+        #endif
+    }
 
     var title: String {
         switch self {
@@ -18,8 +30,10 @@ enum SaneSalesSettingsTab: String, SaneSettingsTab {
             SaneSalesSettingsCopy.tabProvidersTitle
         case .data:
             SaneSalesSettingsCopy.tabDataTitle
-        case .license:
-            SaneSalesSettingsCopy.tabLicenseTitle
+        #if !APP_STORE
+            case .license:
+                SaneSalesSettingsCopy.tabLicenseTitle
+        #endif
         case .about:
             SaneSalesSettingsCopy.tabAboutTitle
         }
@@ -30,7 +44,9 @@ enum SaneSalesSettingsTab: String, SaneSettingsTab {
         case .general: "gearshape"
         case .providers: "link.circle.fill"
         case .data: "internaldrive"
-        case .license: "key.fill"
+        #if !APP_STORE
+            case .license: "key.fill"
+        #endif
         case .about: "info.circle"
         }
     }
@@ -43,8 +59,10 @@ enum SaneSalesSettingsTab: String, SaneSettingsTab {
             SaneSettingsIconSemantic.sync.color
         case .data:
             SaneSettingsIconSemantic.storage.color
-        case .license:
-            SaneSettingsIconSemantic.license.color
+        #if !APP_STORE
+            case .license:
+                SaneSettingsIconSemantic.license.color
+        #endif
         case .about:
             SaneSettingsIconSemantic.about.color
         }
@@ -133,8 +151,10 @@ struct SaneSalesMacSettingsView: View {
             providersTab
         case .data:
             dataTab
-        case .license:
-            licenseTab
+        #if !APP_STORE
+            case .license:
+                licenseTab
+        #endif
         case .about:
             aboutTab
         }
@@ -322,24 +342,18 @@ struct SaneSalesMacSettingsView: View {
         }
     }
 
-    private var licenseDonationURL: URL? {
-        #if APP_STORE
-            return nil
-        #else
-            return OpenSourceRelease.donationURL
-        #endif
-    }
-
-    private var licenseTab: some View {
-        settingsScrollView(maxWidth: 460) {
-            LicenseSettingsView(
-                licenseService: licenseService,
-                style: .panel,
-                labels: SaneSalesSettingsCopy.licenseLabels,
-                donationURL: licenseDonationURL
-            )
+    #if !APP_STORE
+        private var licenseTab: some View {
+            settingsScrollView(maxWidth: 460) {
+                LicenseSettingsView(
+                    licenseService: licenseService,
+                    style: .panel,
+                    labels: SaneSalesSettingsCopy.licenseLabels,
+                    donationURL: OpenSourceRelease.donationURL
+                )
+            }
         }
-    }
+    #endif
 
     private var aboutTab: some View {
         SaneAboutView(
@@ -711,11 +725,13 @@ private enum SaneSalesSettingsWindowSizing {
                 minimum: NSSize(width: 640, height: 420),
                 preferred: NSSize(width: 700, height: 480)
             )
-        case .license:
-            Metrics(
-                minimum: NSSize(width: 640, height: 320),
-                preferred: NSSize(width: 680, height: 360)
-            )
+        #if !APP_STORE
+            case .license:
+                Metrics(
+                    minimum: NSSize(width: 640, height: 320),
+                    preferred: NSSize(width: 680, height: 360)
+                )
+        #endif
         case .about:
             Metrics(
                 minimum: NSSize(width: 640, height: 390),

@@ -234,7 +234,7 @@ import SwiftUI
         }
 
         @objc private func dockOpenLicense() {
-            SettingsTabNavigationStorage.shared.requestShowSettingsTab(.license)
+            SettingsTabNavigationStorage.shared.requestShowSettingsTab(.licenseOrGeneral)
         }
 
         @objc private func dockOpenAbout() {
@@ -502,7 +502,7 @@ import SwiftUI
         private func handleDeepLink(_ url: URL) {
             guard url.scheme == "sanesales" else { return }
             if url.host == "license" || url.path == "/license" {
-                SettingsTabNavigationStorage.shared.requestShowSettingsTab(.license)
+                SettingsTabNavigationStorage.shared.requestShowSettingsTab(.licenseOrGeneral)
             } else {
                 SettingsTabNavigationStorage.shared.requestShowSettingsTab()
             }

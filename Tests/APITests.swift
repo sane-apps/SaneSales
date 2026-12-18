@@ -655,7 +655,7 @@ struct AppStoreReviewPathTests {
 
         #expect(captureScript.contains("IOS_SCREENSHOT_DELAY=\"${IOS_SCREENSHOT_DELAY:-8}\""))
         #expect(captureScript.contains("WATCH_SCREENSHOT_DELAY=\"${WATCH_SCREENSHOT_DELAY:-5}\""))
-        #expect(captureScript.contains("width=1280"))
+        #expect(captureScript.contains("width=1440"))
         #expect(captureScript.contains("height=900"))
         #expect(watchSource.contains("SharedStore.isProEnabled(defaults: defaults) || useDemoIfEmpty || forceProMode"))
         #expect(watchSource.contains("environment[\"SANEAPPS_FORCE_PRO_MODE\"] == \"1\" || arguments.contains(\"--force-pro-mode\")"))

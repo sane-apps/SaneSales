@@ -21,8 +21,10 @@ CAPTURE_IPHONE="${CAPTURE_IPHONE:-auto}"
 CAPTURE_IPAD="${CAPTURE_IPAD:-auto}"
 CAPTURE_WATCH="${CAPTURE_WATCH:-auto}"
 CAPTURE_MAC="${CAPTURE_MAC:-1}"
-CAPTURE_SETTINGS_PANES="${CAPTURE_SETTINGS_PANES:-0}"
 REQUIRE_WATCH="${REQUIRE_WATCH:-0}"
+# Optional 2x capture: a command that takes APP WIDTH HEIGHT OUT.png (the Mini's own display is 1x).
+MAC_SHOT_COMMAND="${MAC_SHOT_COMMAND:-}"
+MAC_PROOF_SIZES="${MAC_PROOF_SIZES:-}"
 IOS_SCREENSHOT_DELAY="${IOS_SCREENSHOT_DELAY:-8}"
 WATCH_SCREENSHOT_DELAY="${WATCH_SCREENSHOT_DELAY:-5}"
 MINI_HOST="${MINI_HOST:-mini}"
@@ -364,10 +366,6 @@ capture_mac_shot() {
           width=980
           height=640
           ;;
-        license)
-          width=940
-          height=560
-          ;;
         about)
           width=980
           height=620
@@ -380,8 +378,8 @@ capture_mac_shot() {
       ;;
   esac
 
-  # App Store screenshot validation expects a stable macOS canvas.
-  width=1280
+  # The store takes 1440x900 as it is; 1280x900 was refused at upload (17 Dec 2026).
+  width=1440
   height=900
 
   pkill -x SaneSales >/dev/null 2>&1 || true
@@ -391,6 +389,18 @@ capture_mac_shot() {
     return 1
   fi
   sleep 0.8
+
+  if [[ -n "${MAC_SHOT_COMMAND}" ]]; then
+    local size
+    sleep 4
+    ${MAC_SHOT_COMMAND} SaneSales "${width}" "${height}" "${output_file}"
+    # Extra window sizes are proof that nothing is cut off, not store images.
+    for size in ${MAC_PROOF_SIZES}; do
+      ${MAC_SHOT_COMMAND} SaneSales "${size%x*}" "${size#*x}" "${ROOT_DIR}/outputs/customer-ui/mac/$(basename "${output_file}" .png)-${size}.png"
+    done
+    log "Saved ${output_file}"
+    return 0
+  fi
 
   osascript <<EOF >/dev/null
 tell application "SaneSales" to activate
@@ -416,6 +426,7 @@ EOF
 }
 
 check_mac_capture_prereqs() {
+  [[ -n "${MAC_SHOT_COMMAND}" ]] && return 0
   if ! osascript <<'OSA' >/dev/null 2>&1
 tell application "System Events"
   name of first process whose frontmost is true
@@ -469,7 +480,9 @@ WANT_IPAD=0
 WANT_WATCH="$(resolve_flag "${CAPTURE_WATCH}" "${SUPPORTS_WATCH}")"
 WANT_MAC="$(resolve_flag "${CAPTURE_MAC}" 1)"
 
-if has_scheme "${IOS_SCHEME}"; then
+if [[ "${CAPTURE_IPHONE}" == "0" && "${CAPTURE_IPAD}" == "0" ]]; then
+  log "Skipping iOS/iPad screenshots (CAPTURE_IPHONE=0 CAPTURE_IPAD=0)"
+elif has_scheme "${IOS_SCHEME}"; then
   log "Building iOS app (simulator)..."
   xcodebuild \
     -project "${ROOT_DIR}/SaneSales.xcodeproj" \
@@ -618,18 +631,13 @@ if [[ "${WANT_MAC}" == "1" ]]; then
   fi
 
   log "Capturing macOS screenshots..."
-  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}01-onboarding-dark-mac.png" --force-onboarding
-  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}02-dashboard-dark-mac.png" --demo --skip-onboarding --screenshot-tab dashboard "${APP_EXTRA_ARGS[@]-}"
-  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}03-orders-dark-mac.png" --demo --skip-onboarding --screenshot-tab orders "${APP_EXTRA_ARGS[@]-}"
-  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}04-products-dark-mac.png" --demo --skip-onboarding --screenshot-tab products "${APP_EXTRA_ARGS[@]-}"
-  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}05-settings-dark-mac.png" --demo --skip-onboarding --screenshot-tab settings "${APP_EXTRA_ARGS[@]-}"
-  if [[ "${CAPTURE_SETTINGS_PANES}" == "1" ]]; then
-    capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}05-settings-general-dark-mac.png" --demo --skip-onboarding --screenshot-tab settings --screenshot-settings-tab general "${APP_EXTRA_ARGS[@]-}"
-    capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}05-settings-providers-dark-mac.png" --demo --skip-onboarding --screenshot-tab settings --screenshot-settings-tab providers "${APP_EXTRA_ARGS[@]-}"
-    capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}05-settings-data-dark-mac.png" --demo --skip-onboarding --screenshot-tab settings --screenshot-settings-tab data "${APP_EXTRA_ARGS[@]-}"
-    capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}05-settings-license-dark-mac.png" --demo --skip-onboarding --screenshot-tab settings --screenshot-settings-tab license "${APP_EXTRA_ARGS[@]-}"
-    capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}05-settings-about-dark-mac.png" --demo --skip-onboarding --screenshot-tab settings --screenshot-settings-tab about "${APP_EXTRA_ARGS[@]-}"
-  fi
+  # Store set: no License pane (the app is free) and no onboarding sheet over a dimmed window.
+  mkdir -p "${ROOT_DIR}/outputs/customer-ui/mac"
+  capture_mac_shot "${MAC_APP}" "${ROOT_DIR}/outputs/customer-ui/mac/onboarding-dark-mac.png" --force-onboarding
+  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}01-dashboard-dark-mac.png" --demo --skip-onboarding --screenshot-tab dashboard "${APP_EXTRA_ARGS[@]-}"
+  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}02-orders-dark-mac.png" --demo --skip-onboarding --screenshot-tab orders "${APP_EXTRA_ARGS[@]-}"
+  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}03-products-dark-mac.png" --demo --skip-onboarding --screenshot-tab products "${APP_EXTRA_ARGS[@]-}"
+  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}04-settings-providers-dark-mac.png" --demo --skip-onboarding --screenshot-tab settings --screenshot-settings-tab providers "${APP_EXTRA_ARGS[@]-}"
   captured_platforms+=("mac")
   restore_mac_focus_state
   trap - EXIT

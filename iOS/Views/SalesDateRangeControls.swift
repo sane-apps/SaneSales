@@ -122,6 +122,15 @@ struct SalesDateRangePicker: View {
         prefersDenseLayout
     }
 
+    private var horizontalPillPadding: CGFloat {
+        #if os(macOS)
+            // Beside the Orders title the pills shrink to their text, so "Custom" touched its pill's edges.
+            return 10
+        #else
+            return usesContentSizedButtons ? 10 : 0
+        #endif
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             ForEach(TimeRange.allCases, id: \.self) { range in
@@ -140,7 +149,7 @@ struct SalesDateRangePicker: View {
                     }
                     .font(.system(size: usesCompactPills ? 14 : 15, weight: .semibold, design: .rounded))
                     .foregroundStyle(selectedRange == range ? .white : Color.textMuted)
-                    .padding(.horizontal, usesContentSizedButtons ? 10 : 0)
+                    .padding(.horizontal, horizontalPillPadding)
                     .frame(maxWidth: usesContentSizedButtons ? nil : .infinity)
                     .frame(minHeight: usesCompactPills ? 34 : 36)
                     .contentShape(Rectangle())

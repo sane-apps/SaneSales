@@ -48,7 +48,16 @@ enum SaneSalesContextMenu {
             settingsKeyEquivalent: ""
         )
 
+        // The shared menu always adds License. The App Store build has no License tab to open.
+        #if APP_STORE
+            removeLicenseItem(from: menu, action: actions.license)
+        #endif
+
         return menu
+    }
+
+    static func removeLicenseItem(from menu: NSMenu, action: Selector) {
+        menu.items.filter { $0.action == action }.forEach(menu.removeItem)
     }
 }
 
@@ -187,7 +196,7 @@ final class MenuBarManager: NSObject {
     }
 
     @objc private func menuOpenLicense() {
-        SettingsTabNavigationStorage.shared.requestShowSettingsTab(.license)
+        SettingsTabNavigationStorage.shared.requestShowSettingsTab(.licenseOrGeneral)
     }
 
     @objc private func menuOpenAbout() {
