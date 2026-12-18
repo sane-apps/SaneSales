@@ -14,6 +14,7 @@
 		0929E606204EBFD18D451B03 /* SalesCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2701F2BA6C71F0B71FD529AC /* SalesCard.swift */; };
 		092D1B8AB197F692FE7C3B5E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 22F265C7EEB1FD7DC7E3D088 /* Assets.xcassets */; };
 		0D47BD395152224542125A75 /* DirectDistributionSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FC2B0BD50A5D58BEB518900 /* DirectDistributionSupport.swift */; };
+		113B44074F495E707938984E /* WatchSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4240A72A6AC63CB04927C7AF /* WatchSync.swift */; };
 		1432AF34DCB5C9B1FE68C987 /* SettingsSourceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2EFF2181B744813181F493D /* SettingsSourceTests.swift */; };
 		14741577F8BCAD7C834A8EEC /* StripeProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB903445C8A3AE0899087713 /* StripeProvider.swift */; };
 		159679B5C20C4CC62576F2A9 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 6912154CAC2E8453F1A24941 /* Localizable.xcstrings */; };
@@ -85,6 +86,7 @@
 		5C7637F882CA003057AE6524 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22496DBFE79AD55967172B65 /* ContentView.swift */; };
 		5D4FB659C3C04F816AE1060A /* OrderDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05ECA4E43A25E62261523FA0 /* OrderDetailView.swift */; };
 		5EB1EEB6FB6C75D0EC06300F /* Product.swift in Sources */ = {isa = PBXBuildFile; fileRef = 728D82B164E8AD71A7E2E4C2 /* Product.swift */; };
+		5F402AE332BBEFBE27CD4332 /* WatchSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4240A72A6AC63CB04927C7AF /* WatchSync.swift */; };
 		5FCB0552B0893638B572C9D1 /* ProductsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 389A5B91AE9725FFCB4E264D /* ProductsView.swift */; };
 		60E26D4EEC68106E3C62F365 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79B9EC7D0D770CFEE29B2FC3 /* DashboardView.swift */; };
 		642617ADF3590A5E0CD1C451 /* SFSymbols.swift in Sources */ = {isa = PBXBuildFile; fileRef = D669AC02DA1C50DB65C03586 /* SFSymbols.swift */; };
@@ -103,6 +105,7 @@
 		7933CA76222341881A208AA0 /* SaneSalesSettingsMacView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D6E57047FDF372541282016 /* SaneSalesSettingsMacView.swift */; };
 		7BF68D11B4F5DE1DB08C7731 /* SalesMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B886BBFA795B4DED0B58F118 /* SalesMetrics.swift */; };
 		7C2C68615D3B3E5C39C1EC22 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 22F265C7EEB1FD7DC7E3D088 /* Assets.xcassets */; };
+		7CC9730DB8AFA6916306557F /* WatchSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4240A72A6AC63CB04927C7AF /* WatchSync.swift */; };
 		7EB572248AE9563E4BE5AAAC /* SaneSalesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F0A867795AED3A6485996C6 /* SaneSalesApp.swift */; };
 		7F8F2B9A3FE0252B01346396 /* GumroadProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 483C95981793E764EFC426A1 /* GumroadProvider.swift */; };
 		863C28E514B149C57DC17F77 /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F4C5102C0EF1EF95CC23945 /* SharedStore.swift */; };
@@ -117,6 +120,7 @@
 		90BB26D590AA92816082FEBE /* DMGIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = C87AA9592B9B69CAE07E0B72 /* DMGIcon.icns */; };
 		946B33E9FF5BC88821725FBB /* AccessibilityIdentifierModifiers.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCF40882ECF2171D4B11935A /* AccessibilityIdentifierModifiers.swift */; };
 		95AB4046CC6A45B1213EF288 /* SaneSalesTrialPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CE683575A26F929A396B971 /* SaneSalesTrialPolicy.swift */; };
+		975B8F7F24D2B639B84FFFF3 /* WatchSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4240A72A6AC63CB04927C7AF /* WatchSync.swift */; };
 		97EA5F022E71E5E88BEEDECC /* WidgetDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C6F5EE90C3B3429DF8D9C4F /* WidgetDataProvider.swift */; };
 		99AA834D61A2DA00534BAA4F /* SaneSalesWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 677DA3F8BC07B5E39C384C9A /* SaneSalesWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		9CFAB192197A9616D3E11F04 /* CacheTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96DC958090A2551AE9AE1982 /* CacheTests.swift */; };
@@ -322,6 +326,7 @@
 		389A5B91AE9725FFCB4E264D /* ProductsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductsView.swift; sourceTree = "<group>"; };
 		3FC2B0BD50A5D58BEB518900 /* DirectDistributionSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectDistributionSupport.swift; sourceTree = "<group>"; };
 		41947086D2C90F540159C8FB /* MenuBarManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarManager.swift; sourceTree = "<group>"; };
+		4240A72A6AC63CB04927C7AF /* WatchSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSync.swift; sourceTree = "<group>"; };
 		483C95981793E764EFC426A1 /* GumroadProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GumroadProvider.swift; sourceTree = "<group>"; };
 		48ED76C9A16308D9F8189717 /* SaneSalesIOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SaneSalesIOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4943CC9097853664B1BED54C /* SaneSalesIOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SaneSalesIOS.entitlements; sourceTree = "<group>"; };
@@ -541,6 +546,7 @@
 				8B7871DE8CCBE2105E04DE24 /* SalesProvider.swift */,
 				2F4C5102C0EF1EF95CC23945 /* SharedStore.swift */,
 				CB903445C8A3AE0899087713 /* StripeProvider.swift */,
+				4240A72A6AC63CB04927C7AF /* WatchSync.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -1030,6 +1036,7 @@
 				E2052BA8D49770E9AEE2671C /* SharedStore.swift in Sources */,
 				41911AD194F44D291D4C9370 /* Store.swift in Sources */,
 				B8C9289D3F82BE7305E4E9BE /* StripeProvider.swift in Sources */,
+				113B44074F495E707938984E /* WatchSync.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1103,6 +1110,7 @@
 				1BA7BDB90E149F02FE796F22 /* SharedStore.swift in Sources */,
 				8C8B9992588154383CE58E41 /* Store.swift in Sources */,
 				3A67B43E4B7EF8D6A9EC819D /* StripeProvider.swift in Sources */,
+				7CC9730DB8AFA6916306557F /* WatchSync.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1133,6 +1141,7 @@
 				A36CFB734C00A708626C4683 /* SharedStore.swift in Sources */,
 				F7BD81E718815C3734903D2D /* Store.swift in Sources */,
 				6D328BE3F814825CBDF19D3E /* WatchDashboardView.swift in Sources */,
+				975B8F7F24D2B639B84FFFF3 /* WatchSync.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1176,6 +1185,7 @@
 				C7BCA35EC1518A60BB59B829 /* SharedStore.swift in Sources */,
 				36B5DAE9DD60C59DC0DFF848 /* Store.swift in Sources */,
 				14741577F8BCAD7C834A8EEC /* StripeProvider.swift in Sources */,
+				5F402AE332BBEFBE27CD4332 /* WatchSync.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

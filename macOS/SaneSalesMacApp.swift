@@ -162,6 +162,7 @@ import SwiftUI
 
         func applicationDidFinishLaunching(_: Notification) {
             NSApp.appearance = NSAppearance(named: .darkAqua)
+            allowQuitWhileSheetIsOpen()
             #if !DEBUG && !APP_STORE
                 if SaneAppMover.moveToApplicationsFolderIfNeeded(prompt: .init(
                     messageText: "Move to Applications?",
@@ -170,6 +171,24 @@ import SwiftUI
                     cancelButtonTitle: "Not Now"
                 )) { return }
             #endif
+        }
+
+        /// macOS refuses Quit while a sheet is open, so Cmd-Q did nothing on the welcome screen.
+        private func allowQuitWhileSheetIsOpen() {
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(sheetWillOpen(_:)),
+                name: NSWindow.willBeginSheetNotification,
+                object: nil
+            )
+        }
+
+        @objc private func sheetWillOpen(_ notification: Notification) {
+            guard let window = notification.object as? NSWindow else { return }
+            // The sheet is attached to its window just after this notification.
+            DispatchQueue.main.async {
+                window.sheets.forEach { $0.preventsApplicationTerminationWhenModal = false }
+            }
         }
 
         func applicationDockMenu(_: NSApplication) -> NSMenu? {
