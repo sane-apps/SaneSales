@@ -38,7 +38,7 @@ SaneSales pulls your sales data from all three platforms into one private native
 | **Revenue Dashboard** | Today, 7-day, 30-day, custom-range, and all-time revenue at a glance with trend indicators |
 | **Interactive Charts** | Daily revenue charts with Swift Charts across quick presets and custom date ranges |
 | **Product Breakdown** | Donut chart showing revenue by product. Tap segments to explore |
-| **Refund-Aware Revenue** | Net totals that deduct refunds automatically — no more overstated numbers |
+| **Refund-Aware Revenue** | Net totals in your main currency that deduct refunds automatically — no more overstated numbers |
 | **Order Tracking** | Search by customer, email, product, or order ID. Filter by provider or date |
 | **CSV Export** | Export your full order history for accounting or email marketing |
 | **Widgets + Watch Glance** | Glance at today's revenue from Home Screen, Lock Screen, or Apple Watch Smart Stack |

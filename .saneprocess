@@ -271,7 +271,7 @@ appstore:
         • CSV export
         • Multiple providers at once
       keywords: "lemon squeezy,gumroad,stripe,revenue,orders,sales,refunds,widgets,watch"
-      whats_new: "Apple Watch now gets your sales from your iPhone. Charts have clear dates and visible bars for every range, and widgets start each new day at zero. If one store fails to load, its sales stay in your totals. Stripe sales in yen and similar currencies show the right amount, and totals no longer mix currencies. Also fixes a black band that cut off the last row on Dashboard and Orders."
+      whats_new: "Apple Watch now gets your sales from your iPhone. Charts have clear dates and visible bars for every range, and widgets start each new day at zero. If one store fails to load, its sales stay in your totals. Stripe sales in yen and similar currencies show the right amount, and totals now count only your main currency. Also fixes a black band that cut off the last row on Dashboard and Orders."
       marketing_url: "https://sanesales.com"
   review_notes: "The app is free. SaneSales is a read-only App Store app for merchants with existing LemonSqueezy, Gumroad, or Stripe accounts. App Review does not need an account, API key, or payment. Try Demo Data on first launch, or connect a live provider. Every feature stays unlocked. There is no paywall, no donation link, and no in-app purchase in this build."
   review_notes_by_platform:
