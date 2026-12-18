@@ -550,7 +550,7 @@ struct AppStoreReviewPathTests {
         }
         #expect(checked > 30)
         let project = try String(contentsOf: projectRoot.appendingPathComponent("project.yml"), encoding: .utf8)
-        #expect(project.contains("revision: 6e87532145c9b9505101168536b5825834714314"))
+        #expect(project.contains("revision: e5d476741efedbf86d76f7df65970692cc96ff88"))
     }
 
     @Test("Website home page leads with provider-specific buyer intent")

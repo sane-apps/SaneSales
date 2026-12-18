@@ -13,7 +13,7 @@ packages:
     from: 2.6.0
   SaneUI:
     url: https://github.com/sane-apps/SaneUI.git
-    revision: 6e87532145c9b9505101168536b5825834714314
+    revision: e5d476741efedbf86d76f7df65970692cc96ff88
 
 configs:
   Debug: debug
