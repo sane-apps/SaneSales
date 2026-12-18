@@ -124,10 +124,19 @@ struct SalesDateRangePicker: View {
 
     private var horizontalPillPadding: CGFloat {
         #if os(macOS)
-            // Beside the Orders title the pills shrink to their text, so "Custom" touched its pill's edges.
             return 10
         #else
             return usesContentSizedButtons ? 10 : 0
+        #endif
+    }
+
+    /// On Mac the pills keep their full text: squeezed beside the Orders title, "Custom" touched its
+    /// pill's edges, then read "Cust...". iPhone and iPad still shrink to fit the screen.
+    private var keepsFullText: Bool {
+        #if os(macOS)
+            return true
+        #else
+            return false
         #endif
     }
 
@@ -142,6 +151,7 @@ struct SalesDateRangePicker: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.72)
                             .allowsTightening(true)
+                            .fixedSize(horizontal: keepsFullText, vertical: false)
                         if isRangeLocked(range) {
                             Image(systemName: "lock.fill")
                                 .font(.system(size: usesCompactPills ? 8 : 9, weight: .bold))
