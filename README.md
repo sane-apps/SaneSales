@@ -127,7 +127,7 @@ API keys are stored in iCloud Keychain so your own Apple devices can reconnect a
 **No private data collected. SaneSales never sends your sales data, orders, customers, products, or API keys to SaneApps servers.**
 
 - No accounts, no sign-up, no email required
-- No usage counts or analytics from the app
+- No usage counts or analytics from the app, from version 1.3.13 (Mac direct download now; App Store versions with their next update)
 - API keys stored in iCloud Keychain for your own Apple devices
 - Direct communication with provider APIs — no intermediary server
 - Sales data cached on-device only
