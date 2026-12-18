@@ -580,7 +580,16 @@ struct AppStoreReviewPathTests {
         #expect(homePage.contains("Free Mac download with every feature unlocked. No account, no trial, no paywall."))
         #expect(homePage.contains("Free. Every feature unlocked."))
         #expect(homePage.contains("\"price\": \"0\""))
-        #expect(homePage.contains("\"softwareVersion\": \"1.3.12\""))
+        // The site's structured data tracks the app version; release.sh bumps both together.
+        let projectSpec = try String(contentsOf: projectRoot.appendingPathComponent("project.yml"), encoding: .utf8)
+        let marketingVersion = projectSpec
+            .components(separatedBy: .newlines)
+            .first { $0.trimmingCharacters(in: .whitespaces).hasPrefix("MARKETING_VERSION:") }?
+            .components(separatedBy: "\"")
+            .dropFirst()
+            .first ?? ""
+        #expect(!marketingVersion.isEmpty)
+        #expect(homePage.contains("\"softwareVersion\": \"\(marketingVersion)\""))
         #expect(!homePage.contains("Enjoy every Pro feature for 14 days with no credit card required"))
         #expect(!homePage.contains("After the trial, Pro is required."))
         #expect(!homePage.contains("One-time purchase after the full Pro trial."))
