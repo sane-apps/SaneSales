@@ -300,8 +300,13 @@ appstore:
       - SaneSales only reads the user's own sales data: orders, products, refunds, and revenue analytics from those optional existing accounts.
       - Built-in demo dashboard access is included with the free app download. Live tracking is included.
       - The app is free. Every feature is included.
+      - The Mac App Store build has no in-app purchase and no donation link.
+      - Non-IAP app unlocks: none. Every feature is included.
+      - No paid digital content exists in the app.
+      - Connecting a provider does not charge the customer inside SaneSales.
       - No account signup is required. SaneSales has no account system.
       - This is not an enterprise service.
+      - There are no license keys and no external checkout links in the Mac App Store build.
       - Connecting LemonSqueezy, Gumroad, or Stripe is optional.
     ios: >-
       The app is free. Every feature is included. No account required. No API key required. No payment is required for the reviewer path.
