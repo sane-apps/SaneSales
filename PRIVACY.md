@@ -11,7 +11,7 @@ SaneSales is built to keep your sales data off SaneApps servers and your provide
 - Your sales data stays on your device.
 - Your API keys are stored in iCloud Keychain so your own Apple devices can reconnect automatically when Apple Keychain sync is enabled.
 - There is no SaneApps server in the middle for your provider data.
-- From version 1.3.13 the app sends no usage counts or analytics. The Mac direct download is on 1.3.13 now. The App Store versions for iPhone, iPad and Mac get this change in their next App Store update; until then they still send a few anonymous counts, such as whether the app opened in Basic or Pro.
+- From version 1.3.13 the app sends no usage counts or analytics. The iPhone and iPad app and the Mac direct download are on 1.3.13 now. The Mac App Store version gets this change in its next update; until then, it and any older version still send a few anonymous counts, such as whether the app opened in Basic or Pro.
 - The public website may use cookie-free aggregate traffic stats and counts of download and purchase button clicks.
 - The website's button-click counter does not use cookies, user IDs, advertising IDs, email addresses, sales data, API keys, page paths, or clicked URLs.
 - SaneApps does not sell customer data to advertisers or data brokers.
