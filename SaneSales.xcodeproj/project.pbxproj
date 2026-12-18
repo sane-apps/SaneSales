@@ -73,6 +73,7 @@
 		4CBEEDD48B785DF6B7FE6987 /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F4C5102C0EF1EF95CC23945 /* SharedStore.swift */; };
 		4D5BDADA86BA54BE0AFAEB1F /* Order.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5EE067F26BFA6A79614082 /* Order.swift */; };
 		4D864709D5301E0A730C8AE9 /* OpenSourceRelease.swift in Sources */ = {isa = PBXBuildFile; fileRef = B220E14E1B27EB4D6F8A2D0C /* OpenSourceRelease.swift */; };
+		4DBE95B27FFD8980029DDCE7 /* VisualScreens.yml in Resources */ = {isa = PBXBuildFile; fileRef = DFEC0EE87497B511046B83ED /* VisualScreens.yml */; };
 		4EE567CC9A58C7B97558F510 /* ProFeature.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17195C02826FCB63E9DFC56 /* ProFeature.swift */; };
 		4F259F59BB90E749B9C82298 /* WidgetDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C6F5EE90C3B3429DF8D9C4F /* WidgetDataProvider.swift */; };
 		4FE174E430A0B7B1DD775E14 /* Order.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5EE067F26BFA6A79614082 /* Order.swift */; };
@@ -164,6 +165,7 @@
 		DE58C1B172F33BDAD7826A45 /* ProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4AFD79A53A7F46BAA078078 /* ProviderTests.swift */; };
 		E108660ABB37AA4B87260FF6 /* SaneSalesTrialPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CE683575A26F929A396B971 /* SaneSalesTrialPolicy.swift */; };
 		E2052BA8D49770E9AEE2671C /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F4C5102C0EF1EF95CC23945 /* SharedStore.swift */; };
+		E3D443D37E27B457EAE7EF45 /* VisualScreens.yml in Resources */ = {isa = PBXBuildFile; fileRef = DFEC0EE87497B511046B83ED /* VisualScreens.yml */; };
 		E5BC020D5D18102BA3DA13A5 /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F4C5102C0EF1EF95CC23945 /* SharedStore.swift */; };
 		E608B5FA4E223A2C1C7EDBF9 /* SaneSalesWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B754A0B3442228B7FB449435 /* SaneSalesWatchApp.swift */; };
 		E6540D3302CBA73ECCC40765 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBFB73B1AA8D2007F3C38C41 /* Store.swift */; };
@@ -369,6 +371,7 @@
 		D669AC02DA1C50DB65C03586 /* SFSymbols.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFSymbols.swift; sourceTree = "<group>"; };
 		DC7F8263410FB391C0971DAC /* SaneSalesSettingsCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaneSalesSettingsCopy.swift; sourceTree = "<group>"; };
 		DCF40882ECF2171D4B11935A /* AccessibilityIdentifierModifiers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityIdentifierModifiers.swift; sourceTree = "<group>"; };
+		DFEC0EE87497B511046B83ED /* VisualScreens.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = VisualScreens.yml; sourceTree = "<group>"; };
 		E077F3679A1C5054CF24632C /* CacheService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CacheService.swift; sourceTree = "<group>"; };
 		E23BF71C99337FFA9F9B9382 /* DemoData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoData.swift; sourceTree = "<group>"; };
 		E2F48DD046E6433396D7D8BD /* SaneSalesIOSTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SaneSalesIOSTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -436,6 +439,7 @@
 				69097B39C9B5D8C4772EA48C /* MetricsTests.swift */,
 				C4AFD79A53A7F46BAA078078 /* ProviderTests.swift */,
 				A2EFF2181B744813181F493D /* SettingsSourceTests.swift */,
+				DFEC0EE87497B511046B83ED /* VisualScreens.yml */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -888,6 +892,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				3A1AB1DD4C6774FB91EF3325 /* CustomerUIActions.yml in Resources */,
+				4DBE95B27FFD8980029DDCE7 /* VisualScreens.yml in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -927,6 +932,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5B4550215831DBFFAD82FD1D /* CustomerUIActions.yml in Resources */,
+				E3D443D37E27B457EAE7EF45 /* VisualScreens.yml in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2343,7 +2349,7 @@
 			repositoryURL = "https://github.com/sane-apps/SaneUI.git";
 			requirement = {
 				kind = revision;
-				revision = 0faf778c7493cf6601fcfe503bde6708cd27e739;
+				revision = 1f37a62857ac45dcecfcb9201e08902f4c436836;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
