@@ -2,7 +2,7 @@
 
 ## [1.3.14] - 2026-12-18
 
-The sales chart now has clear, evenly spaced dates and visible bars for every range, from today to all time. "All" daily averages now count days with no sales, so they no longer read too high. Buttons, lists, Settings and sheets line up and fit at every window size. Widgets are readable in light mode and start each new day at zero. On the Mac, Quit now works while a sheet is open. The Mac welcome screens now describe SaneSales as the free app it is, and the date and account windows are simpler.
+The sales chart now has clear, evenly spaced dates and visible bars for every range, from today to all time. "All" daily averages now count days with no sales, so they no longer read too high. Buttons, lists, Settings and sheets line up and fit at every window size. Widgets are readable in light mode and start each new day at zero. If one store fails to load, its sales now stay in your totals instead of dropping out. Stripe sales in yen, won and similar currencies now show the right amount. The Mac menu bar total starts each new day at zero. Cancelling while a key is being checked no longer saves it. On the Mac, Quit now works while a sheet is open. The Mac welcome screens now describe SaneSales as the free app it is, and the date and account windows are simpler.
 
 ---
 

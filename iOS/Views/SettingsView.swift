@@ -331,7 +331,7 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
                 GlassDivider()
-                if let url = URL(string: "https://saneapps.com/privacy") {
+                if let url = URL(string: "https://sanesales.com/privacy") {
                     Link(destination: url) {
                         GlassRow("Privacy Policy", icon: "hand.raised", iconColor: .blue) {
                             Image(systemName: "arrow.up.forward.square")
@@ -592,6 +592,7 @@ struct ProviderConnectionSheet: View {
 
     @State private var apiKey = ""
     @State private var isValidating = false
+    @State private var keyCheck: Task<Void, Never>?
     @State private var showError = false
     @State private var errorTitle = ""
     @State private var errorMessage = ""
@@ -663,6 +664,8 @@ struct ProviderConnectionSheet: View {
                 Text(errorMessage)
             }
         }
+        // Covers Cancel and swiping the sheet away.
+        .onDisappear { keyCheck?.cancel() }
     }
 
     private var keyHelpText: String {
@@ -677,7 +680,7 @@ struct ProviderConnectionSheet: View {
         isValidating = true
         let normalizedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        Task {
+        keyCheck = Task {
             let success: Bool = switch provider {
             case .lemonSqueezy:
                 await manager.setLemonSqueezyAPIKey(normalizedKey)
@@ -687,6 +690,7 @@ struct ProviderConnectionSheet: View {
                 await manager.setStripeAPIKey(normalizedKey)
             }
 
+            guard !Task.isCancelled else { return }
             isValidating = false
 
             if success {

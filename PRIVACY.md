@@ -11,7 +11,7 @@ SaneSales is built to keep your sales data off SaneApps servers and your provide
 - Your sales data stays on your device.
 - Your API keys are stored in iCloud Keychain so your own Apple devices can reconnect automatically when Apple Keychain sync is enabled.
 - There is no SaneApps server in the middle for your provider data.
-- From version 1.3.13 the app sends no usage counts or analytics. The iPhone and iPad app and the Mac direct download are on 1.3.13 now. The Mac App Store version gets this change in its next update; until then, it and any older version still send a few anonymous counts, such as whether the app opened in Basic or Pro.
+- From version 1.3.13 the app sends no usage counts or analytics. The current iPhone and iPad app and the current Mac direct download send none. The Mac App Store version gets this change in its next update; until then, it and any other version before 1.3.13 still send a few anonymous counts, such as whether the app opened in Basic or Pro, whether demo mode was started, and whether connecting a store worked.
 - The public website may use cookie-free aggregate traffic stats and counts of download and purchase button clicks.
 - The website's button-click counter does not use cookies, user IDs, advertising IDs, email addresses, sales data, API keys, page paths, or clicked URLs.
 - SaneApps does not sell customer data to advertisers or data brokers.
@@ -34,8 +34,9 @@ SaneSales uses network access only for:
 - LemonSqueezy API, Gumroad API, and Stripe API: only if you connect them
 - Apple iCloud Keychain: for syncing provider keys across your own Apple devices when enabled
 - Sparkle: for direct-download macOS app updates only
-- SaneApps distribution service: website download and purchase button-click counts only (the app sends nothing)
+- SaneApps distribution service: website download and purchase button-click counts. App versions before 1.3.13, including the current Mac App Store version, also send it a few anonymous counts; from 1.3.13 the app sends nothing to it
 - Cloudflare Web Analytics on the public website only for cookie-free aggregate traffic stats, such as page views and referrers
+- Google Fonts on the public website only: pages load fonts from Google, which receives your IP address
 
 ## Source of Truth
 

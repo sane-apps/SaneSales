@@ -13,7 +13,7 @@ SaneSales is a local-first sales dashboard that:
 1. Stores API keys in the system Keychain
 2. Talks directly to LemonSqueezy, Gumroad, and Stripe from your device
 3. Stores cached sales data locally on your device
-4. Uses limited network requests for provider APIs, updates, and a few simple anonymous app counts
+4. Uses limited network requests for provider APIs and, in the direct Mac download, update checks
 
 ## Reporting a Vulnerability
 

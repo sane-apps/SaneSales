@@ -399,6 +399,101 @@ struct MetricsTests {
         #expect(series[2].revenue == 1200)
     }
 
+    @Test("A chart keeps every day's sales when clocks change at midnight")
+    func dailySeriesAcrossMidnightClockChange() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        // Santiago skips midnight to 1 AM on 6 September 2026.
+        calendar.timeZone = try #require(TimeZone(identifier: "America/Santiago"))
+        let start = try #require(calendar.date(from: DateComponents(year: 2026, month: 9, day: 4)))
+        let end = try #require(calendar.date(from: DateComponents(year: 2026, month: 9, day: 9, hour: 23)))
+        let changeDay = try #require(calendar.date(from: DateComponents(year: 2026, month: 9, day: 6, hour: 12)))
+        #expect(calendar.component(.hour, from: calendar.startOfDay(for: changeDay)) == 1)
+
+        let orders = try (4 ... 9).map { day in
+            try makeOrder(
+                id: "day-\(day)", total: 100,
+                date: #require(calendar.date(from: DateComponents(year: 2026, month: 9, day: day, hour: 12)))
+            )
+        }
+        let series = SaneSalesDateRangeStore.dailySeries(
+            from: orders, in: DateInterval(start: start, end: end), calendar: calendar
+        )
+        #expect(series.map(\.revenue) == [100, 100, 100, 100, 100, 100])
+        let dayAfter = calendar.startOfDay(for: changeDay.addingTimeInterval(86400))
+        #expect(calendar.endOfDay(for: changeDay) == dayAfter.addingTimeInterval(-1))
+    }
+
+    @Test("Today's revenue is read live, so yesterday's sales stop counting at midnight")
+    func revenueTodayIsLive() throws {
+        let now = Date()
+        let tomorrow = try #require(Calendar.current.date(byAdding: .day, value: 1, to: now))
+        let orders = [makeOrder(total: 700, date: now, refundedAmount: 200), makeOrder(total: 900, status: .refunded, date: now)]
+        #expect(SalesMetrics.revenueToday(from: orders, now: now) == 500)
+        #expect(SalesMetrics.revenueToday(from: orders, now: tomorrow) == 0)
+    }
+
+    @Test("Thirty days means today and the 29 days before it")
+    func thirtyDayWindow() throws {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let first = try #require(calendar.date(byAdding: .day, value: -29, to: today))
+        let metrics = SalesMetrics.compute(from: [
+            makeOrder(total: 100, date: first),
+            makeOrder(total: 1000, date: first.addingTimeInterval(-1))
+        ])
+        #expect(metrics.thirtyDayRevenue == 100)
+    }
+
+    @Test("A store that fails to load keeps its sales; a disconnected store loses them")
+    func failedStoreKeepsItsSales() {
+        let loaded = LoadedSales(
+            orders: [
+                makeOrder(id: "ls-old", total: 100, provider: .lemonSqueezy),
+                makeOrder(id: "stripe-old", total: 1000, provider: .stripe),
+                makeOrder(id: "gumroad-old", total: 5000, provider: .gumroad)
+            ],
+            products: [], stores: []
+        )
+        let updated = loaded.updated(with: [
+            ProviderResult(provider: .lemonSqueezy, orders: [makeOrder(id: "ls-new", total: 200, provider: .lemonSqueezy)]),
+            ProviderResult(provider: .stripe, error: .rateLimited)
+        ])
+        #expect(Set(updated.orders.map(\.id)) == ["ls-new", "stripe-old"])
+        #expect(SalesMetrics.compute(from: updated.orders).allTimeRevenue == 1200)
+    }
+
+    @Test("A slow refresh can't bring back data that was dropped while it ran")
+    @MainActor
+    func droppedRefreshStaysDropped() async {
+        let manager = SalesManager()
+        manager.resetForUITests()
+        defer { manager.resetForUITests() }
+        let provider = GatedProvider(order: makeOrder(id: "late", total: 900, provider: .stripe))
+        manager.providersForTesting = [provider]
+        manager.isStripeConnected = true
+        manager.updateProAccess(isPaidPro: true)
+
+        let refresh = Task { await manager.refresh() }
+        await provider.waitUntilAsked()
+        #expect(manager.isLoading)
+        manager.discardRunningRefresh()
+        await provider.answer()
+        await refresh.value
+
+        #expect(!manager.orders.contains { $0.id == "late" })
+        #expect(!manager.isLoading)
+    }
+
+    @Test("A saved summary keeps the time of its own sync")
+    func snapshotKeepsItsSyncTime() throws {
+        let suiteName = "SaneSalesSnapshotAge-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let syncedAt = Date(timeIntervalSinceNow: -3 * 86400)
+        SharedStore.writeSalesSnapshot(from: [makeOrder()], lastUpdated: syncedAt, defaults: defaults)
+        #expect(SharedStore.loadSalesSnapshot(defaults: defaults)?.lastUpdated == syncedAt)
+    }
+
     @Test("Launch overrides persist a custom screenshot range before the view tree loads")
     func launchOverridesPersistCustomRange() throws {
         let suiteName = "SaneSalesLaunchOverridesTests-\(UUID().uuidString)"
@@ -541,5 +636,61 @@ struct MetricsTests {
 
         let nextMonth = saved.asOf(try day(12, 31, 0).addingTimeInterval(86400), calendar: calendar)
         #expect(nextMonth.monthRevenue == 0 && nextMonth.monthOrders == 0)
+    }
+}
+
+/// Answers only when the test says so, to stand in for a slow network.
+private actor GatedProvider: SalesProvider {
+    nonisolated let providerType: SalesProviderType = .stripe
+    private let order: Order
+    private var isAsked = false
+    private var isAnswered = false
+    private var askedWaiters: [CheckedContinuation<Void, Never>] = []
+    private var answerWaiters: [CheckedContinuation<Void, Never>] = []
+
+    init(order: Order) {
+        self.order = order
+    }
+
+    func waitUntilAsked() async {
+        guard !isAsked else { return }
+        await withCheckedContinuation { askedWaiters.append($0) }
+    }
+
+    func answer() {
+        isAnswered = true
+        answerWaiters.forEach { $0.resume() }
+        answerWaiters = []
+    }
+
+    func fetchAllOrders() async throws -> [Order] {
+        isAsked = true
+        askedWaiters.forEach { $0.resume() }
+        askedWaiters = []
+        if !isAnswered {
+            await withCheckedContinuation { answerWaiters.append($0) }
+        }
+        return [order]
+    }
+
+    func fetchOrders(page _: Int, pageSize _: Int) async throws -> OrdersPage {
+        OrdersPage(orders: [order], currentPage: 1, lastPage: 1, hasMore: false)
+    }
+
+    func fetchProducts() async throws -> [Product] {
+        []
+    }
+
+    func fetchStore() async throws -> Store {
+        Store(
+            id: "acct_1", name: "Test", slug: nil, currency: "USD", totalRevenue: 900, thirtyDayRevenue: 0,
+            provider: .stripe, url: nil, avatarURL: nil, plan: nil, country: nil, countryNicename: nil,
+            totalSales: nil, thirtyDaySales: nil, createdAt: nil, gumroadUserID: nil, stripeAccountID: nil,
+            stripeEmail: nil
+        )
+    }
+
+    func validateAPIKey(_: String) async throws -> Bool {
+        true
     }
 }

@@ -186,7 +186,9 @@ enum SaneSalesDateRangeStore {
                 )
             )
             guard let nextDay = calendar.date(byAdding: .day, value: 1, to: currentDay) else { break }
-            currentDay = nextDay
+            // Where clocks change at midnight, a day can start at 1 AM. Return to the real start,
+            // or every later day misses its own orders.
+            currentDay = calendar.startOfDay(for: nextDay)
         }
 
         return series
@@ -197,7 +199,7 @@ extension Calendar {
     func endOfDay(for date: Date) -> Date {
         let start = startOfDay(for: date)
         let next = self.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86400)
-        return next.addingTimeInterval(-1)
+        return startOfDay(for: next).addingTimeInterval(-1)
     }
 }
 

@@ -127,7 +127,7 @@ actor StripeProvider: SalesProvider {
             name: account.businessProfile?.name ?? "Stripe Account",
             slug: nil,
             currency: account.defaultCurrency.uppercased(),
-            totalRevenue: available + pending,
+            totalRevenue: StripeAmount.hundredths(available + pending, currency: defaultCurrency),
             thirtyDayRevenue: 0, // Stripe doesn't provide this; computed from orders
             provider: .stripe,
             url: account.businessProfile?.url.flatMap(URL.init(string:)),
@@ -177,7 +177,7 @@ actor StripeProvider: SalesProvider {
             id: charge.id,
             orderNumber: nil,
             status: isFullyRefunded ? .refunded : .paid,
-            total: charge.amount,
+            total: StripeAmount.hundredths(charge.amount, currency: charge.currency),
             subtotal: nil,
             tax: nil,
             discountTotal: nil,
@@ -188,7 +188,9 @@ actor StripeProvider: SalesProvider {
             variantName: nil,
             createdAt: Date(timeIntervalSince1970: TimeInterval(charge.created)),
             refundedAt: nil,
-            refundedAmount: charge.amountRefunded > 0 ? charge.amountRefunded : nil,
+            refundedAmount: charge.amountRefunded > 0
+                ? StripeAmount.hundredths(charge.amountRefunded, currency: charge.currency)
+                : nil,
             provider: .stripe,
             totalFormatted: nil,
             subtotalFormatted: nil,
@@ -355,6 +357,23 @@ private struct StripeAccount: Decodable {
         case defaultCurrency = "default_currency"
         case chargesEnabled = "charges_enabled"
         case businessProfile = "business_profile"
+    }
+}
+
+/// SaneSales keeps every amount in hundredths. Stripe sends most currencies that way, but yen, won
+/// and others as whole units, and a few dinars as thousandths.
+/// https://docs.stripe.com/currencies (ISK, HUF, TWD and UGX charges do arrive in hundredths.)
+enum StripeAmount {
+    private static let wholeUnitCurrencies: Set<String> = [
+        "BIF", "CLP", "DJF", "GNF", "JPY", "KMF", "KRW", "MGA", "PYG", "RWF", "VND", "VUV", "XAF", "XOF", "XPF"
+    ]
+    private static let thousandthsCurrencies: Set<String> = ["BHD", "JOD", "KWD", "OMR", "TND"]
+
+    static func hundredths(_ amount: Int, currency: String) -> Int {
+        let code = currency.uppercased()
+        if wholeUnitCurrencies.contains(code) { return amount * 100 }
+        if thousandthsCurrencies.contains(code) { return Int((Double(amount) / 10).rounded()) }
+        return amount
     }
 }
 

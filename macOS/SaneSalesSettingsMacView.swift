@@ -82,6 +82,7 @@ struct SaneSalesMacSettingsView: View {
     @State private var editingProvider: SalesProviderType?
     @State private var newAPIKey = ""
     @State private var isValidating = false
+    @State private var keyCheck: Task<Void, Never>?
     @State private var showError = false
     @State private var errorTitle = ""
     @State private var errorMessage = ""
@@ -107,7 +108,7 @@ struct SaneSalesMacSettingsView: View {
         ) { tab in
             currentTabView(for: tab)
         }
-        .sheet(item: $editingProvider) { provider in
+        .sheet(item: $editingProvider, onDismiss: cancelKeyCheck) { provider in
             apiKeySheet(for: provider)
         }
         .confirmationDialog(
@@ -577,6 +578,7 @@ struct SaneSalesMacSettingsView: View {
                         .tint(.salesGreen)
                 }
                 Button(SaneSalesSettingsCopy.cancelButtonTitle) {
+                    cancelKeyCheck()
                     editingProvider = nil
                     newAPIKey = ""
                 }
@@ -611,10 +613,16 @@ struct SaneSalesMacSettingsView: View {
         }
     }
 
+    private func cancelKeyCheck() {
+        keyCheck?.cancel()
+        keyCheck = nil
+        isValidating = false
+    }
+
     private func saveKey(for provider: SalesProviderType) {
         isValidating = true
         let key = newAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        Task {
+        keyCheck = Task {
             let success: Bool = switch provider {
             case .lemonSqueezy:
                 await manager.setLemonSqueezyAPIKey(key)
@@ -624,6 +632,7 @@ struct SaneSalesMacSettingsView: View {
                 await manager.setStripeAPIKey(key)
             }
 
+            guard !Task.isCancelled else { return }
             isValidating = false
             if success {
                 editingProvider = nil

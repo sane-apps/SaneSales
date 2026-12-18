@@ -28,8 +28,12 @@ enum SharedStore {
         defaults.set(enabled, forKey: macOSWidgetsProEnabledKey)
     }
 
-    static func writeSalesSnapshot(from orders: [Order], defaults: UserDefaults = userDefaults()) {
-        let snapshot = SharedSalesSnapshot.make(from: orders, lastUpdated: Date())
+    static func writeSalesSnapshot(
+        from orders: [Order],
+        lastUpdated: Date = Date(),
+        defaults: UserDefaults = userDefaults()
+    ) {
+        let snapshot = SharedSalesSnapshot.make(from: orders, lastUpdated: lastUpdated)
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         defaults.set(data, forKey: salesSnapshotKey)
         defaults.set(snapshot.lastUpdated.timeIntervalSince1970, forKey: cacheLastUpdatedKey)

@@ -92,6 +92,60 @@ struct ProviderTests {
         #expect(orders[0].netTotal == 750)
     }
 
+    @Test("Stripe: yen-type and dinar amounts become hundredths; special cases stay as sent")
+    func stripeMinorUnits() {
+        #expect(StripeAmount.hundredths(1099, currency: "usd") == 1099)
+        #expect(StripeAmount.hundredths(500, currency: "jpy") == 50000)
+        #expect(StripeAmount.hundredths(19000, currency: "KRW") == 1_900_000)
+        #expect(StripeAmount.hundredths(5120, currency: "kwd") == 512)
+        for code in ["isk", "huf", "twd", "ugx"] {
+            #expect(StripeAmount.hundredths(500, currency: code) == 500)
+        }
+    }
+
+    @Test("Stripe: a yen charge, its refund and the balance all read in whole yen")
+    func stripeYenCharge() async throws {
+        let mockSessionID = UUID().uuidString
+        let session = makeMockSession(sessionID: mockSessionID)
+        defer { MockURLProtocol.removeHandler(sessionID: mockSessionID) }
+
+        MockURLProtocol.withHandler(sessionID: mockSessionID) { request in
+            let url = try #require(request.url)
+            switch url.path {
+            case "/v1/charges":
+                return try makeJSONResponse(url: url, json: """
+                {
+                  "data": [{
+                    "id": "ch_jpy", "amount": 5000, "amount_refunded": 1000, "currency": "jpy",
+                    "created": 1700000000, "customer": null, "description": "Yen", "paid": true,
+                    "refunded": false, "status": "succeeded", "receipt_url": null, "payment_intent": "pi_1",
+                    "billing_details": { "email": null, "name": null, "phone": null, "address": null },
+                    "payment_method_details": null
+                  }],
+                  "has_more": false
+                }
+                """)
+            case "/v1/account":
+                return try makeJSONResponse(url: url, json: """
+                {
+                  "id": "acct_jp", "email": null, "country": "JP", "default_currency": "jpy",
+                  "charges_enabled": true, "business_profile": null, "created": 1700000000
+                }
+                """)
+            default:
+                return try makeJSONResponse(url: url, json: """
+                { "available": [{ "amount": 100, "currency": "jpy" }], "pending": [{ "amount": 200, "currency": "jpy" }] }
+                """)
+            }
+        }
+
+        let provider = StripeProvider(apiKey: "sk_test_123", session: session)
+        let order = try #require(try await provider.fetchAllOrders().first)
+        #expect(order.total == 500_000)
+        #expect(order.netTotal == 400_000)
+        #expect(try await provider.fetchStore().totalRevenue == 30000)
+    }
+
     @Test("Lemon Squeezy: partial_refund orders count as revenue minus the refund")
     func lemonSqueezyPartialRefundCountsNetRevenue() async throws {
         let mockSessionID = UUID().uuidString

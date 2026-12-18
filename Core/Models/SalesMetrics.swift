@@ -27,13 +27,22 @@ struct SalesMetrics: Equatable, Sendable {
     )
 
     /// Build metrics from a list of paid orders.
+    /// Today's sales as of `now`. Read live, because `todayRevenue` goes stale at midnight.
+    static func revenueToday(from orders: [Order], now: Date = Date(), calendar: Calendar = .current) -> Int {
+        orders
+            .filter { $0.status == .paid && calendar.isDate($0.createdAt, inSameDayAs: now) }
+            .reduce(0) { $0 + $1.netTotal }
+    }
+
     static func compute(from orders: [Order]) -> SalesMetrics {
         let paid = orders.filter { $0.status == .paid }
         let calendar = Calendar.current
         let today = Date()
 
         let todayOrders = paid.filter { calendar.isDateInToday($0.createdAt) }
-        let thirtyDayStart = calendar.date(byAdding: .day, value: -30, to: today) ?? today
+        // Today and the 29 days before it, the same days the 30D view shows.
+        let startOfToday = calendar.startOfDay(for: today)
+        let thirtyDayStart = calendar.date(byAdding: .day, value: -29, to: startOfToday) ?? startOfToday
         let thirtyDayOrders = paid.filter { $0.createdAt >= thirtyDayStart }
         let monthOrders = paid.filter { calendar.isDate($0.createdAt, equalTo: today, toGranularity: .month) }
 

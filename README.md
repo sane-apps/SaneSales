@@ -6,7 +6,7 @@
 
 **Private revenue tracking for indie sellers using Lemon Squeezy, Gumroad, and Stripe**
 
-[![GitHub stars](https://img.shields.io/github/stars/sane-apps/SaneSales?style=flat-square)](https://github.com/sane-apps/SaneSales/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/sane-apps/SaneSales?style=flat-square)](https://github.com/sane-apps/SaneSales)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
 [![macOS](https://img.shields.io/badge/macOS-14.0+-blue?style=flat-square)](https://sanesales.com)
 [![iOS](https://img.shields.io/badge/iOS-17.0+-blue?style=flat-square)](https://sanesales.com)
@@ -39,7 +39,7 @@ SaneSales pulls your sales data from all three platforms into one private native
 | **Interactive Charts** | Daily revenue charts with Swift Charts across quick presets and custom date ranges |
 | **Product Breakdown** | Donut chart showing revenue by product. Tap segments to explore |
 | **Refund-Aware Revenue** | Net totals that deduct refunds automatically — no more overstated numbers |
-| **Order Tracking** | Search by customer, product, or amount. Filter by provider, status, or date |
+| **Order Tracking** | Search by customer, email, product, or order ID. Filter by provider or date |
 | **CSV Export** | Export your full order history for accounting or email marketing |
 | **Widgets + Watch Glance** | Glance at today's revenue from Home Screen, Lock Screen, or Apple Watch Smart Stack |
 | **macOS Menu Bar** | See today's revenue in the menu bar. Right-click for quick actions |
@@ -88,7 +88,7 @@ SaneSales is the opposite:
 | **Home screen widgets** | ✅ | ❌ | ❌ | ❌ |
 | **Menu bar revenue** | ✅ | ❌ | ❌ | ❌ |
 | **Your data stays on YOUR device** | ✅ | ❌ Their cloud | ❌ Their cloud | Local |
-| **No subscription** | **Free MIT app. Donate if you want.** | $75+/mo | Starter tier, then $59+/mo | Free |
+| **No subscription** | **Free MIT app. Donate if you want.** | From $49/mo | Free under $10K MRR, then from $69/mo | Free |
 | **100% Transparent Code** | MIT | ❌ | ❌ | N/A |
 
 > **Private, native, and free.** SaneSales keeps your sales data on your devices and gives you dashboard views, order history, exports, widgets, and menu bar revenue without a monthly SaaS bill. **[Get SaneSales ->](https://sanesales.com)**
@@ -101,9 +101,9 @@ SaneSales is the opposite:
 
 **[Download from sanesales.com](https://sanesales.com)** — every feature stays unlocked. [Donate](https://github.com/sponsors/MrSaneApps) only if you want to support it.
 
-Also available on the iOS and Mac App Store.
+Also on the App Store for iPhone and iPad. The Mac App Store version is older and still has a Pro unlock until its next update; use the direct download for the free version.
 
-> No trial. No paywall. Setup stays.
+> No trial. No paywall.
 
 Or [build from source](#development) — it's MIT licensed.
 
@@ -205,7 +205,6 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for detailed setup and development conventi
 
 - **Email:** [hi@saneapps.com](mailto:hi@saneapps.com)
 - **Bugs:** [Report a Bug](https://github.com/sane-apps/SaneSales/issues/new?template=bug_report.md)
-- **Discussions:** [GitHub Discussions](https://github.com/sane-apps/SaneSales/discussions)
 
 ---
 
