@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.14] - 2026-12-18
+
+The sales chart now has clear, evenly spaced dates and visible bars for every range, from today to all time. "All" daily averages now count days with no sales, so they no longer read too high. Buttons, lists, Settings and sheets line up and fit at every window size. Widgets are readable in light mode.
+
+---
+
 ## [1.3.13] - 2026-12-17
 
 This update no longer sends anonymous usage counts. Demo mode always shows sample data, and Export Orders (CSV) on the Mac now shows the exported file.

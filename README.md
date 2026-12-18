@@ -49,11 +49,10 @@ SaneSales pulls your sales data from all three platforms into one private native
 
 ## Current Release
 
-**Current direct-download release: 1.3.12**
+**The latest release is the first entry in [CHANGELOG.md](CHANGELOG.md).**
 
 - Free MIT download: every feature stays unlocked
 - Setup stays. Buy is gone. Donate is optional
-- Ships refreshed direct download, Sparkle, Homebrew, and App Store metadata for build 1.3.12
 - Preserves the provider setup, chart, no-orders, and Apple Watch refinements from earlier 1.3.x releases
 
 ---

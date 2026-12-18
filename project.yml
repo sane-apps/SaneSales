@@ -171,8 +171,8 @@ targets:
       base:
         PRODUCT_NAME: SaneSales
         PRODUCT_BUNDLE_IDENTIFIER: com.sanesales.app
-        MARKETING_VERSION: "1.3.13"
-        CURRENT_PROJECT_VERSION: "1314"
+        MARKETING_VERSION: "1.3.14"
+        CURRENT_PROJECT_VERSION: "1315"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_PREVIEWS: YES
         SWIFT_VERSION: 6.0
@@ -273,8 +273,8 @@ targets:
       base:
         PRODUCT_NAME: SaneSales
         PRODUCT_BUNDLE_IDENTIFIER: com.sanesales.app
-        MARKETING_VERSION: "1.3.13"
-        CURRENT_PROJECT_VERSION: "1314"
+        MARKETING_VERSION: "1.3.14"
+        CURRENT_PROJECT_VERSION: "1315"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_PREVIEWS: YES
         SWIFT_VERSION: 6.0
@@ -368,8 +368,8 @@ targets:
       base:
         PRODUCT_NAME: SaneSalesWidgets
         PRODUCT_BUNDLE_IDENTIFIER: com.sanesales.app.widgets
-        MARKETING_VERSION: "1.3.13"
-        CURRENT_PROJECT_VERSION: "1314"
+        MARKETING_VERSION: "1.3.14"
+        CURRENT_PROJECT_VERSION: "1315"
         SWIFT_VERSION: 6.0
         DEVELOPMENT_TEAM: M78L6FXD48
         ARCHS: arm64
