@@ -122,7 +122,7 @@ struct ProductsView: View {
             }
             .navigationTitle("Products")
             #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
+                .salesTitleBar()
             #endif
                 .refreshable {
                     await manager.refresh()

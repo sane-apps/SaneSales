@@ -216,7 +216,7 @@ struct OrdersListView: View {
                 enforceOrdersRange()
             }
             #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
+            .salesTitleBar()
             #endif
             .navigationDestination(for: String.self) { orderId in
                 if let order = manager.orders.first(where: { $0.id == orderId }) {
@@ -274,6 +274,8 @@ struct OrdersListView: View {
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .modifier(CompactOrderSections())
+                // A new range or store starts at the top, not at the old scroll position.
+                .id("\(selectedRange.rawValue) \(String(describing: providerFilter))")
             }
         }
     }
@@ -576,6 +578,8 @@ struct OrdersListView: View {
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .modifier(CompactOrderSections())
+                // A new range or store starts at the top, not at the old scroll position.
+                .id("\(selectedRange.rawValue) \(String(describing: providerFilter))")
             }
         }
     }

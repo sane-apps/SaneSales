@@ -121,10 +121,11 @@ final class ScreenTourUITests: XCTestCase {
         app.alerts.firstMatch.buttons.firstMatch.tap()
         app.buttons["Cancel"].firstMatch.tap()
 
-        let report = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Report a Bug'")).firstMatch
+        let report = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Report a Bug'")).firstMatch
         for _ in 0 ..< 6 where !(report.exists && report.isHittable) { app.swipeUp() }
         app.swipeUp()
-        report.tap()
+        report.tap() // the middle of the row
+        XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 5), "Report a Bug did not open")
         try shootWholePage("16-bug-report", in: app)
     }
 

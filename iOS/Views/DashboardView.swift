@@ -417,7 +417,7 @@ struct DashboardView: View {
                         SalesRefreshButton()
                     }
                 }
-                .navigationBarTitleDisplayMode(.inline)
+                .salesTitleBar()
             #endif
                 .refreshable {
                     await manager.refresh()

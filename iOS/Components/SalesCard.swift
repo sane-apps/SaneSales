@@ -524,8 +524,20 @@ struct GlassRow<Content: View>: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
+        // Without this, a tap on the empty middle of a button row does nothing.
+        .contentShape(Rectangle())
     }
 }
+
+#if os(iOS)
+    extension View {
+        /// A small centered title on a solid bar, so rows scrolling under it do not show through.
+        func salesTitleBar() -> some View {
+            navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(Color(red: 0.045, green: 0.072, blue: 0.13), for: .navigationBar)
+        }
+    }
+#endif
 
 // MARK: - Glass Divider
 

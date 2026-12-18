@@ -50,7 +50,7 @@ struct SettingsView: View {
                 }
                 .navigationTitle("Settings")
                 #if os(iOS)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .salesTitleBar()
                 #endif
                     // Item-driven: an isPresented sheet could open before the provider landed
                     // and showed an empty box (18 Dec 2026).
@@ -63,10 +63,12 @@ struct SettingsView: View {
                     .sheet(isPresented: $showingLicenseEntrySheet) {
                         LicenseEntryView(licenseService: licenseService)
                     }
-                    .confirmationDialog(
+                    // An alert, not a confirmation dialog: that one pointed at an unrelated button and hid its title.
+                    .alert(
                         "Disconnect \(removingProvider?.displayName ?? "Provider")?",
                         isPresented: $showRemoveConfirmation
                     ) {
+                        Button("Cancel", role: .cancel) {}
                         Button("Disconnect", role: .destructive) {
                             if let provider = removingProvider {
                                 disconnectProvider(provider)
@@ -322,7 +324,7 @@ struct SettingsView: View {
                     showFeedback = true
                 } label: {
                     GlassRow("Report a Bug", icon: "ladybug", iconColor: .orange) {
-                        Image(systemName: "arrow.up.forward.square")
+                        Image(systemName: "chevron.right")
                             .foregroundStyle(Color.textMuted)
                             .font(.saneSubheadline)
                     }

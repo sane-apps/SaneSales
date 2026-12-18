@@ -21,7 +21,7 @@ struct OrderDetailView: View {
         .background(SaneBackground().ignoresSafeArea())
         .navigationTitle("Order Details")
         #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
+            .salesTitleBar()
         #endif
     }
 
