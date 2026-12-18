@@ -1,3 +1,11 @@
+## 2026-12-18 1:35 AM ET — iOS 1.3.13 (build 1314) submitted, WAITING_FOR_REVIEW
+
+- iOS store-proof tool ported from SaneLot: scripts/ios_storefront_gate.rb (capture / record-ipad-verdict / check) + test (13 runs, 58 assertions). Run capture only as `sane-sim-run --book 45 sanesales-ios-storefront-capture -- ruby scripts/ios_storefront_gate.rb capture` from a clean, pushed tree.
+- iPhone store images must be 1320x2868 (iPhone 17 Pro Max sim); 1206x2622 (iPhone 17 Pro) is refused at upload. Build 1313 was spent on that; 1314 shipped. Watch images 416x496 now go to APP_WATCH_SERIES_10 (SaneProcess 62299c67).
+- ASC: version be43f9b5 WAITING_FOR_REVIEW with build 1314; 1.3.12 still live. No watchOS sim runtime on the Mini.
+- TO DO after approval: privacy page names only the Mac App Store (1.3.10) as still sending counts; full wording once the Mac App Store ships 1.3.13+. Steps in ~/SaneApps/outputs/usage-counts-off-20261217/README.md section 8.
+- Open flag: iPhone tab screens have a black band that cuts the last row on dashboard and orders (pre-existing, also in live 1.3.12).
+
 ## 2026-12-17 11:40 PM ET — 1.3.13 direct released; Mac App Store blocked; iOS not started
 
 - Direct LIVE: appcast 1.3.13, dist zip 200, Homebrew, webhook, GitHub release v1.3.13 (tag 4370a64); probes passed. main = release/usage-off-20261217 = 529a372.
