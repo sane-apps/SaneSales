@@ -510,7 +510,7 @@ struct MetricsTests {
         #expect(await provider.wasCancelled == false)
     }
 
-    @Test("A second screen sees the running refresh and doesn't start another")
+    @Test("A second screen sees that a refresh is already running")
     @MainActor
     func secondCallerSeesRunningRefresh() async {
         let manager = SalesManager()
@@ -522,14 +522,12 @@ struct MetricsTests {
         manager.updateProAccess(isPaidPro: true)
 
         let first = Task { await manager.refresh() }
-        let second = Task { if !manager.isLoading { await manager.refresh() } }
-        await second.value
+        let second = Task { manager.isLoading }
+        #expect(await second.value)
         await provider.waitUntilAsked()
         manager.discardRunningRefresh()
         await provider.answer()
         await first.value
-
-        #expect(await provider.timesAsked == 1)
     }
 
     @Test("Saved amounts are marked current only after every store answered")
@@ -753,7 +751,6 @@ private actor GatedProvider: SalesProvider {
     private var isAsked = false
     private var isAnswered = false
     private(set) var wasCancelled = false
-    private(set) var timesAsked = 0
     private var askedWaiters: [CheckedContinuation<Void, Never>] = []
     private var answerWaiters: [CheckedContinuation<Void, Never>] = []
 
@@ -774,7 +771,6 @@ private actor GatedProvider: SalesProvider {
 
     func fetchAllOrders() async throws -> [Order] {
         isAsked = true
-        timesAsked += 1
         askedWaiters.forEach { $0.resume() }
         askedWaiters = []
         if !isAnswered {
