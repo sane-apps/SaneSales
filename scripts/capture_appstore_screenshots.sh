@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="${ROOT_DIR}/Screenshots"
 DERIVED_DATA="${ROOT_DIR}/build/ScreenshotDerivedData"
-IPHONE_NAME="${IPHONE_NAME:-iPhone 17 Pro}"
+IPHONE_NAME="${IPHONE_NAME:-iPhone 17 Pro Max}"
 IPAD_NAME="${IPAD_NAME:-iPad Pro 13-inch (M5)}"
 WATCH_NAME="${WATCH_NAME:-Apple Watch Series 10 (46mm)}"
 WATCH_SCREENSHOT_MASK="${WATCH_SCREENSHOT_MASK:-black}"

@@ -110,7 +110,7 @@ class IOSStorefrontGateTest < Minitest::Test
       [family, Gate.family_receipt(
         family: family, states: Gate.family_states(@root, config, family), binding: binding, device: device,
         resource_proof: fixture_resource_proof(family),
-        app: { 'bundle_id' => 'com.sanesales.app', 'version' => '1.3.13', 'build' => '1313' },
+        app: { 'bundle_id' => 'com.sanesales.app', 'version' => '1.3.13', 'build' => '1314' },
         frames_opt_out: config['frames_opt_out'].to_s
       )]
     end
@@ -170,7 +170,7 @@ class IOSStorefrontGateTest < Minitest::Test
     require_validator
     binding = write_fixture_receipts
     Gate.record_ipad_verdict!(root: @root, config: CONFIG, notes: passing_notes, binding: binding)
-    write_png(File.join(@root, 'Screenshots', 'appstore-02-dashboard-dark-6.7.png'), 1206, 2622, [1, 2, 3, 255])
+    write_png(File.join(@root, 'Screenshots', 'appstore-02-dashboard-dark-6.7.png'), 1320, 2868, [1, 2, 3, 255])
     result = report
     refute result[:ok]
     assert(result[:issues].any? { |issue| issue.include?('hash does not match') }, result[:issues].join("\n"))
@@ -254,6 +254,12 @@ class IOSStorefrontGateTest < Minitest::Test
     ipad_boot = script.index('boot_device "${IPAD_UDID}"')
     shutdown = script.index('xcrun simctl shutdown "${IPHONE_UDID}"', iphone_done)
     assert shutdown && shutdown < ipad_boot, 'iPhone simulator must be shut down before the iPad boots'
+  end
+
+  def test_captured_sizes_are_ones_the_store_slot_takes_as_is
+    Gate::FAMILIES.each do |family, spec|
+      assert_includes Gate::STORE_SLOT_SIZES.fetch(family), spec[:pixels], "#{family} capture size"
+    end
   end
 
   def test_project_saneprocess_is_wired_for_the_gate

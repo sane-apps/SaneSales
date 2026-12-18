@@ -42,13 +42,16 @@ module SaneSalesIOSStorefront
   FAMILIES = {
     'iphone' => {
       glob_key: 'ios', receipt_key: 'ios_receipt', suffix: '-dark-6.7.png',
-      simulator_env: 'IPHONE_NAME', simulator_name: 'iPhone 17 Pro', pixels: '1206x2622'
+      simulator_env: 'IPHONE_NAME', simulator_name: 'iPhone 17 Pro Max', pixels: '1320x2868'
     },
     'ipad' => {
       glob_key: 'ipad', receipt_key: 'ipad_receipt', suffix: '-dark-ipad.png',
       simulator_env: 'IPAD_NAME', simulator_name: 'iPad Pro 13-inch (M5)', pixels: '2064x2752'
     }
   }.freeze
+  # Sizes appstore_submit.rb uploads as-is (ACCEPTED_SCREENSHOT_SIZES). 1206x2622 (iPhone 17 Pro) is refused
+  # for the APP_IPHONE_67 slot (18 Dec 2026: the iOS 1.3.13 submit stopped there after build 1313 was spent).
+  STORE_SLOT_SIZES = { 'iphone' => %w[1290x2796 1320x2868 1260x2736], 'ipad' => %w[2048x2732 2064x2752] }.freeze
   CAPTURE_TIMEOUT_SECONDS = 1800
   SIM_RUN_HINT = 'run capture through sane-sim-run: sane-sim-run --book 45 sanesales-ios-storefront-capture -- ruby scripts/ios_storefront_gate.rb capture'
   BUILT_APP = 'build/ScreenshotDerivedData/Build/Products/Release-AppStore-iphonesimulator/SaneSales.app'

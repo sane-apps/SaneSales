@@ -87,7 +87,7 @@ func tabHints(_ file: String) -> [String] {
 }
 
 func expectedSize(_ file: String) -> (Int, Int)? {
-  if file.contains("-6.7") { return (1206, 2622) }
+  if file.contains("-6.7") { return (1320, 2868) }
   if file.contains("-ipad") { return (2064, 2752) }
   if file.contains("-mac") { return (1280, 900) }
   return nil
