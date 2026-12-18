@@ -173,7 +173,7 @@ class SaneSalesCustomerUIActionSweep
       ['iOS/Views/SettingsView.swift', 'toggleDemoMode()'],
       ['iOS/Views/SettingsView.swift', 'Task { await manager.refresh() }'],
       ['iOS/Views/SettingsView.swift', 'exportOrdersCSV(exportOrders'],
-      ['iOS/Views/SettingsView.swift', 'ShareSheet(activityItems: [url])'],
+      ['iOS/Views/SettingsView.swift', 'ShareSheet(activityItems: [file.url])'],
       ['iOS/Views/SettingsView.swift', 'Date,Order #,Customer,Email,Product,Variant,Provider,Status,Subtotal,Tax,Discount,Total,Currency,Refunded'],
       ['macOS/SaneSalesSettingsMacView.swift', 'demoModeBinding'],
       ['macOS/SaneSalesSettingsMacView.swift', 'exportOrdersCSV(manager.orders)'],
