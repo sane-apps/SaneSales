@@ -62,6 +62,14 @@ struct MetricsTests {
         // The top line hugs the tallest bar: $33 reads $0, $20, $40, not a blank strip up to $50.
         #expect(SaneSalesChartAxisPolicy.yAxisUpperBound(for: 33) == 40)
         #expect(SaneSalesChartAxisPolicy.yAxisValues(upTo: 40) == [0, 20, 40])
+        #expect(SaneSalesChartAxisPolicy.yAxisUpperBound(for: 200) == 240)
+        #expect(SaneSalesChartAxisPolicy.yAxisUpperBound(for: 1_000) == 1_200)
+        for cents in stride(from: 1, through: 5_000_000, by: 4_999) {
+            let revenue = Decimal(cents) / 100
+            let top = SaneSalesChartAxisPolicy.yAxisUpperBound(for: revenue)
+            #expect(top > revenue)
+            #expect(revenue < 3 || top <= revenue * 2)
+        }
         #expect(SaneSalesChartAxisPolicy.compactCurrencyLabel(for: 3_000, currency: "USD") == "$3K")
         #expect(SaneSalesChartAxisPolicy.compactCurrencyLabel(for: 3_500, currency: "USD") == "$3.5K")
         #expect(SaneSalesChartAxisPolicy.compactCurrencyLabel(for: 2_000_000, currency: "EUR") == "EUR 2M")

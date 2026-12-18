@@ -280,21 +280,9 @@ enum SaneSalesChartAxisPolicy {
         let target = rawValue * 1.15
         let magnitude = pow(10, floor(log10(target)))
         let normalized = target / magnitude
-        let niceStep: Double
-        switch normalized {
-        case ...1:
-            niceStep = 1
-        case ...2:
-            niceStep = 2
-        case ...4:
-            niceStep = 4
-        case ...6:
-            niceStep = 6
-        case ...8:
-            niceStep = 8
-        default:
-            niceStep = 10
-        }
+        // Every top halves to a whole label, so the middle line never reads "$1.5" or "$8" for $7.50.
+        let steps: [Double] = magnitude < 10 ? [2, 4, 6, 8, 10] : [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10]
+        let niceStep = steps.first { normalized <= $0 } ?? 10
 
         return Decimal(niceStep * magnitude)
     }
