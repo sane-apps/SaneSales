@@ -758,6 +758,27 @@ struct AppStoreReviewPathTests {
     }
 }
 
+#if os(macOS) && !APP_STORE
+    @MainActor
+    struct DirectSupportTests {
+        @Test("The direct Mac app sets its donate wording, so no button is blank and no page offers a trial")
+        func directMacAppSetsDonateWording() throws {
+            DirectSupport.install()
+            let copy = try #require(SaneDirectSupportCopy.current)
+            #expect(copy.buttonTitle == "Donate")
+            #expect(copy.destinationURL == OpenSourceRelease.donationURL)
+            #expect(!copy.welcomeIncludedDetail.localizedCaseInsensitiveContains("trial"))
+
+            let appSource = try String(
+                contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                    .appendingPathComponent("macOS/SaneSalesMacApp.swift"),
+                encoding: .utf8
+            )
+            #expect(appSource.contains("DirectSupport.install()"))
+        }
+    }
+#endif
+
 struct FreeTierPolicyTests {
     @Test("Basic tier locks live dashboard ranges until Pro access")
     func basicTierLocksLiveDashboardRangesUntilProAccess() {

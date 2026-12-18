@@ -297,6 +297,9 @@ import SwiftUI
 
         init() {
             OpenSourceRelease.activate()
+            #if !APP_STORE
+                DirectSupport.install()
+            #endif
             if CommandLine.arguments.contains("--uitest-reset") {
                 SalesManager.resetUITestPersistentState()
             }
@@ -328,8 +331,8 @@ import SwiftUI
                             .modifier(WindowActionCapture())
                             .background(MainWindowCaptureView())
                             .preferredColorScheme(.dark)
-                            // Narrower than 660 the sidebar and the content were both cut at the window edges.
-                            .frame(minWidth: 720, minHeight: 480)
+                            // Narrower than 900 the Settings rows wrapped their buttons onto a second line.
+                            .frame(minWidth: 900, minHeight: 520)
                             .onOpenURL { url in
                                 handleDeepLink(url)
                             }
@@ -388,7 +391,7 @@ import SwiftUI
                             }
                 }
             }
-            .defaultSize(width: 800, height: 600)
+            .defaultSize(width: 1000, height: 680)
             .onChange(of: showInMenuBar) { _, newValue in
                 handleMenuBarToggle(newValue)
             }

@@ -132,6 +132,7 @@
 		ADBCBC572018AFE9296DE0A8 /* WidgetInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 0D1917DF8EDAE9242D0D7DB7 /* WidgetInfo.plist */; };
 		ADF96C32D055EC9F71EE8F10 /* Product.swift in Sources */ = {isa = PBXBuildFile; fileRef = 728D82B164E8AD71A7E2E4C2 /* Product.swift */; };
 		B35D20E02D5C436C6F51A304 /* SaneSalesSettingsCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC7F8263410FB391C0971DAC /* SaneSalesSettingsCopy.swift */; };
+		B40FB2B1D16325773F0F8208 /* DirectSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C151565B29612A3928ED38B /* DirectSupport.swift */; };
 		B4FD7965634D379402FA9B3A /* WidgetDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C6F5EE90C3B3429DF8D9C4F /* WidgetDataProvider.swift */; };
 		B76E8EB0D07451E3F101FDEC /* OrdersListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 210579112467D7E4B62B4364 /* OrdersListView.swift */; };
 		B7A805B2515BFE0D1ADA40D2 /* SaneUI in Frameworks */ = {isa = PBXBuildFile; productRef = D2BBC50ED52B92ACAFAB7C26 /* SaneUI */; };
@@ -179,6 +180,7 @@
 		EE2D1F3112B801018E0F5718 /* SettingsSourceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2EFF2181B744813181F493D /* SettingsSourceTests.swift */; };
 		EF515C06DE9419EFD4F202DA /* LemonSqueezyProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9585439EA7EBC30394CB8EED /* LemonSqueezyProvider.swift */; };
 		EFC470A90B5690F3B3F85B4C /* Product.swift in Sources */ = {isa = PBXBuildFile; fileRef = 728D82B164E8AD71A7E2E4C2 /* Product.swift */; };
+		F16BFA50C14E1D2F701E59AD /* DirectSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C151565B29612A3928ED38B /* DirectSupport.swift */; };
 		F21BA502E1459F1686B0C8E3 /* Order.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5EE067F26BFA6A79614082 /* Order.swift */; };
 		F57FA4B44DBAC3C878C8F7F7 /* SaneSalesIOSWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1468F617EECB2D621BBF52A5 /* SaneSalesIOSWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		F633CB21222F457890689723 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12DB36C6C9F5B1AF67F6F2CF /* SettingsView.swift */; };
@@ -355,6 +357,7 @@
 		9585439EA7EBC30394CB8EED /* LemonSqueezyProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LemonSqueezyProvider.swift; sourceTree = "<group>"; };
 		96DC958090A2551AE9AE1982 /* CacheTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CacheTests.swift; sourceTree = "<group>"; };
 		9BEFB493AA85B9580834602A /* KeychainServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainServiceTests.swift; sourceTree = "<group>"; };
+		9C151565B29612A3928ED38B /* DirectSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectSupport.swift; sourceTree = "<group>"; };
 		9E95D67F37D405DC015BD613 /* SaneSales.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SaneSales.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A2EFF2181B744813181F493D /* SettingsSourceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSourceTests.swift; sourceTree = "<group>"; };
 		AE7A2C625767486586A3619A /* DashboardView+Secondary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DashboardView+Secondary.swift"; sourceTree = "<group>"; };
@@ -495,6 +498,7 @@
 			isa = PBXGroup;
 			children = (
 				3FC2B0BD50A5D58BEB518900 /* DirectDistributionSupport.swift */,
+				9C151565B29612A3928ED38B /* DirectSupport.swift */,
 				41947086D2C90F540159C8FB /* MenuBarManager.swift */,
 				F17195C02826FCB63E9DFC56 /* ProFeature.swift */,
 				D22F10DB3BBDF0AE255C99DC /* SaneSalesMacApp.swift */,
@@ -1088,6 +1092,7 @@
 				231B67E1A59EBC726D52B88B /* DashboardView.swift in Sources */,
 				888AFF49461466B408F52712 /* DemoData.swift in Sources */,
 				1EE1270FB9D8EF3EF5EB13B5 /* DirectDistributionSupport.swift in Sources */,
+				B40FB2B1D16325773F0F8208 /* DirectSupport.swift in Sources */,
 				7F8F2B9A3FE0252B01346396 /* GumroadProvider.swift in Sources */,
 				44A7382DFB63D26A62FF1D20 /* KeychainService.swift in Sources */,
 				64A4461702D7B6637C2DE83D /* LemonSqueezyProvider.swift in Sources */,
@@ -1163,6 +1168,7 @@
 				60E26D4EEC68106E3C62F365 /* DashboardView.swift in Sources */,
 				DBED8A91D861CB65E2A1BA3D /* DemoData.swift in Sources */,
 				0D47BD395152224542125A75 /* DirectDistributionSupport.swift in Sources */,
+				F16BFA50C14E1D2F701E59AD /* DirectSupport.swift in Sources */,
 				D9B1B3BC41015AA8AD44F0B8 /* GumroadProvider.swift in Sources */,
 				AC4B1015F5E284A74A0281F5 /* KeychainService.swift in Sources */,
 				EF515C06DE9419EFD4F202DA /* LemonSqueezyProvider.swift in Sources */,

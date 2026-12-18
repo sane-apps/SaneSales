@@ -11,7 +11,7 @@ missing=0
 : "${MAC_SHOT_COMMAND:?Set MAC_SHOT_COMMAND to the window picture tool}"
 derived="build/MacTourDerivedData"
 out="outputs/visual-audit/mac-tour"
-sizes=(${MAC_TOUR_SIZES:-1440x900 720x480})
+sizes=(${MAC_TOUR_SIZES:-1440x900 900x520})
 
 quit_app() { # a normal quit only; stop and report if the app stays open
   pgrep -x SaneSales >/dev/null || return 0
@@ -52,7 +52,8 @@ shoot() { # name, then launch arguments
 
 demo=(--demo --skip-onboarding --force-pro-mode)
 custom=(--custom-range-start=2026-04-08 --custom-range-end=2026-04-18)
-shoot welcome --force-onboarding
+# A sheet is its own window, so the welcome needs the whole-area picture.
+SHOT_REGION=1 shoot welcome --force-onboarding
 shoot dashboard-today "${demo[@]}" --selected-range=Today --screenshot-tab=dashboard
 shoot orders-today "${demo[@]}" --selected-range=Today --screenshot-tab=orders
 for tab in dashboard orders products; do
