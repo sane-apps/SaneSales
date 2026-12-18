@@ -250,22 +250,44 @@ struct SalesCustomDateRangeSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                SaneBackground().ignoresSafeArea()
-
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        datePickerSection
-                        rangeSummaryCard
-                    }
-                    .padding(20)
+        #if os(macOS)
+            // A Mac sheet draws its toolbar as grey bars and leaves a gap, so this one lays itself out.
+            VStack(alignment: .leading, spacing: 16) {
+                Text(title)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                datePickerSection
+                rangeSummaryCard
+                HStack(spacing: 10) {
+                    Spacer()
+                    Button("Cancel") { dismiss() }
+                        .buttonStyle(SaneActionButtonStyle())
+                        .keyboardShortcut(.cancelAction)
+                        .accessibilityIdentifier("customRange.cancelButton")
+                    Button("Apply", action: apply)
+                        .buttonStyle(SaneActionButtonStyle(prominent: true))
+                        .keyboardShortcut(.defaultAction)
+                        .accessibilityIdentifier("customRange.applyButton")
                 }
             }
-            .navigationTitle(title)
-            #if os(iOS)
+            .padding(20)
+            .frame(width: 440)
+            .background(SaneBackground().ignoresSafeArea())
+        #else
+            NavigationStack {
+                ZStack {
+                    SaneBackground().ignoresSafeArea()
+
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 14) {
+                            datePickerSection
+                            rangeSummaryCard
+                        }
+                        .padding(20)
+                    }
+                }
+                .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
-            #endif
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") {
@@ -274,16 +296,19 @@ struct SalesCustomDateRangeSheet: View {
                         .accessibilityIdentifier("customRange.cancelButton")
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Apply") {
-                            let interval = normalizedInterval
-                            onApply(interval.start, interval.end)
-                            dismiss()
-                        }
-                        .tint(.salesGreen)
-                        .accessibilityIdentifier("customRange.applyButton")
+                        Button("Apply", action: apply)
+                            .tint(.salesGreen)
+                            .accessibilityIdentifier("customRange.applyButton")
                     }
                 }
-        }
+            }
+        #endif
+    }
+
+    private func apply() {
+        let interval = normalizedInterval
+        onApply(interval.start, interval.end)
+        dismiss()
     }
 
     private var datePickerSection: some View {

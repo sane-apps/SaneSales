@@ -80,7 +80,11 @@ shoot connect-sheet --skip-onboarding --force-pro-mode \
 before="$(click 'Report')"
 shoot bug-report "${demo[@]}" --screenshot-tab=settings --screenshot-settings-tab=about
 before="$(click 'Manage'); sleep 1; peekaboo click 'Disconnect' --app SaneSales --foreground --wait-for 5s"
-shoot disconnect-question "${demo[@]}" --screenshot-tab=settings --screenshot-settings-tab=providers
+both=("${sizes[@]}")
+for one in "${both[@]}"; do # a fresh launch each: a second click would leave a menu open, and an open menu holds Quit
+  sizes=("${one}")
+  shoot disconnect-question "${demo[@]}" --screenshot-tab=settings --screenshot-settings-tab=providers
+done
 
 # The other welcome pages, one launch each. Quitting between them also proves Quit works over a sheet.
 sizes=(1440x900)

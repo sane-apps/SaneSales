@@ -543,62 +543,61 @@ struct SaneSalesMacSettingsView: View {
     }
 
     private func apiKeySheet(for provider: SalesProviderType) -> some View {
-        NavigationStack {
-            VStack(spacing: 20) {
-                Image(systemName: provider.icon)
-                    .font(.system(size: 40))
-                    .foregroundStyle(provider.brandColor)
-                    .padding(.top, 20)
+        VStack(spacing: 16) {
+            Image(systemName: provider.icon)
+                .font(.system(size: 36))
+                .foregroundStyle(provider.brandColor)
 
-                Text(SaneSalesSettingsCopy.connectAccountTitle(providerName: provider.displayName))
-                    .font(.title3.weight(.semibold))
+            Text(SaneSalesSettingsCopy.connectAccountTitle(providerName: provider.displayName))
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.white)
+
+            VStack(alignment: .leading, spacing: 8) {
+                SecureField(SaneSalesSettingsCopy.apiKeyPlaceholder, text: $newAPIKey)
+                    .textFieldStyle(.roundedBorder)
+                    .controlSize(.large)
+                    .textContentType(.password)
+                    .autocorrectionDisabled()
+
+                Text(keyHelpText(for: provider))
+                    .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(.white)
 
-                VStack(alignment: .leading, spacing: 8) {
-                    SecureField(SaneSalesSettingsCopy.apiKeyPlaceholder, text: $newAPIKey)
-                        .textFieldStyle(.roundedBorder)
-                        .textContentType(.password)
-                        .autocorrectionDisabled()
+                Text(SaneSalesSettingsCopy.apiKeyReadOnlyHint)
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Text(keyHelpText(for: provider))
-                        .font(.saneCallout)
-                        .foregroundStyle(Color.textMuted)
-
-                    Text(SaneSalesSettingsCopy.apiKeyReadOnlyHint)
-                        .font(.saneFootnote)
-                        .foregroundStyle(Color.textMuted)
-                }
-                .padding(.horizontal)
-
+            HStack(spacing: 10) {
                 Spacer()
-            }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(SaneSalesSettingsCopy.cancelButtonTitle) {
-                        editingProvider = nil
-                        newAPIKey = ""
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    if isValidating {
-                        ProgressView()
-                            .tint(.salesGreen)
-                    } else {
-                        Button(SaneSalesSettingsCopy.saveButtonTitle) {
-                            saveKey(for: provider)
-                        }
-                        .disabled(newAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if isValidating {
+                    ProgressView()
+                        .controlSize(.small)
                         .tint(.salesGreen)
-                    }
                 }
-            }
-            .alert(errorTitle, isPresented: $showError) {
-                Button(SaneSalesSettingsCopy.okButtonTitle) {}
-            } message: {
-                Text(errorMessage)
+                Button(SaneSalesSettingsCopy.cancelButtonTitle) {
+                    editingProvider = nil
+                    newAPIKey = ""
+                }
+                .buttonStyle(SaneActionButtonStyle())
+                .keyboardShortcut(.cancelAction)
+                Button(SaneSalesSettingsCopy.saveButtonTitle) {
+                    saveKey(for: provider)
+                }
+                .buttonStyle(SaneActionButtonStyle(prominent: true))
+                .keyboardShortcut(.defaultAction)
+                .disabled(isValidating || newAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
-        .frame(width: 420, height: 320)
+        .padding(20)
+        .frame(width: 440)
+        .background(SaneBackground().ignoresSafeArea())
+        .alert(errorTitle, isPresented: $showError) {
+            Button(SaneSalesSettingsCopy.okButtonTitle) {}
+        } message: {
+            Text(errorMessage)
+        }
     }
 
     private func keyHelpText(for provider: SalesProviderType) -> String {
