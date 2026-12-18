@@ -88,7 +88,7 @@ struct ProductsView: View {
                             emptyProductsState(widthClass: widthClass)
                         } else {
                             ScrollView {
-                                VStack(spacing: 12) {
+                                VStack(spacing: DashboardView.DashboardLayout.sectionSpacing) {
                                     productsOverview(widthClass)
 
                                     if !manager.hasLiveProviderAccess && !hasRevenueBreakdown {
@@ -112,7 +112,7 @@ struct ProductsView: View {
                                     }
                                 }
                                 .padding(.horizontal, 16)
-                                .padding(.top, 12)
+                                .padding(.top, SalesControlMetrics.contentTopPadding)
                                 .padding(.bottom, productsBottomPadding(safeAreaBottom: proxy.safeAreaInsets.bottom))
                                 .frame(minHeight: proxy.size.height, alignment: .top)
                             }
