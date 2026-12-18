@@ -117,6 +117,28 @@ struct SharedSalesSnapshot: Codable, Equatable, Sendable {
         )
     }
 
+    /// The same summary read on a later day. Until the next sync, a new day or month starts at zero
+    /// instead of showing yesterday's sales as today's.
+    func asOf(_ now: Date, calendar: Calendar = .current) -> SharedSalesSnapshot {
+        let newDay = !calendar.isDate(lastUpdated, inSameDayAs: now)
+        let newMonth = !calendar.isDate(lastUpdated, equalTo: now, toGranularity: .month)
+        guard newDay, now > lastUpdated else { return self }
+        return SharedSalesSnapshot(
+            todayRevenue: 0,
+            todayOrders: 0,
+            thirtyDayRevenue: thirtyDayRevenue,
+            thirtyDayOrders: thirtyDayOrders,
+            monthRevenue: newMonth ? 0 : monthRevenue,
+            monthOrders: newMonth ? 0 : monthOrders,
+            allTimeRevenue: allTimeRevenue,
+            allTimeOrders: allTimeOrders,
+            currency: currency,
+            providerRows: providerRows,
+            recentRows: recentRows,
+            lastUpdated: lastUpdated
+        )
+    }
+
     private static func dominantCurrency(for orders: [Order]) -> String {
         Dictionary(grouping: orders, by: \.currency)
             .mapValues(\.count)

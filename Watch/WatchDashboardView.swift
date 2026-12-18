@@ -29,7 +29,7 @@ final class WatchDashboardViewModel: ObservableObject {
         let sharedSnapshot = SharedStore.loadSalesSnapshot(defaults: defaults)
         let resolvedSnapshot: WatchSalesSnapshot?
         if let sharedSnapshot {
-            resolvedSnapshot = WatchSalesSnapshot(sharedSnapshot: sharedSnapshot)
+            resolvedSnapshot = WatchSalesSnapshot(sharedSnapshot: sharedSnapshot.asOf(Date()))
             usingDemoData = false
         } else if useDemoIfEmpty || forceProMode {
             let previewLastUpdated = Date().addingTimeInterval(-3 * 60)

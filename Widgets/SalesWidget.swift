@@ -204,31 +204,41 @@ struct SalesWidgetView: View {
     }
 
     private var rectangularWidget: some View {
-        VStack(alignment: .leading) {
+        VStack(alignment: .leading, spacing: 1) {
             Text("Sales Today")
-                .font(.caption2)
+                .font(.caption)
             Text(entry.todayRevenueFormatted)
-                .font(.headline)
+                .font(.title3.bold())
+                .minimumScaleFactor(0.6)
             Text(entry.todayOrdersLabel)
-                .font(.caption2)
+                .font(.caption)
         }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var circularAccessoryWidget: some View {
-        VStack(spacing: 2) {
-            Text(entry.todayRevenueCompact)
-                .font(.system(size: 14, weight: .bold, design: .rounded))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            Text(entry.todayOrdersLabel)
-                .font(.caption2)
-                .lineLimit(1)
+        ZStack {
+            AccessoryWidgetBackground()
+            VStack(spacing: 0) {
+                Text("Today")
+                    .font(.system(size: 10, weight: .medium))
+                Text(entry.todayRevenueCompact)
+                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .minimumScaleFactor(0.5)
+            }
+            .lineLimit(1)
+            .padding(.horizontal, 3)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Sales today: \(entry.todayRevenueFormatted), \(entry.todayOrdersLabel)")
     }
 
     private var inlineAccessoryWidget: some View {
-        Text("Today \(entry.todayRevenueCompact) · \(entry.todayOrders)")
-            .lineLimit(1)
+        ViewThatFits {
+            Text("Today \(entry.todayRevenueCompact) · \(entry.todayOrdersLabel)")
+            Text("Today \(entry.todayRevenueCompact)")
+        }
     }
 
     private var lockedWidgetView: some View {

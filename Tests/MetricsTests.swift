@@ -500,4 +500,27 @@ struct MetricsTests {
             .filter { $0.status == .paid && $0.createdAt >= start && $0.createdAt < end }
             .reduce(0) { $0 + $1.netTotal }
     }
+
+    @Test("Saved summary starts a new day and month at zero")
+    func savedSummaryRollsOver() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+        func day(_ month: Int, _ day: Int, _ hour: Int) throws -> Date {
+            try #require(calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour)))
+        }
+        let saved = SharedSalesSnapshot(
+            todayRevenue: 500, todayOrders: 2, thirtyDayRevenue: 900, thirtyDayOrders: 4,
+            monthRevenue: 800, monthOrders: 3, allTimeRevenue: 5000, allTimeOrders: 20,
+            currency: "USD", providerRows: [], recentRows: [], lastUpdated: try day(12, 30, 21)
+        )
+
+        #expect(saved.asOf(try day(12, 30, 23), calendar: calendar) == saved)
+
+        let nextDay = saved.asOf(try day(12, 31, 0), calendar: calendar)
+        #expect(nextDay.todayRevenue == 0 && nextDay.todayOrders == 0)
+        #expect(nextDay.monthRevenue == 800 && nextDay.allTimeRevenue == 5000)
+
+        let nextMonth = saved.asOf(try day(12, 31, 0).addingTimeInterval(86400), calendar: calendar)
+        #expect(nextMonth.monthRevenue == 0 && nextMonth.monthOrders == 0)
+    }
 }
