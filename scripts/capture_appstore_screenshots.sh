@@ -22,6 +22,9 @@ CAPTURE_IPAD="${CAPTURE_IPAD:-auto}"
 CAPTURE_WATCH="${CAPTURE_WATCH:-auto}"
 CAPTURE_MAC="${CAPTURE_MAC:-1}"
 REQUIRE_WATCH="${REQUIRE_WATCH:-0}"
+# Optional 2x capture: a command that takes APP WIDTH HEIGHT OUT.png (the Mini's own display is 1x).
+MAC_SHOT_COMMAND="${MAC_SHOT_COMMAND:-}"
+MAC_PROOF_SIZES="${MAC_PROOF_SIZES:-}"
 IOS_SCREENSHOT_DELAY="${IOS_SCREENSHOT_DELAY:-8}"
 WATCH_SCREENSHOT_DELAY="${WATCH_SCREENSHOT_DELAY:-5}"
 MINI_HOST="${MINI_HOST:-mini}"
@@ -387,6 +390,18 @@ capture_mac_shot() {
   fi
   sleep 0.8
 
+  if [[ -n "${MAC_SHOT_COMMAND}" ]]; then
+    local size
+    sleep 4
+    ${MAC_SHOT_COMMAND} SaneSales "${width}" "${height}" "${output_file}"
+    # Extra window sizes are proof that nothing is cut off, not store images.
+    for size in ${MAC_PROOF_SIZES}; do
+      ${MAC_SHOT_COMMAND} SaneSales "${size%x*}" "${size#*x}" "${ROOT_DIR}/outputs/customer-ui/mac/$(basename "${output_file}" .png)-${size}.png"
+    done
+    log "Saved ${output_file}"
+    return 0
+  fi
+
   osascript <<EOF >/dev/null
 tell application "SaneSales" to activate
 delay 0.2
@@ -411,6 +426,7 @@ EOF
 }
 
 check_mac_capture_prereqs() {
+  [[ -n "${MAC_SHOT_COMMAND}" ]] && return 0
   if ! osascript <<'OSA' >/dev/null 2>&1
 tell application "System Events"
   name of first process whose frontmost is true
@@ -464,7 +480,9 @@ WANT_IPAD=0
 WANT_WATCH="$(resolve_flag "${CAPTURE_WATCH}" "${SUPPORTS_WATCH}")"
 WANT_MAC="$(resolve_flag "${CAPTURE_MAC}" 1)"
 
-if has_scheme "${IOS_SCHEME}"; then
+if [[ "${CAPTURE_IPHONE}" == "0" && "${CAPTURE_IPAD}" == "0" ]]; then
+  log "Skipping iOS/iPad screenshots (CAPTURE_IPHONE=0 CAPTURE_IPAD=0)"
+elif has_scheme "${IOS_SCHEME}"; then
   log "Building iOS app (simulator)..."
   xcodebuild \
     -project "${ROOT_DIR}/SaneSales.xcodeproj" \
