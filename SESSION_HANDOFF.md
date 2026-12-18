@@ -1,3 +1,11 @@
+## 2026-12-17 11:40 PM ET — 1.3.13 direct released; Mac App Store blocked; iOS not started
+
+- Direct LIVE: appcast 1.3.13, dist zip 200, Homebrew, webhook, GitHub release v1.3.13 (tag 4370a64); probes passed. main = release/usage-off-20261217 = 529a372.
+- Mac App Store: build 1313 attached to 1.3.13 (PREPARE_FOR_SUBMISSION); submit refused the 1280x900 store images. Screenshots/appstore-*-dark-mac.png are now 1440x900 (untracked). Retry needs build 1314 + release.sh --allow-republish (owner words).
+- iOS App Store: needs outputs/storefront receipts bound to the pushed commit (store captures, iOS resource_soak, iPad verdict) and headline frames or frames_opt_out. No SaneSales tool writes them yet; SaneLot scripts/iphone_storefront_gate.rb is the model.
+- Live privacy page already says iPhone/iPad send no counts; iOS store 1.3.12 still does until iOS 1.3.13 ships.
+- Full record: ~/SaneApps/outputs/usage-counts-off-20261217/README.md section 8.
+
 ## 2026-12-17 10:40 PM ET — Sweep records observed clicks; three app fixes for 1.3.13
 
 - Branch sweep-observed-clicks-20261217 (from release/usage-off-20261217 5d1e428), not pushed yet: f24a5f9 demo mode no longer loads an old live cache over sample data (free build forces live access); cee8ebc Mac CSV export sheet no longer opens empty (item-driven sheet) and Products donut exposes its center to VoiceOver; b665c9f/7d17e79/a40b130 sweep runs the 14 Dec lane's AX click driver and records observed clicks with a re-read after each; b9ce647 receipt.
