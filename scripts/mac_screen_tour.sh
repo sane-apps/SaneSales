@@ -37,8 +37,8 @@ shoot() { # name, then launch arguments
   local name="$1" size
   shift
   quit_app
-  # A "-setting value" pair must come first: macOS opens a stray value as a file and shows no window.
-  open -na "${app}" --args "$@" --sane-no-keychain
+  # Every option is one word (--name=value): macOS opens a stray value as a file and shows no window.
+  open -na "${app}" --args --sane-no-keychain "$@"
   for _ in $(seq 1 40); do
     pgrep -x SaneSales >/dev/null && break
     sleep 0.25
@@ -53,33 +53,33 @@ shoot() { # name, then launch arguments
 demo=(--demo --skip-onboarding --force-pro-mode)
 custom=(--custom-range-start=2026-04-08 --custom-range-end=2026-04-18)
 shoot welcome --force-onboarding
-shoot dashboard-today "-selectedTimeRange" Today "${demo[@]}" --screenshot-tab dashboard
-shoot orders-today "-selectedTimeRange" Today "${demo[@]}" --screenshot-tab orders
+shoot dashboard-today "${demo[@]}" --selected-range=Today --screenshot-tab=dashboard
+shoot orders-today "${demo[@]}" --selected-range=Today --screenshot-tab=orders
 for tab in dashboard orders products; do
-  shoot "${tab}-custom" "${demo[@]}" --screenshot-tab "${tab}" "${custom[@]}"
+  shoot "${tab}-custom" "${demo[@]}" --screenshot-tab="${tab}" "${custom[@]}"
 done
-shoot dashboard-all "-selectedTimeRange" All "${demo[@]}" --screenshot-tab dashboard
-shoot dashboard-7d "-selectedTimeRange" 7D "${demo[@]}" --screenshot-tab dashboard
+shoot dashboard-all "${demo[@]}" --selected-range=All --screenshot-tab=dashboard
+shoot dashboard-7d "${demo[@]}" --selected-range=7D --screenshot-tab=dashboard
 for tab in general providers data license about; do
-  shoot "settings-${tab}" "${demo[@]}" --screenshot-tab settings --screenshot-settings-tab "${tab}"
+  shoot "settings-${tab}" "${demo[@]}" --screenshot-tab=settings --screenshot-settings-tab="${tab}"
 done
 for tab in dashboard orders products settings; do
-  shoot "no-store-${tab}" --skip-onboarding --force-pro-mode --screenshot-tab "${tab}"
+  shoot "no-store-${tab}" --skip-onboarding --force-pro-mode --screenshot-tab="${tab}"
 done
 
 # Screens that need a click first. The picture covers the whole window area, so sheets show.
 click() { echo "peekaboo see --app SaneSales >/dev/null; peekaboo click '$1' --app SaneSales --foreground --wait-for 5s"; }
 export SHOT_REGION=1
-shoot custom-dates-sheet "${demo[@]}" --screenshot-tab dashboard --screenshot-custom-range-sheet
+shoot custom-dates-sheet "${demo[@]}" --screenshot-tab=dashboard --screenshot-custom-range-sheet
 before="$(click 'Demo Buyer 08')"
-shoot order-detail "${demo[@]}" --screenshot-tab orders
+shoot order-detail "${demo[@]}" --screenshot-tab=orders "${custom[@]}"
 before="$(click 'Connect')"
 shoot connect-sheet --skip-onboarding --force-pro-mode \
-  --screenshot-tab settings --screenshot-settings-tab providers
+  --screenshot-tab=settings --screenshot-settings-tab=providers
 before="$(click 'Report')"
-shoot bug-report "${demo[@]}" --screenshot-tab settings --screenshot-settings-tab about
+shoot bug-report "${demo[@]}" --screenshot-tab=settings --screenshot-settings-tab=about
 before="$(click 'Manage'); sleep 1; peekaboo click 'Disconnect' --app SaneSales --foreground --wait-for 5s"
-shoot disconnect-question "${demo[@]}" --screenshot-tab settings --screenshot-settings-tab providers
+shoot disconnect-question "${demo[@]}" --screenshot-tab=settings --screenshot-settings-tab=providers
 
 # The other welcome pages, one launch each. Quitting between them also proves Quit works over a sheet.
 sizes=(1440x900)

@@ -430,6 +430,11 @@ struct MetricsTests {
 
         #expect(try calendar.isDate(storedStart, inSameDayAs: #require(calendar.date(from: DateComponents(year: 2026, month: 4, day: 4)))))
         #expect(try calendar.isDate(storedEnd, inSameDayAs: #require(calendar.date(from: DateComponents(year: 2026, month: 4, day: 18)))))
+
+        SaneSalesLaunchOverrides.applyPersistentUIState(
+            arguments: ["SaneSales", "--selected-range=7D"], userDefaults: defaults, now: now, calendar: calendar
+        )
+        #expect(defaults.string(forKey: SaneSalesDateRangeStore.selectedRangeKey) == TimeRange.sevenDays.rawValue)
     }
 
     @Test("Sales manager filters plan scoped orders inside a selected interval")

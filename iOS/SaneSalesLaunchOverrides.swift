@@ -28,8 +28,9 @@ enum SaneSalesLaunchOverrides {
             userDefaults.set(TimeRange.custom.rawValue, forKey: SaneSalesDateRangeStore.selectedRangeKey)
             userDefaults.set(normalized.start.timeIntervalSince1970, forKey: SaneSalesDateRangeStore.customStartKey)
             userDefaults.set(normalized.end.timeIntervalSince1970, forKey: SaneSalesDateRangeStore.customEndKey)
+        } else if let name = value(for: "--selected-range", in: arguments), let range = TimeRange(rawValue: name) {
+            userDefaults.set(range.rawValue, forKey: SaneSalesDateRangeStore.selectedRangeKey)
         }
-
     }
 
     private static func parsedDateArgument(
