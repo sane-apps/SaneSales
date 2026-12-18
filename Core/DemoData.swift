@@ -264,7 +264,13 @@ enum DemoData {
                 var comps = calendar.dateComponents([.year, .month, .day], from: base)
                 comps.hour = hour
                 comps.minute = minute
-                return calendar.date(from: comps) ?? base
+                let planned = calendar.date(from: comps) ?? base
+                let closing: Double = 19 * 60
+                let startOfToday = calendar.startOfDay(for: now)
+                let elapsed = now.timeIntervalSince(startOfToday)
+                // A sale cannot be later than the clock: until 7 PM, squeeze the planned day into the hours so far.
+                guard daysAgo == 0, elapsed < closing * 60 else { return planned }
+                return startOfToday.addingTimeInterval(elapsed * Double(hour * 60 + minute) / closing)
             }
 
             // Keep recent demo data obviously positive.

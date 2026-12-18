@@ -1,6 +1,78 @@
 import SaneUI
 import SwiftUI
 
+extension View {
+    /// Order rows are cards: same side margins as the header card above, a small gap between
+    /// cards, and no list separators showing through the gaps.
+    func orderCardRow(background: some View) -> some View {
+        listRowBackground(background.padding(.horizontal, 16).padding(.vertical, 4))
+            .listRowInsets(EdgeInsets(top: 8, leading: 30, bottom: 8, trailing: 30))
+            .listRowSeparator(.hidden)
+    }
+
+    func orderSectionHeader() -> some View {
+        #if os(macOS)
+            // Mac list headers ignore row insets, so line the title up with the cards here.
+            padding(EdgeInsets(top: 8, leading: 10, bottom: 6, trailing: 10))
+                .listRowSeparator(.hidden)
+                .listSectionSeparator(.hidden)
+        #else
+            listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 6, trailing: 20))
+                .listSectionSeparator(.hidden)
+        #endif
+    }
+}
+
+/// Removes the wide blank strip iOS puts above each group title.
+struct CompactOrderSections: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+            content
+                .listSectionSpacing(.compact)
+                .environment(\.defaultMinListHeaderHeight, 0)
+                .contentMargins(.top, 0, for: .scrollContent)
+        #else
+            content
+        #endif
+    }
+}
+
+/// Keeps an empty-state card centered, and lets it scroll when the screen is too short for it.
+struct ScrollsWhenTooTall: ViewModifier {
+    func body(content: Content) -> some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+    }
+}
+
+/// Buttons side by side, or stacked at one shared width when the screen is too narrow for a row.
+/// Labels use `frame(maxWidth: .infinity)` so each one fills that shared width.
+struct EmptyStateButtonRow<Buttons: View>: View {
+    @ViewBuilder let buttons: Buttons
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { buttons.fixedSize() }
+            VStack(spacing: 10) { buttons }.fixedSize()
+        }
+    }
+}
+
+struct NoSearchResults: View {
+    let query: String
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("No Results for “\(query)”", systemImage: "magnifyingglass")
+        } description: {
+            Text("Check the spelling or try a new search.")
+                .foregroundStyle(Color.textMuted)
+        }
+    }
+}
+
 struct OrderRow: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(SalesManager.self) private var manager

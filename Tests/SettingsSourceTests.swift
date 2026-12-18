@@ -10,26 +10,27 @@ import Testing
 
 struct SettingsSourceTests {
     #if os(macOS)
-    @Test("Custom range pill keeps side padding when the Orders header is tight")
+    @Test("Date buttons: equal widths with room, equal spacing when tight, never less than the label")
+    func dateButtonsStayEven() {
+        let ideal: [CGFloat] = [60, 40, 48, 40, 75]
+        #expect(EvenSegmentsLayout.widths(ideal: ideal, available: 400) == [80, 80, 80, 80, 80])
+
+        let tight = EvenSegmentsLayout.widths(ideal: ideal, available: 303)
+        #expect(zip(tight, ideal).allSatisfy { abs(($0 - $1) - 8) < 0.001 })
+
+        #expect(EvenSegmentsLayout.widths(ideal: ideal, available: 100) == ideal)
+    }
+
+    @Test("Date buttons keep every label whole on the narrowest screen, locked or not", arguments: [false, true])
     @MainActor
-    func rangePillsKeepSidePadding() {
+    func dateButtonsFitNarrowScreens(locked: Bool) {
         let picker = SalesDateRangePicker(
-            scope: "orders", selectedRange: .custom, isRangeLocked: { _ in false }, onSelect: { _ in }
+            scope: "orders", selectedRange: .custom, isRangeLocked: { _ in locked }, onSelect: { _ in }
         )
-        let labels = HStack(spacing: 0) {
-            ForEach(TimeRange.allCases, id: \.self) { range in
-                Text(range.rawValue).font(.system(size: 15, weight: .semibold, design: .rounded))
-            }
-        }
-        let pickerWidth = NSHostingView(rootView: picker.fixedSize()).fittingSize.width
-        let textWidth = NSHostingView(rootView: labels.fixedSize()).fittingSize.width
-        // Five pills, at least 8 points of space on each side of the text.
-        #expect(pickerWidth - textWidth >= 80)
-        // Offered too little width, the pills keep their full text instead of reading "Cust...".
-        let squeezed = NSHostingController(rootView: picker).sizeThatFits(in: CGSize(width: 120, height: 60)).width
-        #expect(squeezed >= pickerWidth)
-        // Beside the store button (about 140 points) they must fit the width Orders gives the pair.
-        #expect(pickerWidth + 12 + 160 <= 520)
+        // 375-point iPhone, less the screen and card margins.
+        let size = NSHostingController(rootView: picker).sizeThatFits(in: CGSize(width: 311, height: 200))
+        #expect(size.width <= 311)
+        #expect(size.height == SalesControlMetrics.rowHeight)
     }
 
     @Test("App Store menus drop the License item and keep the rest")
@@ -347,5 +348,28 @@ struct SettingsSourceTests {
             let source = try String(contentsOf: views.appendingPathComponent(file), encoding: .utf8)
             #expect(!source.contains("floatingTabBarClearance"), "\(file) pads for the tab bar again, which draws a black band over the last rows")
         }
+    }
+
+    @Test("Connect sheet opens with its store, never empty")
+    func connectSheetIsItemDriven() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        for path in ["iOS/Views/SettingsView.swift", "macOS/SaneSalesSettingsMacView.swift"] {
+            let source = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+            #expect(source.contains(".sheet(item: $editingProvider) { provider in"), "\(path)")
+        }
+    }
+
+    @Test("Order numbers show no thousands separator")
+    func orderNumbersAreVerbatim() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent("iOS/Views/OrderDetailView.swift"), encoding: .utf8)
+        #expect(source.contains("Text(verbatim: \"\\(orderNum)\")"))
+    }
+
+    @Test("The donate button never floats over sales figures")
+    func donateButtonStaysInTheSidebar() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent("iOS/Views/ContentView.swift"), encoding: .utf8)
+        #expect(!source.contains(".overlay(alignment: .bottomTrailing)"))
     }
 }

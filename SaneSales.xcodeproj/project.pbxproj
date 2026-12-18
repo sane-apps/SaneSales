@@ -164,6 +164,7 @@
 		E608B5FA4E223A2C1C7EDBF9 /* SaneSalesWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B754A0B3442228B7FB449435 /* SaneSalesWatchApp.swift */; };
 		E6540D3302CBA73ECCC40765 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBFB73B1AA8D2007F3C38C41 /* Store.swift */; };
 		E7A7481132D3A6B1A10613CD /* OpenSourceRelease.swift in Sources */ = {isa = PBXBuildFile; fileRef = B220E14E1B27EB4D6F8A2D0C /* OpenSourceRelease.swift */; };
+		EB1019D9D68349EEDB786565 /* ScreenTourUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DCA51F5E34F6D0A11ED0D5F /* ScreenTourUITests.swift */; };
 		EBCB763D17CAA15C6335D9A5 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 890451BF522D74B820D61449 /* Sparkle */; };
 		EC46321434CCE024561A1588 /* SalesWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C36DD3BC9D110F383875BCA /* SalesWidget.swift */; };
 		EDA18020BD301C7C64E93167 /* ProductsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 389A5B91AE9725FFCB4E264D /* ProductsView.swift */; };
@@ -330,6 +331,7 @@
 		56337DF07E23B45D4BAE3B34 /* SalesManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SalesManager.swift; sourceTree = "<group>"; };
 		57B25B861C0ECF97B86CEDB7 /* OrdersListRowComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrdersListRowComponents.swift; sourceTree = "<group>"; };
 		5CE683575A26F929A396B971 /* SaneSalesTrialPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaneSalesTrialPolicy.swift; sourceTree = "<group>"; };
+		5DCA51F5E34F6D0A11ED0D5F /* ScreenTourUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTourUITests.swift; sourceTree = "<group>"; };
 		677DA3F8BC07B5E39C384C9A /* SaneSalesWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SaneSalesWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		67C618B676662B450F13B5F6 /* ChartsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartsView.swift; sourceTree = "<group>"; };
 		69097B39C9B5D8C4772EA48C /* MetricsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricsTests.swift; sourceTree = "<group>"; };
@@ -586,6 +588,7 @@
 			isa = PBXGroup;
 			children = (
 				50E1E76BF88688A954972719 /* SaneSalesIOSUITests.swift */,
+				5DCA51F5E34F6D0A11ED0D5F /* ScreenTourUITests.swift */,
 			);
 			path = SaneSalesUITests;
 			sourceTree = "<group>";
@@ -1194,6 +1197,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BD3E96B34E9F733F19248519 /* SaneSalesIOSUITests.swift in Sources */,
+				EB1019D9D68349EEDB786565 /* ScreenTourUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

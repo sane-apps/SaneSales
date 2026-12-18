@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Opens every Mac screen at the store size and the minimum size and saves a picture of each.
+# Pictures: outputs/visual-audit/mac-tour/. Look at every one before a release.
+# Run on the Mini's desktop session, under SaneMaster.rb heavy_run:
+#   MAC_SHOT_COMMAND=<tool taking APP WIDTH HEIGHT OUT.png> scripts/mac_screen_tour.sh
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+: "${MAC_SHOT_COMMAND:?Set MAC_SHOT_COMMAND to the window picture tool}"
+derived="build/MacTourDerivedData"
+out="outputs/visual-audit/mac-tour"
+sizes=(${MAC_TOUR_SIZES:-1440x900 720x480})
+
+quit_app() { # a normal quit only; stop and report if the app stays open
+  pgrep -x SaneSales >/dev/null || return 0
+  osascript -e 'tell application "SaneSales" to quit' >/dev/null 2>&1 || true
+  for _ in $(seq 1 40); do
+    pgrep -x SaneSales >/dev/null || return 0
+    sleep 0.25
+  done
+  echo "SaneSales did not quit within 10 seconds" >&2
+  return 1
+}
+
+quit_app
+xcodegen generate --quiet
+nice -n 10 xcodebuild build -quiet -project SaneSales.xcodeproj -scheme SaneSales -configuration Debug \
+  -destination "platform=macOS,arch=arm64" -derivedDataPath "${derived}" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+app="$(pwd)/${derived}/Build/Products/Debug/SaneSales.app"
+trash "${out}" 2>/dev/null || true
+mkdir -p "${out}"
+trap 'quit_app || true' EXIT
+
+shoot() { # name, then launch arguments
+  local name="$1" size
+  shift
+  quit_app
+  open -na "${app}" --args --sane-no-keychain "$@"
+  for _ in $(seq 1 40); do
+    pgrep -x SaneSales >/dev/null && break
+    sleep 0.25
+  done
+  sleep 4
+  for size in "${sizes[@]}"; do
+    ${MAC_SHOT_COMMAND} SaneSales "${size%x*}" "${size#*x}" "$(pwd)/${out}/${name}-${size}.png" ||
+      echo "MISSING ${name}-${size}"
+  done
+}
+
+demo=(--demo --skip-onboarding --force-pro-mode)
+custom=(--custom-range-start=2026-04-08 --custom-range-end=2026-04-18)
+shoot welcome --force-onboarding
+shoot dashboard-today "${demo[@]}" --screenshot-tab dashboard
+shoot orders-today "${demo[@]}" --screenshot-tab orders
+for tab in dashboard orders products; do
+  shoot "${tab}-custom" "${demo[@]}" --screenshot-tab "${tab}" "${custom[@]}"
+done
+for tab in general providers data license about; do
+  shoot "settings-${tab}" "${demo[@]}" --screenshot-tab settings --screenshot-settings-tab "${tab}"
+done
+for tab in dashboard orders products settings; do
+  shoot "no-store-${tab}" --skip-onboarding --force-pro-mode --screenshot-tab "${tab}"
+done
+trash "${out}"/*.raw.png "${out}"/*.display 2>/dev/null || true
+ls "${out}"

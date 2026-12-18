@@ -98,7 +98,7 @@ final class SaneSalesIOSUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["License"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["settings.license.donateButton"].exists)
-        XCTAssertTrue(app.buttons["sticky-donate"].exists)
+        XCTAssertFalse(app.buttons["sticky-donate"].exists, "Nothing floats over the numbers")
     }
 
     func testDashboardProviderOpensSetupFlowWhenConnectionIsAllowed() {

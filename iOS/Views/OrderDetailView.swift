@@ -36,7 +36,7 @@ struct OrderDetailView: View {
 
             HStack(spacing: 8) {
                 SalesBadge(order.status.displayName, color: statusColor, icon: order.status.icon)
-                ProviderBadge(provider: order.provider)
+                SalesBadge(order.provider.displayName, color: order.provider.brandColor, icon: order.provider.icon)
             }
 
             if let id = order.identifier {
@@ -55,18 +55,19 @@ struct OrderDetailView: View {
         GlassSection("Order", icon: "receipt", iconColor: .salesGreen) {
             VStack(spacing: 0) {
                 GlassRow("Date", icon: "calendar", iconColor: .textMuted) {
-                    Text(order.createdAt.formatted(date: .long, time: .shortened))
+                    Text(order.createdAt.formatted(date: .abbreviated, time: .shortened))
                         .font(.saneSubheadline)
                 }
                 GlassDivider()
                 if let orderNum = order.orderNumber {
                     GlassRow("Order #", icon: "number", iconColor: .textMuted) {
-                        Text("\(orderNum)")
+                        // Verbatim: an order number is a name, so no "1,009".
+                        Text(verbatim: "\(orderNum)")
                             .font(.saneSubheadline.monospaced())
                     }
                     GlassDivider()
                 }
-                GlassRow("Currency", iconAssetName: "CoinTemplate", iconColor: .textMuted) {
+                GlassRow("Currency", icon: "dollarsign.circle", iconColor: .textMuted) {
                     Text(order.currency)
                         .font(.saneSubheadline)
                 }
@@ -127,7 +128,6 @@ struct OrderDetailView: View {
                 GlassRow("Email", icon: "envelope", iconColor: .textMuted) {
                     Text(order.customerEmail)
                         .font(.saneSubheadline)
-                        .foregroundStyle(Color.salesGreen)
                 }
                 if let country = order.ipCountry {
                     GlassDivider()

@@ -11,7 +11,6 @@ struct SettingsView: View {
     @Environment(LicenseService.self) private var licenseService
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
-    @State private var showingKeyEntry = false
     @State private var editingProvider: SalesProviderType?
     @State private var showRemoveConfirmation = false
     @State private var removingProvider: SalesProviderType?
@@ -30,6 +29,7 @@ struct SettingsView: View {
     var body: some View {
         #if os(macOS)
             SaneSalesMacSettingsView()
+                .navigationTitle("Settings")
         #else
             NavigationStack {
                 ZStack {
@@ -42,7 +42,7 @@ struct SettingsView: View {
                                 dataSection
                                 aboutSection
                             }
-                            .padding(.horizontal, 18)
+                            .padding(.horizontal, 16)
                             .padding(.top, 12)
                             .padding(.bottom, settingsBottomPadding(safeAreaBottom: proxy.safeAreaInsets.bottom))
                         }
@@ -52,17 +52,11 @@ struct SettingsView: View {
                 #if os(iOS)
                     .navigationBarTitleDisplayMode(.inline)
                 #endif
-                    .sheet(
-                        isPresented: $showingKeyEntry,
-                        onDismiss: {
-                            editingProvider = nil
-                        },
-                        content: {
-                            if let provider = editingProvider {
-                                ProviderConnectionSheet(provider: provider)
-                            }
-                        }
-                    )
+                    // Item-driven: an isPresented sheet could open before the provider landed
+                    // and showed an empty box (18 Dec 2026).
+                    .sheet(item: $editingProvider) { provider in
+                        ProviderConnectionSheet(provider: provider)
+                    }
                     .sheet(isPresented: $showFeedback) {
                         SaneFeedbackView(diagnosticsService: .shared)
                     }
@@ -124,7 +118,7 @@ struct SettingsView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, settingsSectionVerticalPadding)
 
-                GlassDivider()
+                GlassDivider(leading: 14)
 
                 Text(licenseDescription)
                     .font(.system(size: 13, weight: .medium))
@@ -133,7 +127,7 @@ struct SettingsView: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, settingsSectionVerticalPadding)
 
-                GlassDivider()
+                GlassDivider(leading: 14)
 
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
@@ -171,20 +165,22 @@ struct SettingsView: View {
     private func providerRow(_ provider: SalesProviderType, isConnected: Bool) -> some View {
         HStack(spacing: 12) {
             Image(systemName: provider.icon)
-                .font(.title3)
+                .font(.body)
                 .foregroundStyle(provider.brandColor)
-                .frame(width: 28)
+                .frame(width: 22)
 
-            Text(provider.displayName)
-                .font(.saneSubheadline)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(provider.displayName)
+                    .font(.saneSubheadline)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                connectionStatus(isConnected: isConnected)
+            }
 
             Spacer(minLength: 8)
 
             if isConnected {
-                connectedProviderControls(provider)
-                    .layoutPriority(1)
+                providerManagementMenu(provider)
             } else {
                 #if os(macOS)
                     Button("Connect Account") {
@@ -196,7 +192,7 @@ struct SettingsView: View {
                     let connectButton = Button("Connect") {
                         startProviderConnection(provider)
                     }
-                    .buttonStyle(SaneActionButtonStyle())
+                    .buttonStyle(SaneActionButtonStyle(compact: true))
 
                     switch provider {
                     case .lemonSqueezy:
@@ -220,7 +216,7 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 if let date = manager.lastUpdated {
                     GlassRow("Last Updated", icon: "clock", iconColor: .salesGreen) {
-                        Text(date.formatted(date: .abbreviated, time: .shortened))
+                        Text(date.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
                             .font(.saneSubheadline)
                     }
                     GlassDivider()
@@ -280,7 +276,7 @@ struct SettingsView: View {
                         } label: {
                             GlassRow("Export Orders (CSV)", icon: "square.and.arrow.up", iconColor: .blue) {
                                 Text(exportScopeLabel)
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.saneSubheadlineBold)
                                     .foregroundStyle(Color.textMuted)
                                     .lineLimit(1)
                             }
@@ -316,7 +312,7 @@ struct SettingsView: View {
                     Link(destination: url) {
                         GlassRow("Website", icon: "globe", iconColor: Color.salesGreen) {
                             Image(systemName: "arrow.up.forward.square")
-                                .foregroundStyle(Color.salesGreen)
+                                .foregroundStyle(Color.textMuted)
                                 .font(.saneSubheadline)
                         }
                     }
@@ -437,27 +433,18 @@ struct SettingsView: View {
         }
     #endif
 
-    private func connectedProviderControls(_ provider: SalesProviderType) -> some View {
-        HStack(spacing: 6) {
-            compactConnectedBadge
-            providerManagementMenu(provider)
-        }
-        .fixedSize(horizontal: true, vertical: false)
-    }
-
-    private var compactConnectedBadge: some View {
-        HStack(spacing: 4) {
-            Image(systemName: manager.hasLiveProviderAccess ? "checkmark.circle.fill" : "sparkles")
-                .font(.system(size: 12, weight: .semibold))
-            Text(manager.hasLiveProviderAccess ? "Connected" : "Demo")
-                .font(.system(size: 12, weight: .semibold))
+    private func connectionStatus(isConnected: Bool) -> some View {
+        let isLive = manager.hasLiveProviderAccess
+        return HStack(spacing: 4) {
+            if isConnected {
+                Image(systemName: isLive ? "checkmark.circle.fill" : "sparkles")
+                    .foregroundStyle(Color.salesSuccess)
+            }
+            Text(isConnected ? (isLive ? "Connected" : "Demo") : "Not connected")
+                .foregroundStyle(Color.textMuted)
                 .lineLimit(1)
         }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 7)
-        .padding(.vertical, 4)
-        .background(Color.salesSuccess.opacity(0.28))
-        .clipShape(Capsule())
+        .font(.system(size: 12, weight: .medium))
     }
 
     private func providerManagementMenu(_ provider: SalesProviderType) -> some View {
@@ -592,7 +579,6 @@ struct SettingsView: View {
 
     private func startProviderConnection(_ provider: SalesProviderType) {
         editingProvider = provider
-        showingKeyEntry = true
     }
 }
 
@@ -620,8 +606,8 @@ struct ProviderConnectionSheet: View {
                     .font(.title3.weight(.semibold))
 
                 VStack(alignment: .leading, spacing: 8) {
-                    SecureField("API Key", text: $apiKey)
-                        .textFieldStyle(.roundedBorder)
+                    SecureField("API Key", text: $apiKey, prompt: .apiKeyPrompt("Paste your API key"))
+                        .apiKeyFieldStyle()
                         .textContentType(.password)
                         .autocorrectionDisabled()
                     #if os(iOS)
@@ -630,7 +616,7 @@ struct ProviderConnectionSheet: View {
                     #endif
 
                     Text(keyHelpText)
-                        .font(.saneCallout)
+                        .font(.saneFootnote)
                         .foregroundStyle(Color.textMuted)
 
                     Text("Reads your existing sales data. Nothing is modified.")
@@ -645,6 +631,8 @@ struct ProviderConnectionSheet: View {
 
                 Spacer()
             }
+            .frame(maxWidth: .infinity)
+            .background(SaneBackground().ignoresSafeArea())
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif

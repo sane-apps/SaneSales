@@ -98,13 +98,8 @@ struct OrdersListView: View {
         hasOrders || !searchText.isEmpty
     }
 
-    private var searchPrompt: String {
-        #if os(iOS)
-            // iPad puts search in a narrow toolbar field that cuts a longer hint short.
-            if UIDevice.current.userInterfaceIdiom == .pad { return "Search orders" }
-        #endif
-        return manager.hasLiveProviderAccess ? "Search customers, products, or order IDs" : "Search today's customers or products"
-    }
+    /// Short enough for the narrow iPad and Mac toolbar fields and a small iPhone.
+    private let searchPrompt = "Search orders"
 
     private var emptyOrdersCopy: OrdersEmptyStateCopy {
         if isProviderFilterBlockingResults {
@@ -192,6 +187,7 @@ struct OrdersListView: View {
                         }
                         ordersContent(widthClass)
                     }
+                    .padding(.top, SalesControlMetrics.contentTopPadding)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
             }
@@ -261,7 +257,7 @@ struct OrdersListView: View {
                 if searchText.isEmpty {
                     emptyOrdersState(widthClass: widthClass)
                 } else {
-                    ContentUnavailableView.search(text: searchText)
+                    NoSearchResults(query: searchText)
                 }
             } else {
                 List {
@@ -271,18 +267,20 @@ struct OrdersListView: View {
                                 NavigationLink(value: order.id) {
                                     OrderRow(order: order)
                                 }
-                                .listRowBackground(orderRowBackground)
+                                .orderCardRow(background: orderRowBackground)
                             }
                         } header: {
                             Text(section.rawValue)
                                 .font(.saneSectionHeader)
                                 .foregroundStyle(Color.textMuted)
                                 .textCase(nil)
+                                .orderSectionHeader()
                         }
                     }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
+                .modifier(CompactOrderSections())
             }
         }
     }
@@ -307,9 +305,7 @@ struct OrdersListView: View {
                 }
             #endif
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
+        .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(Color.salesPanel)
@@ -450,15 +446,8 @@ struct OrdersListView: View {
                     .foregroundStyle(Color.textMuted)
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.salesControlSurface)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Color.salesPanelStroke, lineWidth: 1)
-                    )
-            )
+            .frame(height: SalesControlMetrics.rowHeight)
+            .background(SalesControlBackground())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("orders.providerMenu")
@@ -478,8 +467,6 @@ struct OrdersListView: View {
                 if canFilterProviders {
                     providerFilterControl
                         .frame(maxWidth: 220)
-                } else if let provider = manager.connectedProviders.first {
-                    ProviderBadge(provider: provider, fillsAvailableWidth: false)
                 }
                 timeRangePicker(for: widthClass)
             }
@@ -552,7 +539,7 @@ struct OrdersListView: View {
                 if searchText.isEmpty {
                     emptyOrdersState(widthClass: widthClass)
                 } else {
-                    ContentUnavailableView.search(text: searchText)
+                    NoSearchResults(query: searchText)
                 }
             } else {
                 List {
@@ -562,13 +549,14 @@ struct OrdersListView: View {
                                 NavigationLink(value: order.id) {
                                     OrderRow(order: order)
                                 }
-                                .listRowBackground(orderRowBackground)
+                                .orderCardRow(background: orderRowBackground)
                             }
                         } header: {
                             Text(section.rawValue)
                                 .font(.saneSectionHeader)
                                 .foregroundStyle(Color.textMuted)
                                 .textCase(nil)
+                                .orderSectionHeader()
                         }
                     }
 
@@ -596,17 +584,19 @@ struct OrdersListView: View {
                                 .padding(.vertical, 8)
                             }
                             .buttonStyle(.plain)
-                            .listRowBackground(orderRowBackground)
+                            .orderCardRow(background: orderRowBackground)
                         } header: {
                             Text("Older Orders • Pro")
                                 .font(.saneSectionHeader)
                                 .foregroundStyle(Color.textMuted)
                                 .textCase(nil)
+                                .orderSectionHeader()
                         }
                     }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
+                .modifier(CompactOrderSections())
             }
         }
     }
@@ -648,6 +638,7 @@ struct OrdersListView: View {
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: 540)
                 }
 
@@ -665,15 +656,18 @@ struct OrdersListView: View {
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 520)
 
-                    emptyStateProviderActions(widthClass: widthClass)
+                    emptyStateProviderActions
                 } else {
-                    HStack(spacing: 10) {
-                        Button("Refresh Now") {
+                    EmptyStateButtonRow {
+                        Button {
                             Task { await manager.refresh() }
+                        } label: {
+                            Text("Refresh Now")
+                                .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(SaneActionButtonStyle(prominent: true))
 
-                        Button(emptyOrdersCopy.secondaryActionTitle) {
+                        Button {
                             if emptyOrdersCopy.secondaryActionTitle == "Show All Orders" {
                                 withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                                     selectedRange = .allTime
@@ -686,6 +680,9 @@ struct OrdersListView: View {
                             } else {
                                 queueSettingsRoute(for: manager.connectedProviders.first)
                             }
+                        } label: {
+                            Text(emptyOrdersCopy.secondaryActionTitle)
+                                .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(SaneActionButtonStyle())
                     }
@@ -703,18 +700,15 @@ struct OrdersListView: View {
                     )
             )
 
-            Spacer()
+            Spacer(minLength: 16)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, 28)
+        .padding(.horizontal, 16)
+        .modifier(ScrollsWhenTooTall())
     }
 
-    private func emptyStateProviderActions(widthClass: WidthClass) -> some View {
-        let columns = widthClass == .compact
-            ? [GridItem(.flexible())]
-            : [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]
-
-        return LazyVGrid(columns: columns, spacing: 10) {
+    private var emptyStateProviderActions: some View {
+        EmptyStateButtonRow {
             ForEach([SalesProviderType.lemonSqueezy, .gumroad, .stripe], id: \.self) { provider in
                 Button {
                     queueSettingsRoute(for: provider)
@@ -724,7 +718,6 @@ struct OrdersListView: View {
                             .foregroundStyle(provider.brandColor)
                         Text(provider.displayName)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.72)
                         Image(systemName: "arrow.up.right")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(.white)
@@ -734,7 +727,6 @@ struct OrdersListView: View {
                 .buttonStyle(SaneActionButtonStyle(prominent: provider == .lemonSqueezy))
             }
         }
-        .frame(maxWidth: 620)
     }
 
     private func emptyStateDetailRow(_ text: String) -> some View {

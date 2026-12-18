@@ -57,9 +57,68 @@ struct MetricsTests {
         #expect(SaneSalesChartAxisPolicy.xAxisStride(for: 180) == 30)
 
         #expect(SaneSalesChartAxisPolicy.yAxisUpperBound(for: 3_000) > 3_000)
+        // No sales: the axis still reads $0, $1, $2, never the same label twice.
+        #expect(SaneSalesChartAxisPolicy.yAxisUpperBound(for: 0) == 2)
         #expect(SaneSalesChartAxisPolicy.compactCurrencyLabel(for: 3_000, currency: "USD") == "$3K")
         #expect(SaneSalesChartAxisPolicy.compactCurrencyLabel(for: 3_500, currency: "USD") == "$3.5K")
         #expect(SaneSalesChartAxisPolicy.compactCurrencyLabel(for: 2_000_000, currency: "EUR") == "EUR 2M")
+    }
+
+    @Test("Chart dates sit on the middle of their day and never touch or run off the edge")
+    func chartDatesFitTheWidth() throws {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        func days(_ count: Int) throws -> [Date] {
+            try (0 ..< count).map { try #require(calendar.date(byAdding: .day, value: $0 - count + 1, to: today)) }
+        }
+        let wide = try SaneSalesChartAxisPolicy.xAxisDates(for: days(7), plotWidth: 600, labelWidth: 36)
+        #expect(wide.count == 7)
+        #expect(wide.allSatisfy { calendar.component(.hour, from: $0) == 12 })
+        // A small iPhone has no room for seven weekdays, so every other one shows.
+        #expect(try SaneSalesChartAxisPolicy.xAxisDates(for: days(7), plotWidth: 260, labelWidth: 36).count == 4)
+        for count in [1, 14, 30, 90, 180] {
+            let all = try days(count)
+            let shown = SaneSalesChartAxisPolicy.xAxisDates(for: all, plotWidth: 260, labelWidth: 56)
+            #expect(!shown.isEmpty)
+            let centers = shown.compactMap { date in
+                all.firstIndex(of: calendar.startOfDay(for: date)).map { (CGFloat($0) + 0.5) * 260 / CGFloat(count) }
+            }
+            #expect(zip(centers, centers.dropFirst()).allSatisfy { $1 - $0 >= 62 })
+            #expect(centers.allSatisfy { $0 + 28 <= 266 })
+        }
+        #expect(SaneSalesChartAxisPolicy.xAxisDates(for: [], plotWidth: 300, labelWidth: 36).isEmpty)
+
+        // A quiet shop: three sale days spread over 200 days still get evenly spaced dates.
+        let quiet = try [days(200)[0], days(200)[150], today]
+        #expect(SaneSalesChartAxisPolicy.daySpan(of: quiet) == 200)
+        let shown = SaneSalesChartAxisPolicy.xAxisDates(for: quiet, plotWidth: 600, labelWidth: 56)
+        #expect(shown.count == 6)
+        let gaps = zip(shown, shown.dropFirst()).compactMap { calendar.dateComponents([.day], from: $0, to: $1).day }
+        #expect(gaps.allSatisfy { $0 == 30 })
+    }
+
+    @Test("A long history is drawn in weeks or months without losing a sale")
+    func longHistoryGroupsBars() throws {
+        #expect(SaneSalesChartAxisPolicy.barUnit(forDaySpan: 90) == .day)
+        #expect(SaneSalesChartAxisPolicy.barUnit(forDaySpan: 300) == .weekOfYear)
+        #expect(SaneSalesChartAxisPolicy.barUnit(forDaySpan: 900) == .month)
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let days = try (0 ..< 900).map { offset in
+            try DailySales(
+                date: #require(calendar.date(byAdding: .day, value: offset - 899, to: today)),
+                revenue: 100 + offset,
+                orderCount: 1
+            )
+        }
+        for unit in [Calendar.Component.day, .weekOfYear, .month] {
+            let bars = SaneSalesChartAxisPolicy.bars(from: days, unit: unit)
+            #expect(bars.reduce(0) { $0 + $1.revenue } == days.reduce(0) { $0 + $1.revenue })
+            #expect(bars.reduce(0) { $0 + $1.orderCount } == 900)
+            let domain = SaneSalesChartAxisPolicy.xAxisDomain(for: days.map(\.date), unit: unit)
+            #expect(bars.allSatisfy { domain.contains($0.date) })
+        }
+        #expect(SaneSalesChartAxisPolicy.bars(from: days, unit: .month).count <= 31)
     }
 
     @Test("Empty orders produce zero metrics")
@@ -232,6 +291,14 @@ struct MetricsTests {
         #expect(metrics.allTimeOrders == 2)
         #expect(metrics.productBreakdown.count == 1)
         #expect(metrics.productBreakdown.first?.orderCount == 2)
+    }
+
+    @Test("Demo sales are never later than the clock")
+    func demoSalesAreInThePast() {
+        let orders = DemoData.allOrders
+        let now = Date()
+        #expect(orders.allSatisfy { $0.createdAt <= now })
+        #expect(orders.filter { Calendar.current.isDateInToday($0.createdAt) }.count >= 10)
     }
 
     @Test("Demo data trends positive for previews")

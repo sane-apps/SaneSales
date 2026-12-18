@@ -111,7 +111,7 @@ struct ProductsView: View {
                                         }
                                     }
                                 }
-                                .padding(.horizontal, widthClass == .compact ? 16 : 20)
+                                .padding(.horizontal, 16)
                                 .padding(.top, 12)
                                 .padding(.bottom, productsBottomPadding(safeAreaBottom: proxy.safeAreaInsets.bottom))
                                 .frame(minHeight: proxy.size.height, alignment: .top)
@@ -226,12 +226,12 @@ struct ProductsView: View {
                     VStack(spacing: 16) {
                         donutChart(widthClass)
                             .frame(height: widthClass == .compact ? 144 : 220)
-                            .padding(.horizontal, widthClass == .compact ? 8 : 14)
-                            .padding(.top, widthClass == .compact ? 8 : 14)
+                            .padding(.horizontal, widthClass == .compact ? 10 : 14)
+                            .padding(.top, widthClass == .compact ? 10 : 14)
 
                         customLegend
-                            .padding(.horizontal, widthClass == .compact ? 8 : 14)
-                            .padding(.bottom, widthClass == .compact ? 8 : 14)
+                            .padding(.horizontal, widthClass == .compact ? 10 : 14)
+                            .padding(.bottom, widthClass == .compact ? 10 : 14)
                     }
                 }
             }
@@ -322,7 +322,7 @@ struct ProductsView: View {
     private var customLegend: some View {
         VStack(spacing: 0) {
             ForEach(Array(scopedMetrics.productBreakdown.enumerated()), id: \.element.id) { index, product in
-                if index > 0 { GlassDivider() }
+                if index > 0 { GlassDivider(leading: 28).padding(.trailing, 4) }
                 Button {
                     withAnimation(.spring(response: 0.3)) {
                         if selectedProduct?.id == product.id {
@@ -456,11 +456,13 @@ struct ProductsView: View {
                     Text(title)
                         .font(.system(size: widthClass == .compact ? 28 : 32, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
 
                     Text(message)
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: 560)
                 }
 
@@ -478,16 +480,22 @@ struct ProductsView: View {
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 520)
 
-                    emptyStateProviderActions(widthClass: widthClass)
+                    emptyStateProviderActions
                 } else {
-                    HStack(spacing: 10) {
-                        Button(manager.hasLiveProviderAccess ? "Refresh Data" : "Reload Demo") {
+                    EmptyStateButtonRow {
+                        Button {
                             Task { await manager.refresh() }
+                        } label: {
+                            Text(manager.hasLiveProviderAccess ? "Refresh Data" : "Reload Demo")
+                                .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(SaneActionButtonStyle(prominent: true))
 
-                        Button(manager.hasLiveProviderAccess ? "Check Provider" : "Open Settings") {
+                        Button {
                             queueSettingsRoute(for: manager.connectedProviders.first)
+                        } label: {
+                            Text(manager.hasLiveProviderAccess ? "Check Provider" : "Open Settings")
+                                .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(SaneActionButtonStyle())
                     }
@@ -505,10 +513,11 @@ struct ProductsView: View {
                     )
             )
 
-            Spacer()
+            Spacer(minLength: 16)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, 28)
+        .padding(.horizontal, 16)
+        .modifier(ScrollsWhenTooTall())
     }
 
     private func emptyProductsTitle(isConnected: Bool) -> String {
@@ -576,12 +585,8 @@ struct ProductsView: View {
         }
     }
 
-    private func emptyStateProviderActions(widthClass: WidthClass) -> some View {
-        let columns = widthClass == .compact
-            ? [GridItem(.flexible())]
-            : [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]
-
-        return LazyVGrid(columns: columns, spacing: 10) {
+    private var emptyStateProviderActions: some View {
+        EmptyStateButtonRow {
             ForEach([SalesProviderType.lemonSqueezy, .gumroad, .stripe], id: \.self) { provider in
                 Button {
                     queueSettingsRoute(for: provider)
@@ -591,7 +596,6 @@ struct ProductsView: View {
                             .foregroundStyle(provider.brandColor)
                         Text(provider.displayName)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.72)
                         Image(systemName: "arrow.up.right")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(.white)
@@ -601,7 +605,6 @@ struct ProductsView: View {
                 .buttonStyle(SaneActionButtonStyle(prominent: provider == .lemonSqueezy))
             }
         }
-        .frame(maxWidth: 620)
     }
 
     private func emptyStateDetailRow(_ text: String) -> some View {
@@ -634,7 +637,7 @@ struct ProductsView: View {
         GlassSection("Catalog", icon: "square.grid.2x2", iconColor: .blue) {
             VStack(spacing: 0) {
                 ForEach(Array(sortedProducts.enumerated()), id: \.element.id) { index, product in
-                    if index > 0 { GlassDivider() }
+                    if index > 0 { GlassDivider(leading: 70) }
                     productRow(product)
                 }
             }
@@ -695,7 +698,7 @@ struct ProductsView: View {
             // Revenue + Stats
             VStack(alignment: .trailing, spacing: 4) {
                 Text(scopedSales.map { formatCents($0.revenue) } ?? product.displayPrice)
-                    .font(.subheadline.weight(.bold))
+                    .font(.saneSubheadlineBold)
                 Text(productRowDetailText(for: product, scopedSales: scopedSales))
                     .font(.saneCallout)
                     .foregroundStyle(Color.textMuted)
