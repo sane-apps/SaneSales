@@ -1,10 +1,62 @@
 import Foundation
 import SaneUI
+import SwiftUI
 import Testing
 
 @testable import SaneSales
 
 struct SettingsSourceTests {
+    @Test("Custom range pill keeps side padding when the Orders header is tight")
+    @MainActor
+    func rangePillsKeepSidePadding() {
+        let picker = SalesDateRangePicker(
+            scope: "orders", selectedRange: .custom, isRangeLocked: { _ in false }, onSelect: { _ in }
+        )
+        let labels = HStack(spacing: 0) {
+            ForEach(TimeRange.allCases, id: \.self) { range in
+                Text(range.rawValue).font(.system(size: 15, weight: .semibold, design: .rounded))
+            }
+        }
+        let pickerWidth = NSHostingView(rootView: picker.fixedSize()).fittingSize.width
+        let textWidth = NSHostingView(rootView: labels.fixedSize()).fittingSize.width
+        // Five pills, at least 8 points of space on each side of the text.
+        #expect(pickerWidth - textWidth >= 80)
+    }
+
+    @Test("App Store menus drop the License item and keep the rest")
+    @MainActor
+    func appStoreMenuDropsLicenseItem() {
+        let menu = NSMenu()
+        let license = Selector(("openLicense:"))
+        menu.addItem(withTitle: "Settings...", action: Selector(("openSettings:")), keyEquivalent: "")
+        menu.addItem(withTitle: "License...", action: license, keyEquivalent: "")
+        menu.addItem(withTitle: "Quit", action: Selector(("quit:")), keyEquivalent: "")
+        SaneSalesContextMenu.removeLicenseItem(from: menu, action: license)
+        #expect(menu.items.map(\.title) == ["Settings...", "Quit"])
+    }
+
+    @Test("Mac App Store build has no License tab because there is nothing to buy or restore")
+    func macAppStoreBuildHidesLicenseTab() throws {
+        let source = try String(
+            contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("macOS/SaneSalesSettingsMacView.swift"),
+            encoding: .utf8
+        )
+        var storeLines: [Substring] = []
+        var directOnly = false
+        for line in source.split(separator: "\n") {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed == "#if !APP_STORE" { directOnly = true }
+            if !directOnly { storeLines.append(line) }
+            if directOnly, trimmed == "#endif" || trimmed == "#else" { directOnly = false }
+        }
+        let storeSource = storeLines.joined(separator: "\n")
+        #expect(source.contains("LicenseSettingsView("))
+        #expect(!storeSource.contains("LicenseSettingsView("))
+        #expect(!storeSource.contains("case license"))
+        #expect(!storeSource.contains("case .license"))
+    }
+
     @Test("macOS settings use shared SaneUI settings surfaces")
     func macSettingsUseSharedSaneUI() throws {
         let projectRoot = URL(fileURLWithPath: #filePath)
@@ -129,11 +181,11 @@ struct SettingsSourceTests {
 
         #expect(appSource.contains("final class SettingsTabNavigationStorage"))
         #expect(appSource.contains("SettingsTabNavigationStorage.shared.requestShowSettingsTab()"))
-        #expect(appSource.contains("SettingsTabNavigationStorage.shared.requestShowSettingsTab(.license)"))
+        #expect(appSource.contains("SettingsTabNavigationStorage.shared.requestShowSettingsTab(.licenseOrGeneral)"))
         #expect(appSource.contains("SettingsTabNavigationStorage.shared.requestShowSettingsTab(.about)"))
         #expect(!appSource.contains("DispatchQueue.main.asyncAfter(deadline: .now() + 0.1)"))
         #expect(menuSource.contains("SettingsTabNavigationStorage.shared.requestShowSettingsTab()"))
-        #expect(menuSource.contains("SettingsTabNavigationStorage.shared.requestShowSettingsTab(.license)"))
+        #expect(menuSource.contains("SettingsTabNavigationStorage.shared.requestShowSettingsTab(.licenseOrGeneral)"))
         #expect(menuSource.contains("SettingsTabNavigationStorage.shared.requestShowSettingsTab(.about)"))
         #expect(!menuSource.contains("DispatchQueue.main.asyncAfter(deadline: .now() + 0.15)"))
         #expect(contentSource.contains("SettingsTabNavigationStorage.shared.consumePendingRequest()"))
