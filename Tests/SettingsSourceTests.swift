@@ -273,4 +273,17 @@ struct SettingsSourceTests {
         #expect(!source.contains("SaneSales customer UI proof: #{id}"))
         #expect(!source.contains("screenshots.fetch(index % screenshots.length)"))
     }
+
+    @Test("iPhone tabs leave the tab bar space to the system")
+    func iPhoneTabsDoNotReserveTabBarSpaceTwice() throws {
+        let views = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("iOS/Views")
+
+        for file in ["DashboardView.swift", "OrdersListView.swift", "ProductsView.swift", "SettingsView.swift"] {
+            let source = try String(contentsOf: views.appendingPathComponent(file), encoding: .utf8)
+            #expect(!source.contains("floatingTabBarClearance"), "\(file) pads for the tab bar again, which draws a black band over the last rows")
+        }
+    }
 }

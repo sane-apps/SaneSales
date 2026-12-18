@@ -37,6 +37,12 @@ class IOSStorefrontGateTest < Minitest::Test
     include SaneMasterModules::AppStoreStorefrontReceipts if defined?(SaneMasterModules::AppStoreStorefrontReceipts)
   end
 
+  def test_project_version_reads_the_ios_app_not_the_mac_app
+    app = ->(platform, version) { { 'type' => 'application', 'platform' => platform, 'settings' => { 'base' => { 'MARKETING_VERSION' => version } } } }
+    File.write(File.join(@root, 'project.yml'), { 'targets' => { 'Mac' => app.call('macOS', '1.3.13'), 'Phone' => app.call('iOS', '1.3.14') } }.to_yaml)
+    assert_equal '1.3.14', Gate.project_version(@root)
+  end
+
   def setup
     @tmp = Dir.mktmpdir('ios-storefront-gate-test-')
     @root = File.join(@tmp, 'SaneSales')

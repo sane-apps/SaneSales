@@ -98,6 +98,14 @@ struct OrdersListView: View {
         hasOrders || !searchText.isEmpty
     }
 
+    private var searchPrompt: String {
+        #if os(iOS)
+            // iPad puts search in a narrow toolbar field that cuts a longer hint short.
+            if UIDevice.current.userInterfaceIdiom == .pad { return "Search orders" }
+        #endif
+        return manager.hasLiveProviderAccess ? "Search customers, products, or order IDs" : "Search today's customers or products"
+    }
+
     private var emptyOrdersCopy: OrdersEmptyStateCopy {
         if isProviderFilterBlockingResults {
             let providerName = providerFilter?.displayName ?? "Selected provider"
@@ -190,16 +198,11 @@ struct OrdersListView: View {
 
             Group {
                 if shouldShowSearch {
-                    content.searchable(text: $searchText, prompt: manager.hasLiveProviderAccess ? "Search customers, products, or order IDs" : "Search today's customers or products")
+                    content.searchable(text: $searchText, prompt: searchPrompt)
                 } else {
                     content
                 }
             }
-            #if os(iOS)
-            .safeAreaInset(edge: .bottom) {
-                Color.clear.frame(height: SaneSalesIOSChrome.floatingTabBarClearance)
-            }
-            #endif
             .navigationTitle("Orders")
             .refreshable {
                 await manager.refresh()

@@ -451,8 +451,8 @@ targets:
       base:
         PRODUCT_NAME: SaneSales
         PRODUCT_BUNDLE_IDENTIFIER: com.sanesales.app
-        MARKETING_VERSION: "1.3.13"
-        CURRENT_PROJECT_VERSION: "1314"
+        MARKETING_VERSION: "1.3.14"
+        CURRENT_PROJECT_VERSION: "1315"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_PREVIEWS: YES
         SWIFT_VERSION: 6.0
@@ -557,8 +557,8 @@ targets:
       base:
         PRODUCT_NAME: SaneSalesIOSWidgets
         PRODUCT_BUNDLE_IDENTIFIER: com.sanesales.app.ioswidgets
-        MARKETING_VERSION: "1.3.13"
-        CURRENT_PROJECT_VERSION: "1314"
+        MARKETING_VERSION: "1.3.14"
+        CURRENT_PROJECT_VERSION: "1315"
         SWIFT_VERSION: 6.0
         IPHONEOS_DEPLOYMENT_TARGET: 17.0
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -616,8 +616,8 @@ targets:
       base:
         PRODUCT_NAME: SaneSalesWatch
         PRODUCT_BUNDLE_IDENTIFIER: com.sanesales.app.watch
-        MARKETING_VERSION: "1.3.13"
-        CURRENT_PROJECT_VERSION: "1314"
+        MARKETING_VERSION: "1.3.14"
+        CURRENT_PROJECT_VERSION: "1315"
         ASSETCATALOG_COMPILER_APPICON_NAME: WatchAppIcon
         SWIFT_VERSION: 6.0
         WATCHOS_DEPLOYMENT_TARGET: 10.0
@@ -675,8 +675,8 @@ targets:
       base:
         PRODUCT_NAME: SaneSalesWatchWidgets
         PRODUCT_BUNDLE_IDENTIFIER: com.sanesales.app.watch.widgets
-        MARKETING_VERSION: "1.3.13"
-        CURRENT_PROJECT_VERSION: "1314"
+        MARKETING_VERSION: "1.3.14"
+        CURRENT_PROJECT_VERSION: "1315"
         SWIFT_VERSION: 6.0
         WATCHOS_DEPLOYMENT_TARGET: 10.0
         TARGETED_DEVICE_FAMILY: "4"

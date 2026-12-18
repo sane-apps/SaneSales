@@ -409,11 +409,6 @@ struct DashboardView: View {
                 }
             }
             .navigationTitle("Dashboard")
-            #if os(iOS)
-                .safeAreaInset(edge: .bottom) {
-                    Color.clear.frame(height: SaneSalesIOSChrome.floatingTabBarClearance)
-                }
-            #endif
                 .toolbar {
                     ToolbarItem(placement: .automatic) {
                         if manager.isLoading {

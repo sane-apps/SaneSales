@@ -51,9 +51,6 @@ struct SettingsView: View {
                 .navigationTitle("Settings")
                 #if os(iOS)
                     .navigationBarTitleDisplayMode(.inline)
-                    .safeAreaInset(edge: .bottom) {
-                        Color.clear.frame(height: SaneSalesIOSChrome.floatingTabBarClearance)
-                    }
                 #endif
                     .sheet(
                         isPresented: $showingKeyEntry,

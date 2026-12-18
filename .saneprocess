@@ -272,7 +272,7 @@ appstore:
         • Multiple providers at once
         • Shared access across your Apple devices
       keywords: "lemon squeezy,gumroad,stripe,revenue,orders,sales,refunds,widgets,watch"
-      whats_new: "This update no longer sends anonymous usage counts. The privacy page now says so."
+      whats_new: "Fixes a black band on iPhone that cut off the last row on the Dashboard and Orders screens."
       marketing_url: "https://sanesales.com"
   review_notes: "The app is free. SaneSales is a read-only App Store app for merchants with existing LemonSqueezy, Gumroad, or Stripe accounts. App Review does not need an account, API key, or payment. Try Demo Data on first launch, or connect a live provider. Every feature stays unlocked. There is no paywall, no donation link, and no in-app purchase in this build."
   review_notes_by_platform:
@@ -387,7 +387,7 @@ appstore:
     ipad_gate_receipt: outputs/storefront/ipad-release-receipt.json
     ipad_visual_verdict: outputs/storefront/ipad-visual-verdict.json
     # Written reason for store images without headline frames (appstore_storefront_receipts.rb).
-    frames_opt_out: 'Privacy-only update (1.3.13 stops anonymous usage counts); store images unchanged in content from the live 1.3.12 set, which has no headline frames.'
+    frames_opt_out: 'iPhone layout fix (1.3.14 removes a black band above the tab bar); same screens as the live set, which has no headline frames.'
     watch: Screenshots/appstore-*-dark-watch.png
   strip_frameworks:
     - Sparkle.framework

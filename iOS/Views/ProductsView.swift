@@ -123,9 +123,6 @@ struct ProductsView: View {
             .navigationTitle("Products")
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
-                .safeAreaInset(edge: .bottom) {
-                    Color.clear.frame(height: SaneSalesIOSChrome.floatingTabBarClearance)
-                }
             #endif
                 .refreshable {
                     await manager.refresh()

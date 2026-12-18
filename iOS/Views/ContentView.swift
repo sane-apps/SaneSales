@@ -39,7 +39,23 @@ private enum MainSection: Int, CaseIterable, Hashable {
 
 #if os(iOS)
     enum SaneSalesIOSChrome {
+        /// Offset for overlays drawn above the tab bar. Never add it as a safe area inset on a tab:
+        /// TabView already reserves that space, and the bar background then paints a black band over the rows.
         static let floatingTabBarClearance: CGFloat = 108
+    }
+
+    /// Before iOS 26 the bar is docked and needs its dark fill. From iOS 26 it floats, so rows scroll under it.
+    private struct SaneSalesTabBarBackground: ViewModifier {
+        func body(content: Content) -> some View {
+            if #available(iOS 26, *) {
+                content.toolbarColorScheme(.dark, for: .tabBar)
+            } else {
+                content
+                    .toolbarBackground(Color.black.opacity(0.94), for: .tabBar)
+                    .toolbarBackground(.visible, for: .tabBar)
+                    .toolbarColorScheme(.dark, for: .tabBar)
+            }
+        }
     }
 #endif
 
@@ -112,9 +128,7 @@ struct MainTabView: View {
                     .tabItem { Label(MainSection.settings.title, systemImage: MainSection.settings.icon) }
                     .tag(MainSection.settings)
             }
-            .toolbarBackground(Color.black.opacity(0.94), for: .tabBar)
-            .toolbarBackground(.visible, for: .tabBar)
-            .toolbarColorScheme(.dark, for: .tabBar)
+            .modifier(SaneSalesTabBarBackground())
         }
     #endif
 
