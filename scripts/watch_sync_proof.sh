@@ -36,9 +36,19 @@ xcrun simctl bootstatus "${watch}" -b >/dev/null
 xcrun simctl install "${phone}" "${phone_app}"
 xcrun simctl install "${watch}" "${watch_app}"
 
-xcrun simctl launch "${watch}" "${watch_id}" >/dev/null
-sleep 6
-xcrun simctl io "${watch}" screenshot --mask=black "${out}/before.png" >/dev/null
+# A watch simulator turns its screen off, and then a picture times out. Opening the app wakes it.
+photo() {
+  local try
+  for try in 1 2 3 4 5; do
+    xcrun simctl launch "${watch}" "${watch_id}" >/dev/null || true
+    sleep 4
+    if xcrun simctl io "${watch}" screenshot --mask=black "${out}/$1.png" >/dev/null 2>&1; then return 0; fi
+    echo "picture $1: try ${try} failed" >&2
+  done
+  return 1
+}
+rm -f "${out}/before.png" "${out}/after.png"
+photo before
 
 # The same JSON the app writes: one marked amount that no demo data contains.
 now="$(python3 -c 'import time; print(time.time()-978307200)')"
@@ -67,11 +77,11 @@ for _ in $(seq 1 45); do
   fi
   sleep 2
 done
-sleep 3
-xcrun simctl io "${watch}" screenshot --mask=black "${out}/after.png" >/dev/null
-if [[ -n "${arrived}" ]]; then
-  echo "PASS: the watch stored the summary the iPhone sent (\$777.31 today)"
-else
+if [[ -z "${arrived}" ]]; then
   echo "FAIL: nothing reached the watch within 90 seconds" >&2
+  photo after || true
   exit 1
 fi
+echo "PASS: the watch stored the summary the iPhone sent (\$777.31 today)"
+photo after || { echo "FAIL: the sync worked but no picture could be taken" >&2; exit 3; }
+echo "PASS: pictures saved in ${out}"
