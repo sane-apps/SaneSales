@@ -15,8 +15,7 @@ struct SettingsView: View {
     @State private var editingProvider: SalesProviderType?
     @State private var showRemoveConfirmation = false
     @State private var removingProvider: SalesProviderType?
-    @State private var showExportSheet = false
-    @State private var exportURL: URL?
+    @State private var exportedCSV: ExportedCSVFile?
     @State private var showFeedback = false
     @AppStorage(SaneSalesDateRangeStore.selectedRangeKey) private var selectedRange: TimeRange = .today
     @AppStorage(SaneSalesDateRangeStore.customStartKey) private var customRangeStartTimestamp = SaneSalesDateRangeStore.defaultCustomStartTimestamp
@@ -270,8 +269,7 @@ struct SettingsView: View {
                             #if os(macOS)
                                 proUpsellFeature = .csvExport
                             #else
-                                exportURL = exportOrdersCSV(exportOrders, scopeLabel: exportScopeLabel)
-                                if exportURL != nil { showExportSheet = true }
+                                exportedCSV = exportOrdersCSV(exportOrders, scopeLabel: exportScopeLabel).map(ExportedCSVFile.init)
                             #endif
                         } label: {
                             GlassRow("Export Orders (CSV)", icon: "square.and.arrow.up", iconColor: .blue) {
@@ -281,8 +279,7 @@ struct SettingsView: View {
                         .accessibilityIdentifier("settings.data.export.lockedButton")
                     } else {
                         Button {
-                            exportURL = exportOrdersCSV(exportOrders, scopeLabel: exportScopeLabel)
-                            if exportURL != nil { showExportSheet = true }
+                            exportedCSV = exportOrdersCSV(exportOrders, scopeLabel: exportScopeLabel).map(ExportedCSVFile.init)
                         } label: {
                             GlassRow("Export Orders (CSV)", icon: "square.and.arrow.up", iconColor: .blue) {
                                 Text(exportScopeLabel)
@@ -296,10 +293,10 @@ struct SettingsView: View {
                 }
             }
         }
-        .sheet(isPresented: $showExportSheet) {
-            if let url = exportURL {
-                ShareSheet(activityItems: [url])
-            }
+        // Item-driven: an isPresented sheet could be built before the URL state landed and
+        // showed an empty box on the Mac (17 Dec 2026).
+        .sheet(item: $exportedCSV) { file in
+            ShareSheet(activityItems: [file.url])
         }
     }
 
@@ -790,6 +787,12 @@ private extension SettingsView {
             return nil
         }
     }
+}
+
+/// A finished CSV export. Identifiable so the share sheet is built from the file itself.
+struct ExportedCSVFile: Identifiable {
+    let url: URL
+    var id: URL { url }
 }
 
 #if os(iOS)

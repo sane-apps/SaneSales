@@ -223,6 +223,37 @@ struct SettingsSourceTests {
         #expect(source.contains("availableOrderCountForEmptyState"))
     }
 
+    @Test("CSV export sheet is built from the exported file, never empty")
+    func csvExportSheetIsBuiltFromTheExportedFile() throws {
+        let projectRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        // 17 Dec 2026: .sheet(isPresented:) with `if let url = exportURL` showed an empty
+        // box on the Mac after Export. The sheet must be driven by the exported file.
+        for path in ["iOS/Views/SettingsView.swift", "macOS/SaneSalesSettingsMacView.swift"] {
+            let source = try String(contentsOf: projectRoot.appendingPathComponent(path), encoding: .utf8)
+            #expect(source.contains(".sheet(item: $exportedCSV) { file in"), "\(path)")
+            #expect(!source.contains("showExportSheet"), "\(path)")
+            #expect(!source.contains("if let url = exportURL"), "\(path)")
+        }
+    }
+
+    @Test("Products donut speaks its center: Total or the selected product")
+    func productsDonutSpeaksItsCenter() throws {
+        let projectRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let source = try String(
+            contentsOf: projectRoot.appendingPathComponent("iOS/Views/ProductsView.swift"),
+            encoding: .utf8
+        )
+
+        #expect(source.contains(".accessibilityValue(donutCenterAccessibilityValue)"))
+        #expect(source.contains(".accessibilityIdentifier(\"products.revenueChart\")"))
+        #expect(source.contains("return \"Total, \\(formatCents(totalRevenue))\""))
+        #expect(source.contains("\\(selected.orderCount) sales\""))
+    }
+
     @Test("Customer UI proof records observed clicks, not manifest plans")
     func customerUIProofRecordsObservedClicksNotManifestPlans() throws {
         let projectRoot = URL(fileURLWithPath: #filePath)

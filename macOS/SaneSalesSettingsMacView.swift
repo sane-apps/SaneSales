@@ -69,8 +69,7 @@ struct SaneSalesMacSettingsView: View {
     @State private var errorMessage = ""
     @State private var removingProvider: SalesProviderType?
     @State private var showRemoveConfirmation = false
-    @State private var exportURL: URL?
-    @State private var showExportSheet = false
+    @State private var exportedCSV: ExportedCSVFile?
     @State private var proUpsellFeature: ProFeature?
 
     #if !APP_STORE
@@ -108,10 +107,9 @@ struct SaneSalesMacSettingsView: View {
         .sheet(item: $proUpsellFeature) { feature in
             ProUpsellView(feature: feature, licenseService: licenseService)
         }
-        .sheet(isPresented: $showExportSheet) {
-            if let url = exportURL {
-                ShareSheet(activityItems: [url])
-            }
+        // Item-driven: the isPresented sheet showed an empty box (17 Dec 2026).
+        .sheet(item: $exportedCSV) { file in
+            ShareSheet(activityItems: [file.url])
         }
         .onReceive(NotificationCenter.default.publisher(for: .showSettingsTab)) { notification in
             if let tab = notification.object as? SaneSalesSettingsTab {
@@ -286,8 +284,7 @@ struct SaneSalesMacSettingsView: View {
                     CompactRow(SaneSalesSettingsCopy.exportOrdersCSVLabel, icon: "tablecells", iconColor: .white) {
                         if manager.hasLiveProviderAccess {
                             Button {
-                                exportURL = exportOrdersCSV(manager.orders)
-                                showExportSheet = exportURL != nil
+                                exportedCSV = exportOrdersCSV(manager.orders).map(ExportedCSVFile.init)
                             } label: {
                                 actionLabel(SaneSalesSettingsCopy.exportButtonTitle)
                             }

@@ -267,6 +267,17 @@ struct ProductsView: View {
             .animation(.spring(response: 0.3), value: selectedProduct?.id)
         }
         .accessibilityLabel("Revenue breakdown by product, \(scopedMetrics.productBreakdown.count) products")
+        // The center (Total, or the selected product) is drawn in the chart background,
+        // which the label above hides from VoiceOver. Speak it as the chart's value.
+        .accessibilityValue(donutCenterAccessibilityValue)
+        .accessibilityIdentifier("products.revenueChart")
+    }
+
+    private var donutCenterAccessibilityValue: String {
+        if let selected = selectedProduct {
+            return "\(selected.productName), \(formatCents(selected.revenue)), \(selected.orderCount) sales"
+        }
+        return "Total, \(formatCents(totalRevenue))"
     }
 
     @ViewBuilder
