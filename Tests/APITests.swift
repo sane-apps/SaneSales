@@ -951,6 +951,50 @@ struct FreeTierPolicyTests {
         #expect(!manager.stores.isEmpty)
     }
 
+    @Test("Free build in demo mode keeps sample data instead of an old live cache")
+    @MainActor
+    func freeBuildDemoModeKeepsSampleDataOverStaleLiveCache() async throws {
+        // 17 Dec 2026: the free Mac build forces live access, so a demo launch also
+        // loaded the on-disk cache from an earlier live session and replaced the demo
+        // catalog with months-old real orders ("0 orders in the last 30 days").
+        let defaults = UserDefaults.standard
+        let priorCache = defaults.data(forKey: SharedStore.cachedOrdersKey)
+        defer {
+            if let priorCache {
+                defaults.set(priorCache, forKey: SharedStore.cachedOrdersKey)
+            } else {
+                defaults.removeObject(forKey: SharedStore.cachedOrdersKey)
+            }
+        }
+        let staleLiveOrder = Order(
+            id: "stale-live-cache-order", orderNumber: nil, status: .paid, total: 1200,
+            subtotal: nil, tax: nil, discountTotal: nil, currency: "USD",
+            customerEmail: "live-customer@stale-cache.invalid", customerName: "Live Customer",
+            productName: "Live Product", variantName: nil,
+            createdAt: Date(timeIntervalSinceNow: -200 * 86400), refundedAt: nil, refundedAmount: nil,
+            provider: .lemonSqueezy, totalFormatted: nil, subtotalFormatted: nil, taxFormatted: nil,
+            discountTotalFormatted: nil, taxName: nil, taxRate: nil, taxInclusive: nil, receiptURL: nil,
+            identifier: nil, gumroadSaleID: nil, ipCountry: nil, stripePaymentIntentID: nil, paymentMethod: nil
+        )
+        let manager = SalesManager()
+        manager.resetForUITests()
+        defer { SalesManager.resetUITestPersistentState() }
+        // resetForUITests clears the cache in a Task; write the old cache after that lands.
+        try await Task.sleep(for: .milliseconds(300))
+        try defaults.set(JSONEncoder().encode([staleLiveOrder]), forKey: SharedStore.cachedOrdersKey)
+
+        manager.enableDemoMode()
+        // Same call the free macOS app makes on launch.
+        manager.updateProAccess(isPaidPro: true, forcePro: true, demoModeEnabled: true)
+        // The cache load runs in a Task; give it time to land if it was started.
+        try await Task.sleep(for: .milliseconds(500))
+
+        #expect(!manager.orders.isEmpty)
+        #expect(!manager.orders.contains { $0.id == "stale-live-cache-order" })
+        let thirtyDays = DateInterval(start: Date(timeIntervalSinceNow: -30 * 86400), end: Date())
+        #expect(manager.orders.contains { thirtyDays.contains($0.createdAt) })
+    }
+
     @Test("Demo provider deletion cannot reset Pro gate")
     @MainActor
     func demoProviderDeletionCannotResetProGate() {
@@ -1247,28 +1291,28 @@ private func loadSeededLemonSqueezyKey() -> String? {
 
     if let inline = environment["SANEAPPS_TEST_LEMONSQUEEZY_API_KEY"]?
         .trimmingCharacters(in: .whitespacesAndNewlines),
-        !inline.isEmpty {
+       !inline.isEmpty {
         return inline
     }
 
     if let encoded = environment["SANEAPPS_TEST_LEMONSQUEEZY_API_KEY_B64"]?
         .trimmingCharacters(in: .whitespacesAndNewlines),
-        !encoded.isEmpty,
-        let data = Data(base64Encoded: encoded),
-        let decoded = String(data: data, encoding: .utf8)?
-        .trimmingCharacters(in: .whitespacesAndNewlines),
-        !decoded.isEmpty {
+       !encoded.isEmpty,
+       let data = Data(base64Encoded: encoded),
+       let decoded = String(data: data, encoding: .utf8)?
+           .trimmingCharacters(in: .whitespacesAndNewlines),
+       !decoded.isEmpty {
         return decoded
     }
 
     let fallbackURL = URL(fileURLWithPath: "/tmp/saneapps_test_lemonsqueezy_api_key.b64")
     if let encoded = try? String(contentsOf: fallbackURL, encoding: .utf8)
         .trimmingCharacters(in: .whitespacesAndNewlines),
-        !encoded.isEmpty,
-        let data = Data(base64Encoded: encoded),
-        let decoded = String(data: data, encoding: .utf8)?
-        .trimmingCharacters(in: .whitespacesAndNewlines),
-        !decoded.isEmpty {
+       !encoded.isEmpty,
+       let data = Data(base64Encoded: encoded),
+       let decoded = String(data: data, encoding: .utf8)?
+           .trimmingCharacters(in: .whitespacesAndNewlines),
+       !decoded.isEmpty {
         return decoded
     }
 

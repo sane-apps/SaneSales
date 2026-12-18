@@ -144,9 +144,16 @@ final class SalesManager {
         }
         SharedStore.setPaidProEnabled(paidOrForced)
         isPro = hasLiveProviderAccess || demoModeAccess
-        if hasLiveProviderAccess {
+        if hasLiveProviderAccess, !isShowingDemoData {
             loadCachedDataIfNeeded()
         }
+    }
+
+    /// Demo mode shows DemoData. The free build forces live access, so without this an
+    /// old on-disk cache from a past live session replaced the demo catalog (17 Dec 2026).
+    private var isShowingDemoData: Bool {
+        demoModeAccess || isDemoModeActive || UserDefaults.standard.bool(forKey: "demo_mode")
+            || CommandLine.arguments.contains("--demo")
     }
 
     var isAnyConnected: Bool {
@@ -619,17 +626,17 @@ final class SalesManager {
         guard hasLiveProviderAccess else { return }
         Task {
             if let cached = await cache.loadCachedOrders() {
-                guard self.hasLiveProviderAccess else { return }
+                guard self.hasLiveProviderAccess, !self.isShowingDemoData else { return }
                 orders = cached
                 metrics = SalesMetrics.compute(from: cached)
                 SharedStore.writeSalesSnapshot(from: cached)
             }
             if let cached = await cache.loadCachedProducts() {
-                guard self.hasLiveProviderAccess else { return }
+                guard self.hasLiveProviderAccess, !self.isShowingDemoData else { return }
                 products = cached
             }
             if let cached = await cache.loadCachedStore() {
-                guard self.hasLiveProviderAccess else { return }
+                guard self.hasLiveProviderAccess, !self.isShowingDemoData else { return }
                 stores = [cached]
             }
             lastUpdated = await cache.lastUpdated
