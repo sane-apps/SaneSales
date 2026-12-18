@@ -28,15 +28,12 @@ class SaneSalesCustomerUIActionSweep
   GUI_RUN_PATH = File.expand_path('~/SaneApps/infra/SaneProcess/scripts/mini/gui-run.sh')
 
   SCREENSHOT_FIXTURES = [
-    'Screenshots/appstore-01-onboarding-dark-mac.png',
-    'Screenshots/appstore-02-dashboard-dark-mac.png',
-    'Screenshots/appstore-03-orders-dark-mac.png',
-    'Screenshots/appstore-04-products-dark-mac.png',
-    'Screenshots/appstore-05-settings-general-dark-mac.png',
-    'Screenshots/appstore-05-settings-providers-dark-mac.png',
-    'Screenshots/appstore-05-settings-data-dark-mac.png',
-    'Screenshots/appstore-05-settings-license-dark-mac.png',
-    'Screenshots/appstore-05-settings-about-dark-mac.png',
+    # The Mac App Store set. It has no License image: the app is free and that build has no License tab.
+    'Screenshots/appstore-01-dashboard-dark-mac.png',
+    'Screenshots/appstore-02-orders-dark-mac.png',
+    'Screenshots/appstore-03-products-dark-mac.png',
+    'Screenshots/appstore-04-settings-providers-dark-mac.png',
+    'outputs/customer-ui/mac/onboarding-dark-mac.png',
     'outputs/customer-ui/widget/widget-proof-contact-sheet.png',
     'Screenshots/appstore-01-onboarding-dark-6.7.png',
     'Screenshots/appstore-01-dashboard-dark-watch.png',
@@ -44,7 +41,7 @@ class SaneSalesCustomerUIActionSweep
   ].freeze
 
   PLATFORM_FIXTURE_FALLBACKS = {
-    'onboarding-demo-provider-pro-entry' => 'Screenshots/appstore-01-onboarding-dark-mac.png',
+    'onboarding-demo-provider-pro-entry' => 'outputs/customer-ui/mac/onboarding-dark-mac.png',
     'widgets-ios-macos-lockscreen-actions' => 'outputs/customer-ui/widget/widget-proof-contact-sheet.png',
     'watch-dashboard-complication-actions' => 'Screenshots/appstore-01-dashboard-dark-watch.png'
   }.freeze
@@ -184,8 +181,8 @@ class SaneSalesCustomerUIActionSweep
       ['iOS/Views/SettingsView.swift', 'settings.license.donateButton'],
       ['iOS/Views/SettingsView.swift', 'OpenSourceRelease.donationURL'],
       ['macOS/SaneSalesSettingsMacView.swift', 'LicenseSettingsView('],
-      ['macOS/SaneSalesSettingsMacView.swift', 'donationURL: licenseDonationURL'],
-      ['macOS/SaneSalesSettingsMacView.swift', 'return OpenSourceRelease.donationURL'],
+      ['macOS/SaneSalesSettingsMacView.swift', 'donationURL: OpenSourceRelease.donationURL'],
+      ['macOS/SaneSalesSettingsMacView.swift', 'static var licenseOrGeneral'],
       ['Tests/APITests.swift', 'SaneSales App Store IAP metadata is explicit'],
       ['Tests/APITests.swift', 'iOS review notes match real Pro entry points'],
       ['Tests/APITests.swift', 'macOS review notes match the real welcome-screen Pro entry point']

@@ -21,7 +21,6 @@ CAPTURE_IPHONE="${CAPTURE_IPHONE:-auto}"
 CAPTURE_IPAD="${CAPTURE_IPAD:-auto}"
 CAPTURE_WATCH="${CAPTURE_WATCH:-auto}"
 CAPTURE_MAC="${CAPTURE_MAC:-1}"
-CAPTURE_SETTINGS_PANES="${CAPTURE_SETTINGS_PANES:-0}"
 REQUIRE_WATCH="${REQUIRE_WATCH:-0}"
 IOS_SCREENSHOT_DELAY="${IOS_SCREENSHOT_DELAY:-8}"
 WATCH_SCREENSHOT_DELAY="${WATCH_SCREENSHOT_DELAY:-5}"
@@ -364,10 +363,6 @@ capture_mac_shot() {
           width=980
           height=640
           ;;
-        license)
-          width=940
-          height=560
-          ;;
         about)
           width=980
           height=620
@@ -380,8 +375,8 @@ capture_mac_shot() {
       ;;
   esac
 
-  # App Store screenshot validation expects a stable macOS canvas.
-  width=1280
+  # The store takes 1440x900 as it is; 1280x900 was refused at upload (17 Dec 2026).
+  width=1440
   height=900
 
   pkill -x SaneSales >/dev/null 2>&1 || true
@@ -618,18 +613,13 @@ if [[ "${WANT_MAC}" == "1" ]]; then
   fi
 
   log "Capturing macOS screenshots..."
-  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}01-onboarding-dark-mac.png" --force-onboarding
-  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}02-dashboard-dark-mac.png" --demo --skip-onboarding --screenshot-tab dashboard "${APP_EXTRA_ARGS[@]-}"
-  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}03-orders-dark-mac.png" --demo --skip-onboarding --screenshot-tab orders "${APP_EXTRA_ARGS[@]-}"
-  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}04-products-dark-mac.png" --demo --skip-onboarding --screenshot-tab products "${APP_EXTRA_ARGS[@]-}"
-  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}05-settings-dark-mac.png" --demo --skip-onboarding --screenshot-tab settings "${APP_EXTRA_ARGS[@]-}"
-  if [[ "${CAPTURE_SETTINGS_PANES}" == "1" ]]; then
-    capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}05-settings-general-dark-mac.png" --demo --skip-onboarding --screenshot-tab settings --screenshot-settings-tab general "${APP_EXTRA_ARGS[@]-}"
-    capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}05-settings-providers-dark-mac.png" --demo --skip-onboarding --screenshot-tab settings --screenshot-settings-tab providers "${APP_EXTRA_ARGS[@]-}"
-    capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}05-settings-data-dark-mac.png" --demo --skip-onboarding --screenshot-tab settings --screenshot-settings-tab data "${APP_EXTRA_ARGS[@]-}"
-    capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}05-settings-license-dark-mac.png" --demo --skip-onboarding --screenshot-tab settings --screenshot-settings-tab license "${APP_EXTRA_ARGS[@]-}"
-    capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}05-settings-about-dark-mac.png" --demo --skip-onboarding --screenshot-tab settings --screenshot-settings-tab about "${APP_EXTRA_ARGS[@]-}"
-  fi
+  # Store set: no License pane (the app is free) and no onboarding sheet over a dimmed window.
+  mkdir -p "${ROOT_DIR}/outputs/customer-ui/mac"
+  capture_mac_shot "${MAC_APP}" "${ROOT_DIR}/outputs/customer-ui/mac/onboarding-dark-mac.png" --force-onboarding
+  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}01-dashboard-dark-mac.png" --demo --skip-onboarding --screenshot-tab dashboard "${APP_EXTRA_ARGS[@]-}"
+  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}02-orders-dark-mac.png" --demo --skip-onboarding --screenshot-tab orders "${APP_EXTRA_ARGS[@]-}"
+  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}03-products-dark-mac.png" --demo --skip-onboarding --screenshot-tab products "${APP_EXTRA_ARGS[@]-}"
+  capture_mac_shot "${MAC_APP}" "${OUT_DIR}/${NAME_PREFIX}04-settings-providers-dark-mac.png" --demo --skip-onboarding --screenshot-tab settings --screenshot-settings-tab providers "${APP_EXTRA_ARGS[@]-}"
   captured_platforms+=("mac")
   restore_mac_focus_state
   trap - EXIT

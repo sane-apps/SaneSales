@@ -35,11 +35,10 @@ let expectedByPlatform: [String: [String]] = [
     "\(filePrefix)05-settings-dark-ipad.png"
   ],
   "mac": [
-    "\(filePrefix)01-onboarding-dark-mac.png",
-    "\(filePrefix)02-dashboard-dark-mac.png",
-    "\(filePrefix)03-orders-dark-mac.png",
-    "\(filePrefix)04-products-dark-mac.png",
-    "\(filePrefix)05-settings-dark-mac.png"
+    "\(filePrefix)01-dashboard-dark-mac.png",
+    "\(filePrefix)02-orders-dark-mac.png",
+    "\(filePrefix)03-products-dark-mac.png",
+    "\(filePrefix)04-settings-providers-dark-mac.png"
   ],
   "watch": [
     "\(filePrefix)01-dashboard-dark-watch.png",
@@ -89,11 +88,13 @@ func tabHints(_ file: String) -> [String] {
 func expectedSize(_ file: String) -> (Int, Int)? {
   if file.contains("-6.7") { return (1320, 2868) }
   if file.contains("-ipad") { return (2064, 2752) }
-  if file.contains("-mac") { return (1280, 900) }
   return nil
 }
 
 func validateSize(_ file: String, _ actual: (Int, Int)) -> String? {
+  if file.contains("-mac"), ![(2880, 1800), (2560, 1600), (1440, 900), (1280, 800)].contains(where: { $0 == actual }) {
+    return "mac_size_\(actual.0)x\(actual.1)_not_accepted_by_the_store"
+  }
   if let exp = expectedSize(file), exp != actual {
     return "size_\(actual.0)x\(actual.1)_expected_\(exp.0)x\(exp.1)"
   }
