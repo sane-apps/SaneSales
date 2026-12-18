@@ -922,6 +922,153 @@ private func visibleOrderRowStrings(in elements: [AXUIElement]) -> [String] {
     return Array(Set(rows)).sorted()
 }
 
+/// Clears the Orders search the way a person does: a real click on the field's clear
+/// (x) button. On 17 Dec 2026 neither setting AXValue to "" nor an AXPress on
+/// AXClearButton reached SwiftUI's search binding: the box looked empty while the list
+/// stayed filtered ("No Results for DEMO-0003" under an empty box). A real click did.
+/// Success is re-read from the app: the order summary must return to its pre-search value.
+@discardableResult
+private func clearOrdersSearchField(
+    _ field: AXUIElement,
+    root: AXUIElement,
+    pid: pid_t,
+    expectedSummary: String?,
+    timeout: Double = 4.0
+) -> Bool {
+    if !axString(field, kAXValueAttribute as String).isEmpty {
+        var clearRef: CFTypeRef?
+        if AXUIElementCopyAttributeValue(field, "AXClearButton" as CFString, &clearRef) == .success,
+           let clearRef, CFGetTypeID(clearRef) == AXUIElementGetTypeID(),
+           let center = axCenter(clearRef as! AXUIElement) {
+            NSRunningApplication(processIdentifier: pid)?.activate()
+            Thread.sleep(forTimeInterval: 0.2)
+            realClick(at: center)
+        } else if let center = axCenter(field) {
+            NSRunningApplication(processIdentifier: pid)?.activate()
+            realClick(at: center)
+            realKey(CGKeyCode(kVK_ANSI_A), flags: .maskCommand)
+            realKey(CGKeyCode(kVK_Delete))
+        }
+    }
+    let deadline = Date().addingTimeInterval(timeout)
+    repeat {
+        Thread.sleep(forTimeInterval: 0.2)
+        let els = searchableElements(of: root, includeMenuBar: false)
+        let stillFiltered = els.contains { el in
+            identityStrings(el).contains { $0.hasPrefix("No Results for") }
+        }
+        let summaryBack = expectedSummary.map { findOrderSummaryText(in: els) == $0 } ?? true
+        if !stillFiltered, summaryBack, axString(field, kAXValueAttribute as String).isEmpty {
+            return true
+        }
+    } while Date() < deadline
+    return false
+}
+
+/// Types into the Orders search the way a person does: real click into the field,
+/// Command-A, Delete, then real key events for each character. AXValue writes reached
+/// SwiftUI's search binding only some of the time (17 Dec 2026), so the list did not
+/// always filter. Returns false when the field cannot be located on screen.
+private func realTypeIntoSearchField(_ field: AXUIElement, text: String, pid: pid_t) -> Bool {
+    guard let center = axCenter(field) else { return false }
+    NSRunningApplication(processIdentifier: pid)?.activate()
+    Thread.sleep(forTimeInterval: 0.2)
+    realClick(at: center)
+    Thread.sleep(forTimeInterval: 0.2)
+    realKey(CGKeyCode(kVK_ANSI_A), flags: .maskCommand)
+    realKey(CGKeyCode(kVK_Delete))
+    let source = CGEventSource(stateID: .hidSystemState)
+    for scalar in text.utf16 {
+        var unit = scalar
+        for down in [true, false] {
+            let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down)
+            event?.keyboardSetUnicodeString(stringLength: 1, unicodeString: &unit)
+            event?.post(tap: .cghidEventTap)
+        }
+        Thread.sleep(forTimeInterval: 0.03)
+    }
+    return true
+}
+
+private func realKey(_ key: CGKeyCode, flags: CGEventFlags = []) {
+    let source = CGEventSource(stateID: .hidSystemState)
+    for down in [true, false] {
+        let event = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: down)
+        event?.flags = flags
+        event?.post(tap: .cghidEventTap)
+    }
+    Thread.sleep(forTimeInterval: 0.05)
+}
+
+/// Leaves an order detail with the toolbar back button (id chevron.backward, label
+/// "Back"). Matching "Back" or "Orders" picked the sidebar Orders item, which does not
+/// pop the detail (17 Dec 2026). Success is re-read: the Orders range bar is visible again.
+@discardableResult
+private func navigateBackToOrders(root: AXUIElement, pid: pid_t, timeout: Double) -> Bool {
+    func ordersVisible() -> Bool {
+        searchableElements(of: root, includeMenuBar: false).contains {
+            axString($0, kAXIdentifierAttribute as String) == "orders.range.today"
+        }
+    }
+    if ordersVisible() { return true }
+    let els = searchableElements(of: root, includeMenuBar: false)
+    let back = els.first {
+        axString($0, kAXRoleAttribute as String) == kAXButtonRole as String &&
+            axString($0, kAXIdentifierAttribute as String) == "chevron.backward"
+    } ?? els.first {
+        axString($0, kAXRoleAttribute as String) == kAXButtonRole as String &&
+            axString($0, kAXIdentifierAttribute as String) != "main.tabView" &&
+            identityStrings($0).contains { $0.caseInsensitiveCompare("Back") == .orderedSame }
+    }
+    guard let back else { return false }
+    _ = AXUIElementPerformAction(back, kAXPressAction as CFString)
+    let deadline = Date().addingTimeInterval(timeout)
+    var clicked = false
+    repeat {
+        Thread.sleep(forTimeInterval: 0.25)
+        if ordersVisible() { return true }
+        if !clicked, let center = axCenter(back) {
+            NSRunningApplication(processIdentifier: pid)?.activate()
+            realClick(at: center)
+            clicked = true
+        }
+    } while Date() < deadline
+    return false
+}
+
+/// The Products donut center as the app speaks it: "Total, $X" or
+/// "<product>, $X, N sales" (AXValue of products.revenueChart, added 17 Dec 2026).
+private func donutCenterValue(in elements: [AXUIElement]) -> String {
+    for el in elements where axString(el, kAXIdentifierAttribute as String) == "products.revenueChart" {
+        let value = axString(el, kAXValueAttribute as String)
+        if !value.isEmpty { return value }
+    }
+    return ""
+}
+
+private func axCenter(_ element: AXUIElement) -> CGPoint? {
+    var posRef: CFTypeRef?
+    var sizeRef: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(element, kAXPositionAttribute as CFString, &posRef) == .success,
+          AXUIElementCopyAttributeValue(element, kAXSizeAttribute as CFString, &sizeRef) == .success,
+          let posRef, let sizeRef else { return nil }
+    var point = CGPoint.zero
+    var size = CGSize.zero
+    guard AXValueGetValue(posRef as! AXValue, .cgPoint, &point),
+          AXValueGetValue(sizeRef as! AXValue, .cgSize, &size),
+          size.width > 0, size.height > 0 else { return nil }
+    return CGPoint(x: point.x + size.width / 2, y: point.y + size.height / 2)
+}
+
+private func realClick(at point: CGPoint) {
+    let source = CGEventSource(stateID: .hidSystemState)
+    for type in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+        CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?
+            .post(tap: .cghidEventTap)
+        Thread.sleep(forTimeInterval: 0.05)
+    }
+}
+
 private func findOrderSummaryText(in elements: [AXUIElement]) -> String? {
     let pattern = "^[0-9]+ orders?( today)?$"
     for el in elements where axString(el, kAXRoleAttribute as String) == kAXStaticTextRole as String {
@@ -1756,6 +1903,9 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
         var lastViolation = ""
         repeat {
             let els = searchableElements(of: root, includeMenuBar: false)
+            // Order rows expose one combined label ("Buyer, Product, paid, ..."), so a
+            // product name is read back inside visible rows, not as its own element.
+            let visibleRows = visibleOrderRowStrings(in: els)
             var hits: [String] = []
             var allOk = true
             for group in step.expected ?? [] {
@@ -1763,6 +1913,10 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
                     els.contains { elementMatches($0, identifiers: [token], labels: [token], roles: nil, subroles: nil) }
                 }) {
                     hits.append(hit)
+                } else if let rowHit = group.first(where: { token in
+                    visibleRows.contains { $0.localizedCaseInsensitiveContains(token) }
+                }) {
+                    hits.append("row:\(rowHit)")
                 } else {
                     allOk = false
                     lastViolation = "missing expected: \(group.joined(separator: " | "))"
@@ -1858,6 +2012,7 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
             throw DriverError.invalidArguments("orders_search_verify requires non-empty value")
         }
         let initialElements = searchableElements(of: root, includeMenuBar: false)
+        let preSearchSummary = findOrderSummaryText(in: initialElements)
         let initialRows = visibleOrderRowStrings(in: initialElements)
         let demoMarkers = ["demo buyer", "pixelsnap", "screenflow pro", "colorkit", "iconforge"]
         guard initialRows.contains(where: { row in demoMarkers.contains { row.localizedCaseInsensitiveContains($0) } }) else {
@@ -1880,18 +2035,12 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
         }
 
         defer {
-            let restoreTo = step.restoreValue ?? ""
-            _ = AXUIElementSetAttributeValue(target, kAXValueAttribute as CFString, restoreTo as CFTypeRef)
-            _ = AXUIElementPerformAction(target, kAXConfirmAction as CFString)
-            Thread.sleep(forTimeInterval: 0.25)
+            clearOrdersSearchField(target, root: root, pid: app.processIdentifier, expectedSummary: preSearchSummary)
         }
 
-        _ = AXUIElementSetAttributeValue(target, kAXFocusedAttribute as CFString, kCFBooleanTrue)
-        let setRes = AXUIElementSetAttributeValue(target, kAXValueAttribute as CFString, query as CFTypeRef)
-        guard setRes == .success else {
-            throw DriverError.actionFailed("Setting Orders search field to '\(query)' returned \(setRes.rawValue)")
+        guard realTypeIntoSearchField(target, text: query, pid: app.processIdentifier) else {
+            throw DriverError.actionFailed("Orders search field has no on-screen frame to click and type '\(query)'")
         }
-        _ = AXUIElementPerformAction(target, kAXConfirmAction as CFString)
 
         let deadline = Date().addingTimeInterval(timeout)
         var matchedHits: [String] = []
@@ -1960,11 +2109,11 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
             )
         }
 
-        let restoreTo = step.restoreValue ?? ""
-        _ = AXUIElementSetAttributeValue(target, kAXValueAttribute as CFString, restoreTo as CFTypeRef)
-        _ = AXUIElementPerformAction(target, kAXConfirmAction as CFString)
-        Thread.sleep(forTimeInterval: 0.25)
+        guard clearOrdersSearchField(target, root: root, pid: app.processIdentifier, expectedSummary: preSearchSummary) else {
+            throw DriverError.readbackMissing("Orders search '\(query)' was not cleared: the list still shows the search result")
+        }
         let restoredValue = axString(target, kAXValueAttribute as String)
+        let restoredSummary = findOrderSummaryText(in: searchableElements(of: root, includeMenuBar: false)) ?? ""
 
         var readbacks = ["typed=\(query)"] + matchedHits
         if !observedSummary.isEmpty {
@@ -1974,6 +2123,7 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
             readbacks.append("excluded_absent=\(absentList.joined(separator: ","))")
         }
         readbacks.append("restored=\(restoredValue)")
+        readbacks.append("restored_summary=\(restoredSummary)")
 
         return makeEvent(
             control: summary,
@@ -1995,12 +2145,7 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
         )
 
         defer {
-            let cleanupEls = searchableElements(of: root, includeMenuBar: false)
-            if let backBtn = findBestTarget(in: cleanupEls, identifiers: nil, labels: ["Back", "Orders"], roles: [kAXButtonRole as String], subroles: nil),
-               findBestTarget(in: cleanupEls, identifiers: ["orders.range.today"], labels: nil, roles: nil, subroles: nil) == nil {
-                _ = AXUIElementPerformAction(backBtn, kAXPressAction as CFString)
-                Thread.sleep(forTimeInterval: 0.35)
-            }
+            navigateBackToOrders(root: root, pid: app.processIdentifier, timeout: 4.0)
             if let sf = findBestTarget(
                 in: searchableElements(of: root, includeMenuBar: false),
                 identifiers: nil,
@@ -2008,16 +2153,12 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
                 roles: [kAXTextFieldRole as String],
                 subroles: ["AXSearchField"]
             ) {
-                _ = AXUIElementSetAttributeValue(sf, kAXValueAttribute as CFString, "" as CFTypeRef)
-                _ = AXUIElementPerformAction(sf, kAXConfirmAction as CFString)
-                Thread.sleep(forTimeInterval: 0.25)
+                clearOrdersSearchField(sf, root: root, pid: app.processIdentifier, expectedSummary: nil)
             }
         }
 
         if let searchField {
-            _ = AXUIElementSetAttributeValue(searchField, kAXFocusedAttribute as CFString, kCFBooleanTrue)
-            _ = AXUIElementSetAttributeValue(searchField, kAXValueAttribute as CFString, query as CFTypeRef)
-            _ = AXUIElementPerformAction(searchField, kAXConfirmAction as CFString)
+            _ = realTypeIntoSearchField(searchField, text: query, pid: app.processIdentifier)
             Thread.sleep(forTimeInterval: 0.4)
         }
 
@@ -2088,12 +2229,9 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
             )
         }
 
-        let detailEls = searchableElements(of: root, includeMenuBar: false)
-        if let backBtn = findBestTarget(in: detailEls, identifiers: nil, labels: ["Back", "Orders"], roles: [kAXButtonRole as String], subroles: nil) {
-            _ = AXUIElementPerformAction(backBtn, kAXPressAction as CFString)
-            Thread.sleep(forTimeInterval: 0.35)
+        guard navigateBackToOrders(root: root, pid: app.processIdentifier, timeout: timeout) else {
+            throw DriverError.readbackMissing("Back from order detail did not return to the Orders list")
         }
-        _ = try waitForExpected(root: root, groups: [["orders.range.today", "Today"]], expectedAny: nil, timeout: timeout)
 
         return makeEvent(
             control: rowSummary,
@@ -2106,7 +2244,8 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
         try assertDemoModeActive(pid: app.processIdentifier, plan: plan)
         let productNames = step.labels ?? ["IconForge", "PixelSnap", "ScreenFlow Pro", "ColorKit"]
         let initialElements = searchableElements(of: root, includeMenuBar: false)
-        let hadTotal = initialElements.contains {
+        let initialCenter = donutCenterValue(in: initialElements)
+        let hadTotal = initialCenter.hasPrefix("Total") || initialElements.contains {
             axString($0, kAXRoleAttribute as String) == kAXStaticTextRole as String &&
                 identityStrings($0).contains { $0.caseInsensitiveCompare("Total") == .orderedSame }
         }
@@ -2138,7 +2277,14 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
         repeat {
             Thread.sleep(forTimeInterval: 0.2)
             let els = searchableElements(of: root, includeMenuBar: false)
-            let totalStillVisible = els.contains {
+            let center = donutCenterValue(in: els)
+            if !center.isEmpty, !center.hasPrefix("Total"),
+               let range = center.range(of: "[0-9]+ sales?$", options: [.regularExpression, .caseInsensitive]) {
+                selectedSalesText = "\(center[range]) (\(center))"
+                selectedVerified = true
+                break
+            }
+            let totalStillVisible = center.hasPrefix("Total") || els.contains {
                 axString($0, kAXRoleAttribute as String) == kAXStaticTextRole as String &&
                     identityStrings($0).contains { $0.caseInsensitiveCompare("Total") == .orderedSame }
             }
@@ -2182,7 +2328,19 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
         } else {
             _ = AXUIElementPerformAction(legendBtn, kAXPressAction as CFString)
         }
-        _ = try waitForExpected(root: root, groups: [["Total"]], expectedAny: nil, timeout: timeout)
+        let clearDeadline = Date().addingTimeInterval(timeout)
+        var cleared = false
+        repeat {
+            Thread.sleep(forTimeInterval: 0.2)
+            let els = searchableElements(of: root, includeMenuBar: false)
+            cleared = donutCenterValue(in: els).hasPrefix("Total") || els.contains(where: {
+                axString($0, kAXRoleAttribute as String) == kAXStaticTextRole as String &&
+                    identityStrings($0).contains { $0.caseInsensitiveCompare("Total") == .orderedSame }
+            })
+        } while !cleared && Date() < clearDeadline
+        guard cleared else {
+            throw DriverError.readbackMissing("Products chart did not return to Total after clearing the selection")
+        }
 
         return makeEvent(
             control: legendSummary,
