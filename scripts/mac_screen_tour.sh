@@ -5,6 +5,9 @@
 #   MAC_SHOT_COMMAND=<tool taking APP WIDTH HEIGHT OUT.png> scripts/mac_screen_tour.sh
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+main() { # read whole before it starts, so an edit during a run cannot break it
+missing=0
 : "${MAC_SHOT_COMMAND:?Set MAC_SHOT_COMMAND to the window picture tool}"
 derived="build/MacTourDerivedData"
 out="outputs/visual-audit/mac-tour"
@@ -34,7 +37,8 @@ shoot() { # name, then launch arguments
   local name="$1" size
   shift
   quit_app
-  open -na "${app}" --args --sane-no-keychain "$@"
+  # A "-setting value" pair must come first: macOS opens a stray value as a file and shows no window.
+  open -na "${app}" --args "$@" --sane-no-keychain
   for _ in $(seq 1 40); do
     pgrep -x SaneSales >/dev/null && break
     sleep 0.25
@@ -42,7 +46,7 @@ shoot() { # name, then launch arguments
   sleep 4
   for size in "${sizes[@]}"; do
     ${MAC_SHOT_COMMAND} SaneSales "${size%x*}" "${size#*x}" "$(pwd)/${out}/${name}-${size}.png" "${before:-}" ||
-      echo "MISSING ${name}-${size}"
+      { echo "MISSING ${name}-${size}"; missing=$((missing + 1)); }
   done
 }
 
@@ -88,3 +92,8 @@ for page in 2 3 4 5 6 7; do
 done
 trash "${out}"/*.raw.png "${out}"/*.display 2>/dev/null || true
 ls "${out}"
+[ "${missing}" -eq 0 ] || { echo "${missing} pictures are missing" >&2; exit 4; }
+}
+
+main "$@"
+exit
