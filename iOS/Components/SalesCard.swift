@@ -276,7 +276,7 @@ struct SalesCard: View {
                 .font(.saneCardValue())
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .foregroundStyle(.primary)
+                .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(subtitle)
@@ -414,6 +414,8 @@ struct GlassSection<Content: View>: View {
                     Image(systemName: icon)
                         .foregroundStyle(iconColor)
                         .font(.subheadline)
+                        // One width for every icon, so the titles line up down the page.
+                        .frame(width: 20)
                         .accessibilityHidden(true)
                 }
                 Text(title)
@@ -428,6 +430,8 @@ struct GlassSection<Content: View>: View {
             VStack(spacing: 0) {
                 content
             }
+            // The system's default text is a dimmer white than the captions under it.
+            .foregroundStyle(.white)
             .background(
                 RoundedRectangle(cornerRadius: 14)
                     .fill(Color.salesPanel)

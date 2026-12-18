@@ -709,7 +709,7 @@ extension DashboardView {
                 .fontWeight(.bold)
                 .foregroundStyle(label == "vs prev" && value != "0%"
                     ? (isPositive ? Color.salesSuccess : Color.salesError)
-                    : .primary)
+                    : .white)
             Text(label)
                 .font(.saneCallout)
                 .foregroundStyle(Color.textMuted)

@@ -111,7 +111,7 @@ struct OrderRow: View {
                 Text(order.displayTotal)
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(order.isRefunded ? Color.salesWarning : Color.primary)
+                    .foregroundStyle(order.isRefunded ? Color.salesWarning : Color.white)
                 Text(secondaryTimestamp)
                     .font(.system(size: 12, weight: .medium))
                     .monospacedDigit()

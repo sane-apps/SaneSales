@@ -229,7 +229,12 @@ struct MainTabView: View {
 
                 #if !APP_STORE
                     // In the sidebar, so it never covers sales figures.
-                    SaneStickyDonateButton(url: OpenSourceRelease.donationURL)
+                    SaneStickyDonateButton(
+                        url: OpenSourceRelease.donationURL,
+                        title: "Donate",
+                        helpText: "Support SaneSales",
+                        accessibilityLabel: "Donate to support SaneSales"
+                    )
                         .accessibilityIdentifier("sticky-donate")
                 #endif
             }
@@ -557,7 +562,7 @@ struct OnboardingView: View {
                                 .font(.saneSubheadline)
                             Text(provider.displayName)
                                 .font(.saneSubheadline)
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(.white)
                             Spacer()
                             if selectedProvider == provider {
                                 Image(systemName: "checkmark.circle.fill")

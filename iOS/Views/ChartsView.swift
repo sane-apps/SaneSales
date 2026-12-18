@@ -32,6 +32,14 @@ struct ChartsView: View {
         SaneSalesChartAxisPolicy.bars(from: dailySales, unit: barUnit)
     }
 
+    private var yAxisTop: Decimal {
+        SaneSalesChartAxisPolicy.yAxisUpperBound(for: bars.map(\.revenueDecimal).max() ?? 0)
+    }
+
+    private var yAxisValues: [Decimal] {
+        SaneSalesChartAxisPolicy.yAxisValues(upTo: yAxisTop)
+    }
+
     private func isSameBar(_ lhs: Date, _ rhs: Date) -> Bool {
         Calendar.current.isDate(lhs, equalTo: rhs, toGranularity: barUnit)
     }
@@ -61,12 +69,12 @@ struct ChartsView: View {
             .chartXSelection(value: $selectedDate)
             .chartXScale(domain: SaneSalesChartAxisPolicy.xAxisDomain(for: dailySales.map(\.date), unit: barUnit))
             .chartYScale(
-                domain: 0...SaneSalesChartAxisPolicy.yAxisUpperBound(for: bars.map(\.revenueDecimal).max() ?? 0),
+                domain: 0...yAxisTop,
                 // Room for the top half of the highest label.
                 range: .plotDimension(startPadding: 0, endPadding: 10)
             )
             .chartYAxis {
-                AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
+                AxisMarks(position: .leading, values: yAxisValues) { value in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [4]))
                         .foregroundStyle(Color.primary.opacity(0.15))
                     AxisValueLabel {
@@ -259,6 +267,11 @@ enum SaneSalesChartAxisPolicy {
         }
     }
 
+    /// Zero, half and the top, so the highest line always sits at the top of the chart.
+    static func yAxisValues(upTo top: Decimal) -> [Decimal] {
+        [0, top / 2, top]
+    }
+
     static func yAxisUpperBound(for maxRevenue: Decimal) -> Decimal {
         let rawValue = NSDecimalNumber(decimal: maxRevenue).doubleValue
         // Below $2 the whole-dollar labels would repeat ("$1, $1, $0").
@@ -273,8 +286,12 @@ enum SaneSalesChartAxisPolicy {
             niceStep = 1
         case ...2:
             niceStep = 2
-        case ...5:
-            niceStep = 5
+        case ...4:
+            niceStep = 4
+        case ...6:
+            niceStep = 6
+        case ...8:
+            niceStep = 8
         default:
             niceStep = 10
         }

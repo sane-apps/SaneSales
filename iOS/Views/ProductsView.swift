@@ -340,13 +340,13 @@ struct ProductsView: View {
                         Text(product.productName)
                             .font(.saneSubheadline)
                             .lineLimit(1)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(.white)
 
                         Spacer()
 
                         Text(formatCents(product.revenue))
                             .font(.saneSubheadlineBold)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(.white)
                     }
                     .frame(minHeight: 40)
                     .padding(.horizontal, 4)

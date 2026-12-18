@@ -59,6 +59,9 @@ struct MetricsTests {
         #expect(SaneSalesChartAxisPolicy.yAxisUpperBound(for: 3_000) > 3_000)
         // No sales: the axis still reads $0, $1, $2, never the same label twice.
         #expect(SaneSalesChartAxisPolicy.yAxisUpperBound(for: 0) == 2)
+        // The top line hugs the tallest bar: $33 reads $0, $20, $40, not a blank strip up to $50.
+        #expect(SaneSalesChartAxisPolicy.yAxisUpperBound(for: 33) == 40)
+        #expect(SaneSalesChartAxisPolicy.yAxisValues(upTo: 40) == [0, 20, 40])
         #expect(SaneSalesChartAxisPolicy.compactCurrencyLabel(for: 3_000, currency: "USD") == "$3K")
         #expect(SaneSalesChartAxisPolicy.compactCurrencyLabel(for: 3_500, currency: "USD") == "$3.5K")
         #expect(SaneSalesChartAxisPolicy.compactCurrencyLabel(for: 2_000_000, currency: "EUR") == "EUR 2M")

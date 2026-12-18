@@ -49,8 +49,8 @@ shoot() { # name, then launch arguments
 demo=(--demo --skip-onboarding --force-pro-mode)
 custom=(--custom-range-start=2026-04-08 --custom-range-end=2026-04-18)
 shoot welcome --force-onboarding
-shoot dashboard-today "${demo[@]}" --screenshot-tab dashboard
-shoot orders-today "${demo[@]}" --screenshot-tab orders
+shoot dashboard-today "-selectedTimeRange" Today "${demo[@]}" --screenshot-tab dashboard
+shoot orders-today "-selectedTimeRange" Today "${demo[@]}" --screenshot-tab orders
 for tab in dashboard orders products; do
   shoot "${tab}-custom" "${demo[@]}" --screenshot-tab "${tab}" "${custom[@]}"
 done
