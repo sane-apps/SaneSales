@@ -131,7 +131,7 @@ class SaneSalesCustomerUIActionSweep
       ['iOS/Views/ProductsView.swift', '.chartAngleSelection(value: $selectedAngle)'],
       ['iOS/Views/ProductsView.swift', 'selectedProduct = findProduct(at: newValue)'],
       ['iOS/Views/ProductsView.swift', 'selectedProduct = nil'],
-      ['iOS/Views/ProductsView.swift', 'Button(manager.hasLiveProviderAccess ? "Refresh Data" : "Reload Demo")'],
+      ['iOS/Views/ProductsView.swift', 'Text(manager.hasLiveProviderAccess ? "Refresh Data" : "Reload Demo")'],
       ['iOS/Views/ProductsView.swift', 'pendingSettingsRoute = "provider:\\(provider.rawValue)"'],
       ['Tests/MetricsTests.swift', 'Product breakdown groups correctly']
     ],
@@ -150,7 +150,7 @@ class SaneSalesCustomerUIActionSweep
       ['iOS/Views/SettingsView.swift', 'providerManagementMenu(_ provider'],
       ['iOS/Views/SettingsView.swift', 'Label("Change Key", systemImage: "key")'],
       ['iOS/Views/SettingsView.swift', 'Label("Disconnect", systemImage: "xmark.circle")'],
-      ['iOS/Views/SettingsView.swift', 'confirmationDialog('],
+      ['iOS/Views/SettingsView.swift', 'Button("Disconnect", role: .destructive)'],
       ['macOS/SaneSalesSettingsMacView.swift', 'Button(SaneSalesSettingsCopy.changeKeyButtonTitle)'],
       ['macOS/SaneSalesSettingsMacView.swift', 'Button(SaneSalesSettingsCopy.disconnectButtonTitle, role: .destructive)'],
       ['Tests/CacheTests.swift', 'Clear cache removes all data']

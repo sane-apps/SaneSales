@@ -220,6 +220,16 @@ exit(run_tests('SaneSales Customer UI Action Sweep') do
       true
     end
 
+    test('every SOURCE_GUARDS line still exists in the real source') do
+      root = File.expand_path('..', __dir__)
+      outdated = SaneSalesCustomerUIActionSweep::SOURCE_GUARDS.flat_map do |id, checks|
+        checks.reject { |path, needle| File.file?(File.join(root, path)) && File.read(File.join(root, path)).include?(needle) }
+              .map { |path, needle| "#{id}: #{path}: #{needle}" }
+      end
+      assert_eq([], outdated)
+      true
+    end
+
     test('real repo manifest, SOURCE_GUARDS, and driver plan cover all 15 actions cleanly') do
       sweep = SaneSalesCustomerUIActionSweep.new
       manifest = YAML.safe_load(File.read(SaneSalesCustomerUIActionSweep::MANIFEST_PATH), aliases: false)
