@@ -54,6 +54,9 @@ class SaneSalesCustomerUIActionSweep
     'Custom' => { id: 'dashboard.range.custom', label: 'Custom' }
   }.freeze
 
+  # Reading the long Orders list takes 6 to 8 seconds on a quiet Mini; a step still ends as soon as its text appears.
+  ORDERS_STEP_SECONDS = 25.0
+
   UNSAFE_PRESS_LABELS = [
     'disconnect',
     'delete',
@@ -594,7 +597,7 @@ class SaneSalesCustomerUIActionSweep
         labels: ['Orders'],
         roles: ['AXButton'],
         expected: [['orders.range.today', 'Today']],
-        timeout_seconds: 8.0
+        timeout_seconds: ORDERS_STEP_SECONDS
       },
       {
         id: 'orders-range-30d',
@@ -604,7 +607,7 @@ class SaneSalesCustomerUIActionSweep
         labels: ['30D'],
         roles: ['AXButton'],
         expected: [['orders.range.thirtyDays', '30D']],
-        timeout_seconds: 8.0
+        timeout_seconds: ORDERS_STEP_SECONDS
       },
       *(if demo_mode
           [
@@ -620,7 +623,7 @@ class SaneSalesCustomerUIActionSweep
               restore_value: '',
               expected: [['Demo Buyer 02']],
               expected_absent: ['Demo Buyer 03'],
-              timeout_seconds: 8.0
+              timeout_seconds: ORDERS_STEP_SECONDS
             },
             {
               id: 'product-search-result',
@@ -634,7 +637,7 @@ class SaneSalesCustomerUIActionSweep
               restore_value: '',
               expected: [['ScreenFlow Pro']],
               expected_absent: ['ColorKit'],
-              timeout_seconds: 8.0
+              timeout_seconds: ORDERS_STEP_SECONDS
             },
             {
               id: 'order-search-result',
@@ -649,7 +652,7 @@ class SaneSalesCustomerUIActionSweep
               expected: [['Demo Buyer 02'], ['PixelSnap']],
               expected_absent: ['ScreenFlow Pro', 'ColorKit'],
               expected_order_count: 1,
-              timeout_seconds: 8.0
+              timeout_seconds: ORDERS_STEP_SECONDS
             },
             {
               id: 'provider-filter-result',
@@ -663,7 +666,7 @@ class SaneSalesCustomerUIActionSweep
               restore_menu_item: 'All Providers',
               expected: [['Gumroad'], ['ScreenFlow Pro']],
               expected_absent: ['ColorKit', 'PixelSnap'],
-              timeout_seconds: 8.0
+              timeout_seconds: ORDERS_STEP_SECONDS
             },
             {
               id: 'order-detail-verified',
@@ -682,7 +685,7 @@ class SaneSalesCustomerUIActionSweep
                 ['Lemon Squeezy']
               ],
               capture_path: File.join(@visual_dir, 'orders-search-filter-detail-actions.png'),
-              timeout_seconds: 8.0
+              timeout_seconds: ORDERS_STEP_SECONDS
             },
             {
               id: 'orders-range-today',
@@ -692,7 +695,7 @@ class SaneSalesCustomerUIActionSweep
               labels: ['Today'],
               roles: ['AXButton'],
               expected: [['orders.range.today', 'Today']],
-              timeout_seconds: 8.0
+              timeout_seconds: ORDERS_STEP_SECONDS
             }
           ]
         else
