@@ -3,6 +3,7 @@
 # Pictures: outputs/visual-audit/mac-tour/. Look at every one before a release.
 # Run on the Mini's desktop session, under SaneMaster.rb heavy_run:
 #   MAC_SHOT_COMMAND=<tool taking APP WIDTH HEIGHT OUT.png> scripts/mac_screen_tour.sh
+# MAC_TOUR_ONLY='welcome|settings-license' retakes just the matching screens and keeps the other pictures.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -29,13 +30,14 @@ xcodegen generate --quiet
 nice -n 10 xcodebuild build -quiet -project SaneSales.xcodeproj -scheme SaneSales -configuration Debug \
   -destination "platform=macOS,arch=arm64" -derivedDataPath "${derived}" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
 app="$(pwd)/${derived}/Build/Products/Debug/SaneSales.app"
-trash "${out}" 2>/dev/null || true
+[ -n "${MAC_TOUR_ONLY:-}" ] || trash "${out}" 2>/dev/null || true
 mkdir -p "${out}"
 trap 'quit_app || true' EXIT
 
 shoot() { # name, then launch arguments
   local name="$1" size
   shift
+  [[ -z "${MAC_TOUR_ONLY:-}" || "${name}" =~ ^(${MAC_TOUR_ONLY})$ ]] || return 0
   quit_app
   # The window reads this before --force-onboarding can change it, so start the way a new customer does.
   if [[ " $* " == *" --force-onboarding "* ]]; then
