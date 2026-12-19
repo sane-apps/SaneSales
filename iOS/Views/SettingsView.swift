@@ -611,6 +611,7 @@ struct ProviderConnectionSheet: View {
                 VStack(alignment: .leading, spacing: 8) {
                     SecureField("API Key", text: $apiKey, prompt: .apiKeyPrompt("Paste your API key"))
                         .apiKeyFieldStyle()
+                        .accessibilityLabel("API Key")
                         .textContentType(.password)
                         .autocorrectionDisabled()
                     #if os(iOS)

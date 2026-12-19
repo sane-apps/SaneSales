@@ -101,14 +101,19 @@ done
 # The other welcome pages, one launch each. Quitting between them also proves Quit works over a sheet.
 sizes=(1440x900)
 for page in 2 3 4 5 6 7; do
-  before="peekaboo see --app SaneSales >/dev/null"
-  for _ in $(seq 2 "${page}"); do
-    before="${before}; peekaboo click 'Next' --app SaneSales --foreground --wait-for 5s; sleep 1"
+  before=""
+  for _ in $(seq 2 "${page}"); do # look again each time: the tool forgets the buttons once the page changes
+    before="${before}$(click Next) || touch '$(pwd)/${out}/missed-click'; sleep 1; "
   done
   shoot "welcome-page${page}" --force-onboarding
 done
 trash "${out}"/*.raw.png "${out}"/*.display 2>/dev/null || true
 ls "${out}"
+if [ -e "${out}/missed-click" ]; then
+  trash "${out}/missed-click"
+  echo "A welcome Next click missed, so the pages are wrong" >&2
+  exit 5
+fi
 [ "${missing}" -eq 0 ] || { echo "${missing} pictures are missing" >&2; exit 4; }
 }
 

@@ -117,7 +117,7 @@ final class SaneSalesIOSUITests: XCTestCase {
         connectGumroad.tap()
 
         XCTAssertTrue(app.staticTexts["Connect Gumroad Account"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.secureTextFields["API Key"].exists)
+        XCTAssertTrue(app.secureTextFields["API Key"].waitForExistence(timeout: 5))
     }
 
     func testExpiredTrialDashboardProviderRoutesToUpgrade() {
