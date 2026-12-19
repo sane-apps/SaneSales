@@ -35,6 +35,7 @@ private struct PlanStep: Decodable {
     let roles: [String]?
     let subroles: [String]?
     let expected: [[String]]?
+    let expectedValue: String?
     let expectedAny: [String]?
     let expectedAbsent: [String]?
     let expectedOrderCount: Int?
@@ -60,6 +61,7 @@ private struct PlanStep: Decodable {
         case roles
         case subroles
         case expected
+        case expectedValue = "expected_value"
         case expectedAny = "expected_any"
         case expectedAbsent = "expected_absent"
         case expectedOrderCount = "expected_order_count"
@@ -552,6 +554,29 @@ private func sendEscapeKey() {
     Thread.sleep(forTimeInterval: 0.05)
     up?.post(tap: .cghidEventTap)
     Thread.sleep(forTimeInterval: 0.15)
+}
+
+// The range picker and toolbar sit outside the orders table. Walking every row
+// while SwiftUI replaces the List can leave the header references stale.
+private func ordersControl(root: AXUIElement, identifier: String?) -> AXUIElement? {
+    var queue = axElementArray(root, kAXWindowsAttribute as String)
+    var seen = Set<AXUIElement>()
+    var index = 0
+    while index < queue.count, index < 8000 {
+        let element = queue[index]
+        index += 1
+        guard seen.insert(element).inserted, axBool(element, kAXHiddenAttribute as String) != true else { continue }
+        let role = axString(element, kAXRoleAttribute as String)
+        if role == "AXTable" || role == "AXOutline" || role == "AXRow" { continue }
+        if let identifier {
+            if role == "AXButton", axString(element, kAXIdentifierAttribute as String) == identifier { return element }
+        } else if role == "AXTextField", axString(element, kAXSubroleAttribute as String) == "AXSearchField",
+                  identityStrings(element).contains(where: { $0.localizedCaseInsensitiveContains("Search") }) {
+            return element
+        }
+        queue.append(contentsOf: axElementArray(element, kAXChildrenAttribute as String))
+    }
+    return nil
 }
 
 private func waitForExpected(
@@ -1379,15 +1404,20 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
         try assertSafePressTarget(identifiers: step.identifiers, labels: step.labels, control: nil)
         let deadline = Date().addingTimeInterval(timeout)
         var target: AXUIElement?
+        let rangeID = step.expectedValue == nil ? nil : step.identifiers?.first
         repeat {
-            let elements = searchableElements(of: root)
-            target = findBestTarget(
-                in: elements,
-                identifiers: step.identifiers,
-                labels: step.labels,
-                roles: step.roles,
-                subroles: step.subroles
-            )
+            if let rangeID {
+                target = ordersControl(root: root, identifier: rangeID)
+            } else {
+                let elements = searchableElements(of: root)
+                target = findBestTarget(
+                    in: elements,
+                    identifiers: step.identifiers,
+                    labels: step.labels,
+                    roles: step.roles,
+                    subroles: step.subroles
+                )
+            }
             if target == nil { Thread.sleep(forTimeInterval: 0.15) }
         } while target == nil && Date() < deadline
 
@@ -1403,9 +1433,29 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
             throw DriverError.actionFailed("AXPress on '\(summary.label.isEmpty ? summary.identifier : summary.label)' returned \(axResult.rawValue)")
         }
         Thread.sleep(forTimeInterval: 0.35)
-        let readbacks = (step.expected?.isEmpty == false || step.expectedAny?.isEmpty == false)
-            ? try waitForExpected(root: root, groups: step.expected ?? [], expectedAny: step.expectedAny, timeout: timeout)
-            : []
+        let readbacks: [String]
+        if let expected = step.expectedValue {
+            guard let rangeID, step.expected == [[rangeID]] else {
+                throw DriverError.invalidArguments("Range readback requires one exact identifier")
+            }
+            let until = Date().addingTimeInterval(timeout)
+            var observed = ""
+            repeat {
+                if let current = ordersControl(root: root, identifier: rangeID) {
+                    observed = axString(current, kAXValueAttribute as String)
+                    if observed == expected { break }
+                }
+                Thread.sleep(forTimeInterval: 0.15)
+            } while Date() < until
+            guard observed == expected else {
+                throw DriverError.readbackMissing("\(rangeID) expected \(expected), last value: \(observed)")
+            }
+            readbacks = [rangeID, "\(rangeID)=\(observed)"]
+        } else {
+            readbacks = (step.expected?.isEmpty == false || step.expectedAny?.isEmpty == false)
+                ? try waitForExpected(root: root, groups: step.expected ?? [], expectedAny: step.expectedAny, timeout: timeout)
+                : []
+        }
         var capture: CaptureSummary?
         if let capturePath = step.capturePath {
             capture = try captureLiveWindow(
@@ -1554,9 +1604,8 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
         )
 
     case "type_and_clear":
-        let elements = searchableElements(of: root, includeMenuBar: false)
-        let target = findBestTarget(
-            in: elements,
+        let target = step.id == "orders-search-probe" ? ordersControl(root: root, identifier: nil) : findBestTarget(
+            in: searchableElements(of: root, includeMenuBar: false),
             identifiers: step.identifiers,
             labels: step.labels,
             roles: step.roles ?? [kAXTextFieldRole as String],

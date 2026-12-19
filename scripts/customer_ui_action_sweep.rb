@@ -606,7 +606,8 @@ class SaneSalesCustomerUIActionSweep
         identifiers: ['orders.range.thirtyDays'],
         labels: ['30D'],
         roles: ['AXButton'],
-        expected: [['orders.range.thirtyDays', '30D']],
+        expected: [['orders.range.thirtyDays']],
+        expected_value: 'Selected',
         timeout_seconds: ORDERS_STEP_SECONDS
       },
       *(if demo_mode
@@ -694,7 +695,8 @@ class SaneSalesCustomerUIActionSweep
               identifiers: ['orders.range.today'],
               labels: ['Today'],
               roles: ['AXButton'],
-              expected: [['orders.range.today', 'Today']],
+              expected: [['orders.range.today']],
+              expected_value: 'Selected',
               timeout_seconds: ORDERS_STEP_SECONDS
             }
           ]
@@ -719,7 +721,8 @@ class SaneSalesCustomerUIActionSweep
               identifiers: ['orders.range.today'],
               labels: ['Today'],
               roles: ['AXButton'],
-              expected: [['orders.range.today', 'Today']],
+              expected: [['orders.range.today']],
+              expected_value: 'Selected',
               capture_path: File.join(@visual_dir, 'orders-search-filter-detail-actions.png'),
               timeout_seconds: 8.0
             }
