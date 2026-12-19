@@ -177,21 +177,18 @@ import SwiftUI
         private func allowQuitWhileSheetIsOpen() {
             NotificationCenter.default.addObserver(
                 self,
-                selector: #selector(sheetWillOpen(_:)),
-                name: NSWindow.willBeginSheetNotification,
+                selector: #selector(windowDidUpdate(_:)),
+                name: NSWindow.didUpdateNotification,
                 object: nil
             )
         }
 
-        @objc private func sheetWillOpen(_ notification: Notification) {
-            guard let window = notification.object as? NSWindow else { return }
-            // A sheet is attached just after this notification. A question such as
-            // "Disconnect?" switches the block back on as it appears, so clear it again.
-            for delay in [0.0, 0.1, 0.5] {
-                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                    window.sheets.forEach { $0.preventsApplicationTerminationWhenModal = false }
-                }
-            }
+        // Clearing this once as the sheet opens is not enough: macOS switches it back on
+        // a couple of seconds later for a question such as "Disconnect?".
+        @objc private func windowDidUpdate(_ notification: Notification) {
+            guard let window = notification.object as? NSWindow,
+                  window.isSheet, window.preventsApplicationTerminationWhenModal else { return }
+            window.preventsApplicationTerminationWhenModal = false
         }
 
         func applicationDockMenu(_: NSApplication) -> NSMenu? {
