@@ -91,7 +91,8 @@ struct OrdersListView: View {
     }
 
     private var shouldShowOrdersOverview: Bool {
-        manager.isLoading || manager.isConnected || hasOrders || hasLockedHistory
+        // Keep the filters reachable when a date or provider excludes every cached order.
+        manager.isLoading || manager.isConnected || !manager.orders.isEmpty
     }
 
     private var shouldShowSearch: Bool {

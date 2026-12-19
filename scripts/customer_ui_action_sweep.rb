@@ -120,6 +120,7 @@ class SaneSalesCustomerUIActionSweep
       ['Tests/MetricsTests.swift', 'Custom range helpers normalize dates and fill missing days']
     ],
     'orders-search-filter-detail-actions' => [
+      ['iOS/Views/OrdersListView.swift', 'manager.isLoading || manager.isConnected || !manager.orders.isEmpty'],
       ['iOS/Views/OrdersListView.swift', '.searchable(text: $searchText'],
       ['iOS/Views/OrdersListView.swift', '@State private var providerFilter'],
       ['iOS/Views/OrdersListView.swift', 'NavigationLink(value: order.id)'],
