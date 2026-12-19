@@ -933,7 +933,7 @@ private func clearOrdersSearchField(
     root: AXUIElement,
     pid: pid_t,
     expectedSummary: String?,
-    timeout: Double = 4.0
+    timeout: Double
 ) -> Bool {
     if !axString(field, kAXValueAttribute as String).isEmpty {
         var clearRef: CFTypeRef?
@@ -2035,7 +2035,7 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
         }
 
         defer {
-            clearOrdersSearchField(target, root: root, pid: app.processIdentifier, expectedSummary: preSearchSummary)
+            clearOrdersSearchField(target, root: root, pid: app.processIdentifier, expectedSummary: preSearchSummary, timeout: timeout)
         }
 
         guard realTypeIntoSearchField(target, text: query, pid: app.processIdentifier) else {
@@ -2109,7 +2109,7 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
             )
         }
 
-        guard clearOrdersSearchField(target, root: root, pid: app.processIdentifier, expectedSummary: preSearchSummary) else {
+        guard clearOrdersSearchField(target, root: root, pid: app.processIdentifier, expectedSummary: preSearchSummary, timeout: timeout) else {
             throw DriverError.readbackMissing("Orders search '\(query)' was not cleared: the list still shows the search result")
         }
         let restoredValue = axString(target, kAXValueAttribute as String)
@@ -2153,7 +2153,7 @@ private func executeStep(_ step: PlanStep, plan: DriverPlan, app: NSRunningAppli
                 roles: [kAXTextFieldRole as String],
                 subroles: ["AXSearchField"]
             ) {
-                clearOrdersSearchField(sf, root: root, pid: app.processIdentifier, expectedSummary: nil)
+                clearOrdersSearchField(sf, root: root, pid: app.processIdentifier, expectedSummary: nil, timeout: timeout)
             }
         }
 

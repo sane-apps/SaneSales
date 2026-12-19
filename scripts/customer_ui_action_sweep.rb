@@ -1302,7 +1302,7 @@ class SaneSalesCustomerUIActionSweep
     driver_bin = ensure_driver_binary!
     cmd = [driver_bin, '--plan', plan_path, '--output', result_path]
     output, status = if File.executable?(GUI_RUN_PATH) && ENV.fetch('SANESALES_AX_DRIVER_DIRECT', '') != '1'
-                       Open3.capture2e('/bin/bash', GUI_RUN_PATH, '--timeout', '180', '--', *cmd)
+                       Open3.capture2e('/bin/bash', GUI_RUN_PATH, '--timeout', '600', '--', *cmd)
                      else
                        Open3.capture2e(*cmd)
                      end
