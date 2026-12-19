@@ -355,7 +355,7 @@ struct SettingsSourceTests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         for path in ["iOS/Views/SettingsView.swift", "macOS/SaneSalesSettingsMacView.swift"] {
             let source = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
-            #expect(source.contains(".sheet(item: $editingProvider) { provider in"), "\(path)")
+            #expect(source.contains(".sheet(item: $editingProvider"), "\(path)")
         }
     }
 

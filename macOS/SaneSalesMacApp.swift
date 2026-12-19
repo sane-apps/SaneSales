@@ -185,9 +185,12 @@ import SwiftUI
 
         @objc private func sheetWillOpen(_ notification: Notification) {
             guard let window = notification.object as? NSWindow else { return }
-            // The sheet is attached to its window just after this notification.
-            DispatchQueue.main.async {
-                window.sheets.forEach { $0.preventsApplicationTerminationWhenModal = false }
+            // A sheet is attached just after this notification. A question such as
+            // "Disconnect?" switches the block back on as it appears, so clear it again.
+            for delay in [0.0, 0.1, 0.5] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                    window.sheets.forEach { $0.preventsApplicationTerminationWhenModal = false }
+                }
             }
         }
 
