@@ -402,10 +402,10 @@ struct ProductsView: View {
         return nil
     }
 
-    private func formatCents(_ cents: Int) -> String {
+    private func formatCents(_ cents: Int, currency: String? = nil) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
-        formatter.currencyCode = manager.primaryCurrency
+        formatter.currencyCode = currency ?? manager.primaryCurrency
         return formatter.string(from: Decimal(cents) / 100 as NSDecimalNumber) ?? "$\(cents / 100)"
     }
 
@@ -651,6 +651,7 @@ struct ProductsView: View {
 
     private func productRow(_ product: Product) -> some View {
         let scopedSales = productSalesByName[product.name]
+        let otherSales = scopedSales == nil ? otherCurrencySales(of: product) : nil
 
         return HStack(spacing: 12) {
             // Thumbnail
@@ -702,9 +703,12 @@ struct ProductsView: View {
 
             // Revenue + Stats
             VStack(alignment: .trailing, spacing: 4) {
-                Text(scopedSales.map { formatCents($0.revenue) } ?? product.displayPrice)
-                    .font(.saneSubheadlineBold)
-                Text(productRowDetailText(for: product, scopedSales: scopedSales))
+                // Only money earned belongs here. The price is already under the name.
+                if let revenue = scopedSales.map({ formatCents($0.revenue) }) ?? otherSales?.revenue {
+                    Text(revenue)
+                        .font(.saneSubheadlineBold)
+                }
+                Text(productRowDetailText(for: product, scopedSales: scopedSales, otherSales: otherSales))
                     .font(.saneCallout)
                     .foregroundStyle(Color.textMuted)
             }
@@ -714,7 +718,19 @@ struct ProductsView: View {
         .opacity(manager.hasLiveProviderAccess || scopedSales != nil ? 1.0 : 0.78)
     }
 
-    private func productRowDetailText(for product: Product, scopedSales: ProductSales?) -> String {
+    /// Sales of a product nobody has bought in the main currency, in the currency it sells in most.
+    private func otherCurrencySales(of product: Product) -> (revenue: String, orderCount: Int)? {
+        let paid = manager.planScopedOrders.filter { $0.status == .paid && $0.productName == product.name }
+        guard let code = paid.mainCurrency else { return nil }
+        let counted = paid.inCurrency(code)
+        return (formatCents(counted.reduce(0) { $0 + $1.netTotal }, currency: code), counted.count)
+    }
+
+    private func productRowDetailText(
+        for product: Product,
+        scopedSales: ProductSales?,
+        otherSales: (revenue: String, orderCount: Int)?
+    ) -> String {
         if let scopedSales {
             if manager.hasLiveProviderAccess || manager.isDemoModeActive {
                 return "\(scopedSales.orderCount) \(scopedSales.orderCount == 1 ? "sale" : "sales")"
@@ -722,13 +738,16 @@ struct ProductsView: View {
             return "\(scopedSales.orderCount) \(scopedSales.orderCount == 1 ? "sale today" : "sales today")"
         }
 
-        if manager.hasLiveProviderAccess, let totalSales = product.totalSales {
-            return "\(totalSales) lifetime"
+        if let otherSales {
+            return "\(otherSales.orderCount) \(otherSales.orderCount == 1 ? "sale" : "sales"), not in total"
+        }
+
+        if manager.hasLiveProviderAccess, let totalSales = product.totalSales, totalSales > 0 {
+            return "\(totalSales) lifetime \(totalSales == 1 ? "sale" : "sales")"
         }
 
         if manager.hasLiveProviderAccess || manager.isDemoModeActive {
-            let soldElsewhere = manager.planScopedOrders.contains { $0.status == .paid && $0.productName == product.name }
-            return soldElsewhere ? "Sold in other currencies" : "No sales yet"
+            return "No sales yet"
         }
         return "No sales today"
     }

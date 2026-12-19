@@ -136,6 +136,14 @@ struct MetricsTests {
         #expect(SaneSalesChartAxisPolicy.bars(from: days, unit: .month).count <= 31)
     }
 
+    @Test("One day of sales draws a bar, not a slab across the chart")
+    func barWidthIsCapped() {
+        #expect(SaneSalesChartAxisPolicy.barWidth(plotWidth: 780, barCount: 1) == 96)
+        #expect(SaneSalesChartAxisPolicy.barWidth(plotWidth: 320, barCount: 1) == 96)
+        #expect(SaneSalesChartAxisPolicy.barWidth(plotWidth: 780, barCount: 7) == nil)
+        #expect(SaneSalesChartAxisPolicy.barWidth(plotWidth: 0, barCount: 0) == nil)
+    }
+
     @Test("The watch stores the summary the iPhone sends, and forgets it when stores are disconnected")
     func watchSyncRoundTrip() throws {
         let phoneName = "WatchSyncPhone-\(UUID().uuidString)", watchName = "WatchSyncWatch-\(UUID().uuidString)"

@@ -345,7 +345,7 @@ struct SaneSalesMacSettingsView: View {
 
     #if !APP_STORE
         private var licenseTab: some View {
-            settingsScrollView(maxWidth: 460) {
+            settingsScrollView {
                 LicenseSettingsView(
                     licenseService: licenseService,
                     style: .panel,

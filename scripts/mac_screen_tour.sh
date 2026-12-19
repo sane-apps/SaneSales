@@ -11,7 +11,7 @@ missing=0
 : "${MAC_SHOT_COMMAND:?Set MAC_SHOT_COMMAND to the window picture tool}"
 derived="build/MacTourDerivedData"
 out="outputs/visual-audit/mac-tour"
-sizes=(${MAC_TOUR_SIZES:-1440x900 900x520})
+sizes=(${MAC_TOUR_SIZES:-1440x900 900x572})
 
 quit_app() { # a normal quit only; stop and report if the app stays open
   pgrep -x SaneSales >/dev/null || return 0
@@ -37,6 +37,13 @@ shoot() { # name, then launch arguments
   local name="$1" size
   shift
   quit_app
+  # The window reads this before --force-onboarding can change it, so start the way a new customer does.
+  if [[ " $* " == *" --force-onboarding "* ]]; then
+    for prefs in ~/Library/Preferences ~/Library/Containers/com.sanesales.app/Data/Library/Preferences; do
+      defaults write "${prefs}/com.sanesales.app.plist" hasSeenWelcome -bool false
+    done
+    sleep 1
+  fi
   # Every option is one word (--name=value): macOS opens a stray value as a file and shows no window.
   open -na "${app}" --args --sane-no-keychain "$@"
   for _ in $(seq 1 40); do

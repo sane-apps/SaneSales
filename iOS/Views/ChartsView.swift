@@ -49,7 +49,8 @@ struct ChartsView: View {
             Chart(bars) { day in
                 BarMark(
                     x: .value("Date", day.date, unit: barUnit),
-                    y: .value("Revenue", day.revenueDecimal)
+                    y: .value("Revenue", day.revenueDecimal),
+                    width: SaneSalesChartAxisPolicy.barWidth(plotWidth: chartWidth, barCount: bars.count).map { .fixed($0) } ?? .automatic
                 )
                 .foregroundStyle(
                     selectedDate == nil || isSameBar(day.date, selectedDate ?? .distantPast)
@@ -221,6 +222,14 @@ enum SaneSalesChartAxisPolicy {
                 )
             }
             .sorted { $0.date < $1.date }
+    }
+
+    /// One to three days would fill the whole chart with a slab, so a bar never gets wider than this.
+    /// Nil leaves the width to Charts.
+    static func barWidth(plotWidth: CGFloat, barCount: Int) -> CGFloat? {
+        let widest: CGFloat = 96
+        guard barCount > 0, plotWidth / CGFloat(barCount) * 0.7 > widest else { return nil }
+        return widest
     }
 
     /// From the start of the first bar to the end of the last one.
