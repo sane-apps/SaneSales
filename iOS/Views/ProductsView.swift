@@ -709,6 +709,7 @@ struct ProductsView: View {
                         .font(.saneSubheadlineBold)
                 }
                 Text(productRowDetailText(for: product, scopedSales: scopedSales, otherSales: otherSales))
+                    .multilineTextAlignment(.trailing) // It wraps on a small iPhone.
                     .font(.saneCallout)
                     .foregroundStyle(Color.textMuted)
             }
