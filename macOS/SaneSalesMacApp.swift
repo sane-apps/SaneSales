@@ -382,6 +382,8 @@ import SwiftUI
                                     proFeatures: Self.onboardingProFeatures,
                                     licenseService: licenseService,
                                     donationURL: Self.onboardingDonationURL,
+                                    // Every feature unlocks at launch, so "just bought" must not close the welcome.
+                                    autoDismissOnPro: false,
                                     secondaryCompletionActionLabel: "Try Demo Data",
                                     secondaryCompletionAccessibilityIdentifier: "onboarding.demoButton",
                                     onSecondaryCompletion: {

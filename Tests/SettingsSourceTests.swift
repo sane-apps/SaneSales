@@ -350,6 +350,13 @@ struct SettingsSourceTests {
         }
     }
 
+    @Test("The Mac welcome stays open until the customer finishes it")
+    func welcomeDoesNotCloseItself() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent("macOS/SaneSalesMacApp.swift"), encoding: .utf8)
+        #expect(source.contains("autoDismissOnPro: false"))
+    }
+
     @Test("Connect sheet opens with its store, never empty")
     func connectSheetIsItemDriven() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
