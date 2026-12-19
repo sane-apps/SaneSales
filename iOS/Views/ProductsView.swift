@@ -720,7 +720,9 @@ struct ProductsView: View {
 
     /// Sales of a product nobody has bought in the main currency, in the currency it sells in most.
     private func otherCurrencySales(of product: Product) -> (revenue: String, orderCount: Int)? {
-        let paid = manager.planScopedOrders.filter { $0.status == .paid && $0.productName == product.name }
+        let paid = manager.planScopedOrders.filter {
+            $0.status == .paid && $0.provider == product.provider && $0.productName == product.name
+        }
         guard let code = paid.mainCurrency else { return nil }
         let counted = paid.inCurrency(code)
         return (formatCents(counted.reduce(0) { $0 + $1.netTotal }, currency: code), counted.count)
@@ -747,6 +749,12 @@ struct ProductsView: View {
         }
 
         if manager.hasLiveProviderAccess || manager.isDemoModeActive {
+            // Stripe names a payment by its description, so its sales often can't be tied to a product.
+            if product.provider == .stripe,
+               manager.planScopedOrders.contains(where: { $0.provider == .stripe && $0.status == .paid })
+            {
+                return "No matching sales"
+            }
             return "No sales yet"
         }
         return "No sales today"
