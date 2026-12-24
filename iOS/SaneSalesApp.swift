@@ -26,7 +26,11 @@ struct SaneSalesApp: App {
     init() {
         OpenSourceRelease.activate()
         #if os(iOS)
-            configureTabBarAppearance()
+            // iOS 26 floats the tab bar over the content; an opaque bar there cuts rows off with a black band.
+            if #unavailable(iOS 26) {
+                configureTabBarAppearance()
+            }
+            WatchSync.shared.start()
         #endif
         if CommandLine.arguments.contains("--uitest-reset") {
             SalesManager.resetUITestPersistentState()

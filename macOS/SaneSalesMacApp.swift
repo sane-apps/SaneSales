@@ -162,6 +162,7 @@ import SwiftUI
 
         func applicationDidFinishLaunching(_: Notification) {
             NSApp.appearance = NSAppearance(named: .darkAqua)
+            allowQuitWhileSheetIsOpen()
             #if !DEBUG && !APP_STORE
                 if SaneAppMover.moveToApplicationsFolderIfNeeded(prompt: .init(
                     messageText: "Move to Applications?",
@@ -170,6 +171,24 @@ import SwiftUI
                     cancelButtonTitle: "Not Now"
                 )) { return }
             #endif
+        }
+
+        /// macOS refuses Quit while a sheet is open, so Cmd-Q did nothing on the welcome screen.
+        private func allowQuitWhileSheetIsOpen() {
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(windowDidUpdate(_:)),
+                name: NSWindow.didUpdateNotification,
+                object: nil
+            )
+        }
+
+        // Clearing this once as the sheet opens is not enough: macOS switches it back on
+        // a couple of seconds later for a question such as "Disconnect?".
+        @objc private func windowDidUpdate(_ notification: Notification) {
+            guard let window = notification.object as? NSWindow,
+                  window.isSheet, window.preventsApplicationTerminationWhenModal else { return }
+            window.preventsApplicationTerminationWhenModal = false
         }
 
         func applicationDockMenu(_: NSApplication) -> NSMenu? {
@@ -234,7 +253,7 @@ import SwiftUI
         }
 
         @objc private func dockOpenLicense() {
-            SettingsTabNavigationStorage.shared.requestShowSettingsTab(.license)
+            SettingsTabNavigationStorage.shared.requestShowSettingsTab(.licenseOrGeneral)
         }
 
         @objc private func dockOpenAbout() {
@@ -282,6 +301,9 @@ import SwiftUI
 
         init() {
             OpenSourceRelease.activate()
+            #if !APP_STORE
+                DirectSupport.install()
+            #endif
             if CommandLine.arguments.contains("--uitest-reset") {
                 SalesManager.resetUITestPersistentState()
             }
@@ -313,7 +335,8 @@ import SwiftUI
                             .modifier(WindowActionCapture())
                             .background(MainWindowCaptureView())
                             .preferredColorScheme(.dark)
-                            .frame(minWidth: 600, minHeight: 400)
+                            // Narrower than 900 the Settings rows wrapped their buttons onto a second line.
+                            .frame(minWidth: 900, minHeight: 520)
                             .onOpenURL { url in
                                 handleDeepLink(url)
                             }
@@ -363,6 +386,8 @@ import SwiftUI
                                     proFeatures: Self.onboardingProFeatures,
                                     licenseService: licenseService,
                                     donationURL: Self.onboardingDonationURL,
+                                    // Every feature unlocks at launch, so "just bought" must not close the welcome.
+                                    autoDismissOnPro: false,
                                     secondaryCompletionActionLabel: "Try Demo Data",
                                     secondaryCompletionAccessibilityIdentifier: "onboarding.demoButton",
                                     onSecondaryCompletion: {
@@ -373,7 +398,7 @@ import SwiftUI
                 }
             }
             .defaultAppStorage(SalesStorage.preferences)
-            .defaultSize(width: 800, height: 600)
+            .defaultSize(width: 1000, height: 680)
             .onChange(of: showInMenuBar) { _, newValue in
                 handleMenuBarToggle(newValue)
             }
@@ -507,7 +532,7 @@ import SwiftUI
         private func handleDeepLink(_ url: URL) {
             guard url.scheme == "sanesales" else { return }
             if url.host == "license" || url.path == "/license" {
-                SettingsTabNavigationStorage.shared.requestShowSettingsTab(.license)
+                SettingsTabNavigationStorage.shared.requestShowSettingsTab(.licenseOrGeneral)
             } else {
                 SettingsTabNavigationStorage.shared.requestShowSettingsTab()
             }

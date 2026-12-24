@@ -82,73 +82,132 @@ extension TimeRange {
     }
 }
 
-struct SalesDateRangePicker: View {
-    #if os(iOS)
-        @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+/// Shared size and outline for the controls that sit beside each other above the numbers
+/// (store menu, date buttons, custom range row), so they line up.
+enum SalesControlMetrics {
+    static let rowHeight: CGFloat = 44
+    static let cornerRadius: CGFloat = 12
+    /// Space under the Mac toolbar. iPhone and iPad navigation bars bring their own.
+    #if os(macOS)
+        static let contentTopPadding: CGFloat = 12
+    #else
+        static let contentTopPadding: CGFloat = 0
     #endif
+}
 
+struct SalesControlBackground: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: SalesControlMetrics.cornerRadius, style: .continuous)
+            .fill(Color.salesControlSurface)
+            .overlay(
+                RoundedRectangle(cornerRadius: SalesControlMetrics.cornerRadius, style: .continuous)
+                    .stroke(Color.salesPanelStroke, lineWidth: 1)
+            )
+    }
+}
+
+extension Text {
+    /// The system hint color is close to black on these dark pages.
+    static func apiKeyPrompt(_ text: String) -> Text {
+        Text(text).foregroundStyle(.white.opacity(0.7))
+    }
+}
+
+extension View {
+    /// The same box as the other controls, for pasting an API key.
+    func apiKeyFieldStyle() -> some View {
+        textFieldStyle(.plain)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 14)
+            .frame(minHeight: SalesControlMetrics.rowHeight)
+            .background(SalesControlBackground())
+    }
+}
+
+/// Lays the date buttons out evenly: equal widths when there is room, otherwise the same space
+/// around every label. It never offers a label less than its own width, so no text is cut.
+struct EvenSegmentsLayout: Layout {
+    static func widths(ideal: [CGFloat], available: CGFloat) -> [CGFloat] {
+        guard let widest = ideal.max() else { return [] }
+        let count = CGFloat(ideal.count)
+        if available >= widest * count {
+            return ideal.map { _ in available / count }
+        }
+        let extra = max(0, available - ideal.reduce(0, +)) / count
+        return ideal.map { $0 + extra }
+    }
+
+    private func idealSizes(_ subviews: Subviews) -> [CGSize] {
+        subviews.map { $0.sizeThatFits(.unspecified) }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let sizes = idealSizes(subviews)
+        let minimum = sizes.map(\.width).reduce(0, +)
+        // An endless offer is answered with an endless width, so a row knows this control can grow.
+        return CGSize(width: max(proposal.width ?? minimum, minimum), height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        let widths = Self.widths(ideal: idealSizes(subviews).map(\.width), available: bounds.width)
+        var x = bounds.minX
+        for (subview, width) in zip(subviews, widths) {
+            subview.place(
+                at: CGPoint(x: x, y: bounds.minY),
+                proposal: ProposedViewSize(width: width, height: bounds.height)
+            )
+            x += width
+        }
+    }
+}
+
+struct SalesDateRangePicker: View {
     let scope: String
     let selectedRange: TimeRange
     let isRangeLocked: (TimeRange) -> Bool
     let onSelect: (TimeRange) -> Void
-    let prefersDenseLayout: Bool
 
-    init(
-        scope: String,
-        selectedRange: TimeRange,
-        isRangeLocked: @escaping (TimeRange) -> Bool,
-        onSelect: @escaping (TimeRange) -> Void,
-        prefersDenseLayout: Bool = false
-    ) {
-        self.scope = scope
-        self.selectedRange = selectedRange
-        self.isRangeLocked = isRangeLocked
-        self.onSelect = onSelect
-        self.prefersDenseLayout = prefersDenseLayout
-    }
-
-    private var usesCompactPills: Bool {
-        if prefersDenseLayout {
-            return true
-        }
-        #if os(iOS)
-            return horizontalSizeClass == .compact
-        #else
-            return false
-        #endif
-    }
-
-    private var usesContentSizedButtons: Bool {
-        prefersDenseLayout
-    }
+    private let inset: CGFloat = 4
 
     var body: some View {
-        HStack(spacing: 0) {
+        // All five labels always share one text size. The whole row steps down together when the
+        // screen is too narrow, instead of single labels shrinking or ending in "...".
+        ViewThatFits(in: .horizontal) {
+            buttonRow(fontSize: 15, labelPadding: 10)
+            buttonRow(fontSize: 14, labelPadding: 7)
+            buttonRow(fontSize: 13, labelPadding: 5)
+            buttonRow(fontSize: 12, labelPadding: 3)
+        }
+    }
+
+    private func buttonRow(fontSize: CGFloat, labelPadding: CGFloat) -> some View {
+        EvenSegmentsLayout {
             ForEach(TimeRange.allCases, id: \.self) { range in
                 Button {
                     onSelect(range)
                 } label: {
-                    HStack(spacing: usesCompactPills ? 3 : 4) {
+                    HStack(spacing: 3) {
                         Text(range.rawValue)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.72)
-                            .allowsTightening(true)
+                            .fixedSize()
                         if isRangeLocked(range) {
                             Image(systemName: "lock.fill")
-                                .font(.system(size: usesCompactPills ? 8 : 9, weight: .bold))
+                                .font(.system(size: 8, weight: .bold))
                         }
                     }
-                    .font(.system(size: usesCompactPills ? 14 : 15, weight: .semibold, design: .rounded))
+                    .font(.system(size: fontSize, weight: .semibold, design: .rounded))
                     .foregroundStyle(selectedRange == range ? .white : Color.textMuted)
-                    .padding(.horizontal, usesContentSizedButtons ? 10 : 0)
-                    .frame(maxWidth: usesContentSizedButtons ? nil : .infinity)
-                    .frame(minHeight: usesCompactPills ? 34 : 36)
+                    .padding(.horizontal, labelPadding)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: SalesControlMetrics.rowHeight - inset * 2)
                     .contentShape(Rectangle())
-                    .fixedSize(horizontal: false, vertical: true)
                     .background {
                         if selectedRange == range {
-                            Capsule()
-                                .fill(Color.salesGreen)
+                            RoundedRectangle(
+                                cornerRadius: SalesControlMetrics.cornerRadius - inset,
+                                style: .continuous
+                            )
+                            .fill(Color.salesGreen)
                         }
                     }
                 }
@@ -157,11 +216,8 @@ struct SalesDateRangePicker: View {
                 .accessibilityValue(selectedRange == range ? "Selected" : (isRangeLocked(range) ? "Locked" : "Available"))
             }
         }
-        .padding(usesCompactPills ? 2 : 3)
-        .background(
-            Capsule()
-                .fill(Color.salesControlSurface)
-        )
+        .padding(inset)
+        .background(SalesControlBackground())
     }
 }
 
@@ -194,22 +250,44 @@ struct SalesCustomDateRangeSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                SaneBackground().ignoresSafeArea()
-
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        datePickerSection
-                        rangeSummaryCard
-                    }
-                    .padding(20)
+        #if os(macOS)
+            // A Mac sheet draws its toolbar as grey bars and leaves a gap, so this one lays itself out.
+            VStack(alignment: .leading, spacing: 16) {
+                Text(title)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                datePickerSection
+                rangeSummaryCard
+                HStack(spacing: 10) {
+                    Spacer()
+                    Button("Cancel") { dismiss() }
+                        .buttonStyle(SaneActionButtonStyle())
+                        .keyboardShortcut(.cancelAction)
+                        .accessibilityIdentifier("customRange.cancelButton")
+                    Button("Apply", action: apply)
+                        .buttonStyle(SaneActionButtonStyle(prominent: true))
+                        .keyboardShortcut(.defaultAction)
+                        .accessibilityIdentifier("customRange.applyButton")
                 }
             }
-            .navigationTitle(title)
-            #if os(iOS)
+            .padding(20)
+            .frame(width: 440)
+            .background(SaneBackground().ignoresSafeArea())
+        #else
+            NavigationStack {
+                ZStack {
+                    SaneBackground().ignoresSafeArea()
+
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 14) {
+                            datePickerSection
+                            rangeSummaryCard
+                        }
+                        .padding(20)
+                    }
+                }
+                .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
-            #endif
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") {
@@ -218,16 +296,19 @@ struct SalesCustomDateRangeSheet: View {
                         .accessibilityIdentifier("customRange.cancelButton")
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Apply") {
-                            let interval = normalizedInterval
-                            onApply(interval.start, interval.end)
-                            dismiss()
-                        }
-                        .tint(.salesGreen)
-                        .accessibilityIdentifier("customRange.applyButton")
+                        Button("Apply", action: apply)
+                            .tint(.salesGreen)
+                            .accessibilityIdentifier("customRange.applyButton")
                     }
                 }
-        }
+            }
+        #endif
+    }
+
+    private func apply() {
+        let interval = normalizedInterval
+        onApply(interval.start, interval.end)
+        dismiss()
     }
 
     private var datePickerSection: some View {

@@ -28,15 +28,12 @@ class SaneSalesCustomerUIActionSweep
   GUI_RUN_PATH = File.expand_path('~/SaneApps/infra/SaneProcess/scripts/mini/gui-run.sh')
 
   SCREENSHOT_FIXTURES = [
-    'Screenshots/appstore-01-onboarding-dark-mac.png',
-    'Screenshots/appstore-02-dashboard-dark-mac.png',
-    'Screenshots/appstore-03-orders-dark-mac.png',
-    'Screenshots/appstore-04-products-dark-mac.png',
-    'Screenshots/appstore-05-settings-general-dark-mac.png',
-    'Screenshots/appstore-05-settings-providers-dark-mac.png',
-    'Screenshots/appstore-05-settings-data-dark-mac.png',
-    'Screenshots/appstore-05-settings-license-dark-mac.png',
-    'Screenshots/appstore-05-settings-about-dark-mac.png',
+    # The Mac App Store set. It has no License image: the app is free and that build has no License tab.
+    'Screenshots/appstore-01-dashboard-dark-mac.png',
+    'Screenshots/appstore-02-orders-dark-mac.png',
+    'Screenshots/appstore-03-products-dark-mac.png',
+    'Screenshots/appstore-04-settings-providers-dark-mac.png',
+    'outputs/customer-ui/mac/onboarding-dark-mac.png',
     'outputs/customer-ui/widget/widget-proof-contact-sheet.png',
     'Screenshots/appstore-01-onboarding-dark-6.7.png',
     'Screenshots/appstore-01-dashboard-dark-watch.png',
@@ -44,7 +41,7 @@ class SaneSalesCustomerUIActionSweep
   ].freeze
 
   PLATFORM_FIXTURE_FALLBACKS = {
-    'onboarding-demo-provider-pro-entry' => 'Screenshots/appstore-01-onboarding-dark-mac.png',
+    'onboarding-demo-provider-pro-entry' => 'outputs/customer-ui/mac/onboarding-dark-mac.png',
     'widgets-ios-macos-lockscreen-actions' => 'outputs/customer-ui/widget/widget-proof-contact-sheet.png',
     'watch-dashboard-complication-actions' => 'Screenshots/appstore-01-dashboard-dark-watch.png'
   }.freeze
@@ -56,6 +53,9 @@ class SaneSalesCustomerUIActionSweep
     'All' => { id: 'dashboard.range.allTime', label: 'All' },
     'Custom' => { id: 'dashboard.range.custom', label: 'Custom' }
   }.freeze
+
+  # Reading the long Orders list takes 6 to 8 seconds on a quiet Mini; a step still ends as soon as its text appears.
+  ORDERS_STEP_SECONDS = 25.0
 
   UNSAFE_PRESS_LABELS = [
     'disconnect',
@@ -120,6 +120,7 @@ class SaneSalesCustomerUIActionSweep
       ['Tests/MetricsTests.swift', 'Custom range helpers normalize dates and fill missing days']
     ],
     'orders-search-filter-detail-actions' => [
+      ['iOS/Views/OrdersListView.swift', 'manager.isLoading || manager.isConnected || !manager.orders.isEmpty'],
       ['iOS/Views/OrdersListView.swift', '.searchable(text: $searchText'],
       ['iOS/Views/OrdersListView.swift', '@State private var providerFilter'],
       ['iOS/Views/OrdersListView.swift', 'NavigationLink(value: order.id)'],
@@ -134,7 +135,7 @@ class SaneSalesCustomerUIActionSweep
       ['iOS/Views/ProductsView.swift', '.chartAngleSelection(value: $selectedAngle)'],
       ['iOS/Views/ProductsView.swift', 'selectedProduct = findProduct(at: newValue)'],
       ['iOS/Views/ProductsView.swift', 'selectedProduct = nil'],
-      ['iOS/Views/ProductsView.swift', 'Button(manager.hasLiveProviderAccess ? "Refresh Data" : "Reload Demo")'],
+      ['iOS/Views/ProductsView.swift', 'Text(manager.hasLiveProviderAccess ? "Refresh Data" : "Reload Demo")'],
       ['iOS/Views/ProductsView.swift', 'pendingSettingsRoute = "provider:\\(provider.rawValue)"'],
       ['Tests/MetricsTests.swift', 'Product breakdown groups correctly']
     ],
@@ -153,7 +154,7 @@ class SaneSalesCustomerUIActionSweep
       ['iOS/Views/SettingsView.swift', 'providerManagementMenu(_ provider'],
       ['iOS/Views/SettingsView.swift', 'Label("Change Key", systemImage: "key")'],
       ['iOS/Views/SettingsView.swift', 'Label("Disconnect", systemImage: "xmark.circle")'],
-      ['iOS/Views/SettingsView.swift', 'confirmationDialog('],
+      ['iOS/Views/SettingsView.swift', 'Button("Disconnect", role: .destructive)'],
       ['macOS/SaneSalesSettingsMacView.swift', 'Button(SaneSalesSettingsCopy.changeKeyButtonTitle)'],
       ['macOS/SaneSalesSettingsMacView.swift', 'Button(SaneSalesSettingsCopy.disconnectButtonTitle, role: .destructive)'],
       ['Tests/CacheTests.swift', 'Clear cache removes all data']
@@ -184,8 +185,8 @@ class SaneSalesCustomerUIActionSweep
       ['iOS/Views/SettingsView.swift', 'settings.license.donateButton'],
       ['iOS/Views/SettingsView.swift', 'OpenSourceRelease.donationURL'],
       ['macOS/SaneSalesSettingsMacView.swift', 'LicenseSettingsView('],
-      ['macOS/SaneSalesSettingsMacView.swift', 'donationURL: licenseDonationURL'],
-      ['macOS/SaneSalesSettingsMacView.swift', 'return OpenSourceRelease.donationURL'],
+      ['macOS/SaneSalesSettingsMacView.swift', 'donationURL: OpenSourceRelease.donationURL'],
+      ['macOS/SaneSalesSettingsMacView.swift', 'static var licenseOrGeneral'],
       ['Tests/APITests.swift', 'SaneSales App Store IAP metadata is explicit'],
       ['Tests/APITests.swift', 'iOS review notes match real Pro entry points'],
       ['Tests/APITests.swift', 'macOS review notes match the real welcome-screen Pro entry point']
@@ -597,7 +598,7 @@ class SaneSalesCustomerUIActionSweep
         labels: ['Orders'],
         roles: ['AXButton'],
         expected: [['orders.range.today', 'Today']],
-        timeout_seconds: 8.0
+        timeout_seconds: ORDERS_STEP_SECONDS
       },
       {
         id: 'orders-range-30d',
@@ -606,8 +607,9 @@ class SaneSalesCustomerUIActionSweep
         identifiers: ['orders.range.thirtyDays'],
         labels: ['30D'],
         roles: ['AXButton'],
-        expected: [['orders.range.thirtyDays', '30D']],
-        timeout_seconds: 8.0
+        expected: [['orders.range.thirtyDays']],
+        expected_value: 'Selected',
+        timeout_seconds: ORDERS_STEP_SECONDS
       },
       *(if demo_mode
           [
@@ -623,7 +625,7 @@ class SaneSalesCustomerUIActionSweep
               restore_value: '',
               expected: [['Demo Buyer 02']],
               expected_absent: ['Demo Buyer 03'],
-              timeout_seconds: 8.0
+              timeout_seconds: ORDERS_STEP_SECONDS
             },
             {
               id: 'product-search-result',
@@ -637,7 +639,7 @@ class SaneSalesCustomerUIActionSweep
               restore_value: '',
               expected: [['ScreenFlow Pro']],
               expected_absent: ['ColorKit'],
-              timeout_seconds: 8.0
+              timeout_seconds: ORDERS_STEP_SECONDS
             },
             {
               id: 'order-search-result',
@@ -652,7 +654,7 @@ class SaneSalesCustomerUIActionSweep
               expected: [['Demo Buyer 02'], ['PixelSnap']],
               expected_absent: ['ScreenFlow Pro', 'ColorKit'],
               expected_order_count: 1,
-              timeout_seconds: 8.0
+              timeout_seconds: ORDERS_STEP_SECONDS
             },
             {
               id: 'provider-filter-result',
@@ -666,7 +668,7 @@ class SaneSalesCustomerUIActionSweep
               restore_menu_item: 'All Providers',
               expected: [['Gumroad'], ['ScreenFlow Pro']],
               expected_absent: ['ColorKit', 'PixelSnap'],
-              timeout_seconds: 8.0
+              timeout_seconds: ORDERS_STEP_SECONDS
             },
             {
               id: 'order-detail-verified',
@@ -685,7 +687,7 @@ class SaneSalesCustomerUIActionSweep
                 ['Lemon Squeezy']
               ],
               capture_path: File.join(@visual_dir, 'orders-search-filter-detail-actions.png'),
-              timeout_seconds: 8.0
+              timeout_seconds: ORDERS_STEP_SECONDS
             },
             {
               id: 'orders-range-today',
@@ -694,8 +696,9 @@ class SaneSalesCustomerUIActionSweep
               identifiers: ['orders.range.today'],
               labels: ['Today'],
               roles: ['AXButton'],
-              expected: [['orders.range.today', 'Today']],
-              timeout_seconds: 8.0
+              expected: [['orders.range.today']],
+              expected_value: 'Selected',
+              timeout_seconds: ORDERS_STEP_SECONDS
             }
           ]
         else
@@ -719,7 +722,8 @@ class SaneSalesCustomerUIActionSweep
               identifiers: ['orders.range.today'],
               labels: ['Today'],
               roles: ['AXButton'],
-              expected: [['orders.range.today', 'Today']],
+              expected: [['orders.range.today']],
+              expected_value: 'Selected',
               capture_path: File.join(@visual_dir, 'orders-search-filter-detail-actions.png'),
               timeout_seconds: 8.0
             }
@@ -1302,7 +1306,7 @@ class SaneSalesCustomerUIActionSweep
     driver_bin = ensure_driver_binary!
     cmd = [driver_bin, '--plan', plan_path, '--output', result_path]
     output, status = if File.executable?(GUI_RUN_PATH) && ENV.fetch('SANESALES_AX_DRIVER_DIRECT', '') != '1'
-                       Open3.capture2e('/bin/bash', GUI_RUN_PATH, '--timeout', '180', '--', *cmd)
+                       Open3.capture2e('/bin/bash', GUI_RUN_PATH, '--timeout', '600', '--', *cmd)
                      else
                        Open3.capture2e(*cmd)
                      end

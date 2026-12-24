@@ -220,6 +220,29 @@ exit(run_tests('SaneSales Customer UI Action Sweep') do
       true
     end
 
+    test('Orders range presses require Selected on the exact button in both modes') do
+      [false, true].each do |demo|
+        plan = SaneSalesCustomerUIActionSweep.new.build_driver_plan(expected_pid: 123, initial_time_range: 'Today', demo_mode: demo)
+        ranges = plan[:steps].select { |step| step[:id].start_with?('orders-range-') }
+        assert_eq(ranges.map { |step| step[:identifiers].first }, %w[orders.range.thirtyDays orders.range.today])
+        ranges.each do |step|
+          assert_eq(step[:expected_value], 'Selected')
+          assert_eq(step[:expected], [step[:identifiers]])
+        end
+      end
+      true
+    end
+
+    test('every SOURCE_GUARDS line still exists in the real source') do
+      root = File.expand_path('..', __dir__)
+      outdated = SaneSalesCustomerUIActionSweep::SOURCE_GUARDS.flat_map do |id, checks|
+        checks.reject { |path, needle| File.file?(File.join(root, path)) && File.read(File.join(root, path)).include?(needle) }
+              .map { |path, needle| "#{id}: #{path}: #{needle}" }
+      end
+      assert_eq([], outdated)
+      true
+    end
+
     test('real repo manifest, SOURCE_GUARDS, and driver plan cover all 15 actions cleanly') do
       sweep = SaneSalesCustomerUIActionSweep.new
       manifest = YAML.safe_load(File.read(SaneSalesCustomerUIActionSweep::MANIFEST_PATH), aliases: false)

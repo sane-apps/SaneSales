@@ -154,7 +154,8 @@ enum SaneSalesDateRangeStore {
 
     static func dayCount(in interval: DateInterval, calendar: Calendar = .current) -> Int {
         let startDay = calendar.startOfDay(for: interval.start)
-        let endDay = calendar.startOfDay(for: interval.end)
+        // Measure to midday: a day that starts at 1 AM would otherwise count one day short.
+        let endDay = calendar.startOfDay(for: interval.end).addingTimeInterval(12 * 3600)
         let components = calendar.dateComponents([.day], from: startDay, to: endDay)
         return max(1, (components.day ?? 0) + 1)
     }
@@ -186,7 +187,9 @@ enum SaneSalesDateRangeStore {
                 )
             )
             guard let nextDay = calendar.date(byAdding: .day, value: 1, to: currentDay) else { break }
-            currentDay = nextDay
+            // Where clocks change at midnight, a day can start at 1 AM. Return to the real start,
+            // or every later day misses its own orders.
+            currentDay = calendar.startOfDay(for: nextDay)
         }
 
         return series
@@ -197,7 +200,20 @@ extension Calendar {
     func endOfDay(for date: Date) -> Date {
         let start = startOfDay(for: date)
         let next = self.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86400)
-        return next.addingTimeInterval(-1)
+        return startOfDay(for: next).addingTimeInterval(-1)
+    }
+}
+
+/// Shown only to sellers with sales in more than one currency.
+struct OtherCurrencyNote: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(.white)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("totals.otherCurrencies")
     }
 }
 
@@ -345,7 +361,8 @@ struct DashboardView: View {
                 }
                 return [.init(.flexible()), .init(.flexible()), .init(.flexible())]
             case .regular, .wide:
-                return [.init(.flexible()), .init(.flexible()), .init(.flexible())]
+                // One column per tile, so two tiles fill the row as three do.
+                return Array(repeating: .init(.flexible()), count: max(1, min(itemCount, 3)))
             }
         }
 
@@ -403,6 +420,7 @@ struct DashboardView: View {
                             secondarySection(widthClass)
                         }
                         .padding(.horizontal, DashboardLayout.horizontalPadding)
+                        .padding(.top, SalesControlMetrics.contentTopPadding)
                         .padding(.bottom, dashboardBottomPadding(safeAreaBottom: proxy.safeAreaInsets.bottom))
                         .frame(minHeight: proxy.size.height, alignment: .top)
                     }
@@ -410,45 +428,18 @@ struct DashboardView: View {
             }
             .navigationTitle("Dashboard")
             #if os(iOS)
-                .safeAreaInset(edge: .bottom) {
-                    Color.clear.frame(height: SaneSalesIOSChrome.floatingTabBarClearance)
-                }
-            #endif
                 .toolbar {
                     ToolbarItem(placement: .automatic) {
-                        if manager.isLoading {
-                            ProgressView()
-                                .tint(.salesGreen)
-                        } else {
-                            Button {
-                                Task { await manager.refresh() }
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "arrow.clockwise")
-                                    Text(refreshButtonLabel)
-                                }
-                                .font(.saneCallout)
-                                .foregroundStyle(Color.textMuted)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(
-                                    Capsule()
-                                        .fill(AnyShapeStyle(.ultraThinMaterial))
-                                )
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(!manager.isConnected)
-                        }
+                        SalesRefreshButton()
                     }
                 }
-            #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
+                .salesTitleBar()
             #endif
                 .refreshable {
                     await manager.refresh()
                 }
                 .task {
-                    if manager.orders.isEmpty, manager.isConnected, manager.hasLiveProviderAccess {
+                    if manager.orders.isEmpty, !manager.isLoading, manager.isConnected, manager.hasLiveProviderAccess {
                         await manager.refresh()
                     }
                 }
@@ -498,7 +489,9 @@ extension DashboardView {
 
     private func overviewSection(_ widthClass: WidthClass) -> some View {
         VStack(alignment: .leading, spacing: widthClass == .compact ? 14 : 16) {
-            dashboardBrandHeader(widthClass)
+            #if os(iOS)
+                dashboardBrandHeader(widthClass)
+            #endif
             controlsRow(widthClass)
             heroRevenue(widthClass, alignment: .leading)
             comparisonGrid(widthClass)
@@ -518,6 +511,7 @@ extension DashboardView {
         )
     }
 
+    /// iPhone and iPad only: the Mac sidebar already shows the app name and logo.
     private func dashboardBrandHeader(_ widthClass: WidthClass) -> some View {
         HStack(spacing: DashboardLayout.cardSpacing) {
             let isCompact = widthClass == .compact
@@ -574,11 +568,8 @@ extension DashboardView {
                 }
             }
 
-            if shouldShowCustomRangeSummary {
-                Text(customRangeSummary)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
+            if let note = currencyNote {
+                OtherCurrencyNote(text: note)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -637,16 +628,9 @@ extension DashboardView {
             .buttonStyle(.plain)
             .accessibilityIdentifier("dashboard.customRange.editButton")
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.salesControlSurface)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(Color.salesPanelStroke, lineWidth: 1)
-                )
-        )
+        .padding(.horizontal, 14)
+        .frame(minHeight: SalesControlMetrics.rowHeight)
+        .background(SalesControlBackground())
     }
 
     private var providerMenu: some View {
@@ -688,15 +672,8 @@ extension DashboardView {
                     .foregroundStyle(Color.textMuted)
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.salesControlSurface)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Color.salesPanelStroke, lineWidth: 1)
-                    )
-            )
+            .frame(height: SalesControlMetrics.rowHeight)
+            .background(SalesControlBackground())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("dashboard.providerMenu")
@@ -716,9 +693,12 @@ extension DashboardView {
     }
 
     var comparisonItems: [DashboardComparisonItem] {
-        var items: [DashboardComparisonItem] = [
-            DashboardComparisonItem(label: "vs prev", value: comparisonText, isPositive: comparisonDelta >= 0)
-        ]
+        var items: [DashboardComparisonItem] = []
+
+        // All time has no earlier period to compare with.
+        if selectedRange != .allTime {
+            items.append(DashboardComparisonItem(label: "vs prev", value: comparisonText, isPositive: comparisonDelta >= 0))
+        }
 
         if selectedRange != .today, let avgDaily = averageDailyRevenue {
             items.append(DashboardComparisonItem(label: "avg/day", value: formatCents(avgDaily), isPositive: true))
@@ -747,24 +727,17 @@ extension DashboardView {
             Text(value)
                 .font(.system(size: widthClass == .compact ? 15 : 16, weight: .bold, design: .rounded))
                 .fontWeight(.bold)
-                .foregroundStyle(label == "vs prev"
+                .foregroundStyle(label == "vs prev" && value != "0%"
                     ? (isPositive ? Color.salesSuccess : Color.salesError)
-                    : .primary)
+                    : .white)
             Text(label)
                 .font(.saneCallout)
                 .foregroundStyle(Color.textMuted)
         }
         .frame(maxWidth: .infinity)
-        .frame(minHeight: widthClass == .compact ? 36 : 50)
-        .padding(.vertical, widthClass == .compact ? 3 : 8)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(.ultraThinMaterial)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(Color.salesControlSurface)
-                )
-        )
+        .frame(minHeight: widthClass == .compact ? 40 : 50)
+        .padding(.vertical, 8)
+        .background(SalesControlBackground())
     }
 
     // MARK: - Revenue Cards
@@ -809,7 +782,7 @@ extension DashboardView {
                 title: "All Time",
                 value: formatCents(dashboardMetrics.allTimeRevenue),
                 subtitle: pluralize(dashboardMetrics.allTimeOrders, "order"),
-                iconAssetName: "CoinTemplate",
+                icon: "dollarsign.circle.fill",
                 iconColor: .metricAllTime
             )
             .frame(height: widthClass.cardHeight)
@@ -867,7 +840,7 @@ extension DashboardView {
             lockedRevenueCard(
                 title: "All Time",
                 subtitle: "Unlock your full revenue history",
-                iconAssetName: "CoinTemplate",
+                icon: "dollarsign.circle.fill",
                 iconColor: .metricAllTime,
                 delay: 0.15,
                 height: widthClass.cardHeight
@@ -978,8 +951,22 @@ extension DashboardView {
 extension DashboardView {
     // MARK: - Computed Data
 
+    /// The currency every total on this screen is counted in.
+    var totalsCurrency: String {
+        manager.currency(filteredBy: selectedProviderFilter)
+    }
+
+    /// Counts what the chosen range leaves out. The month and all-time cards can leave orders out
+    /// when the range does not, so the currency is still named then.
+    var currencyNote: String? {
+        manager.otherCurrencyNote(filteredBy: selectedProviderFilter, in: selectedDateInterval)
+            ?? manager.otherCurrencyNote(filteredBy: selectedProviderFilter).map { _ in
+                "Totals count \(totalsCurrency) sales only."
+            }
+    }
+
     var dashboardOrders: [Order] {
-        manager.planScopedOrders(filteredBy: selectedProviderFilter)
+        manager.planScopedOrders(filteredBy: selectedProviderFilter).inCurrency(totalsCurrency)
     }
 
     var dashboardMetrics: SalesMetrics {
@@ -1081,7 +1068,7 @@ extension DashboardView {
 
     var comparisonText: String {
         let delta = comparisonDelta
-        let sign = delta >= 0 ? "+" : ""
+        let sign = delta > 0 ? "+" : ""
         return "\(sign)\(delta)%"
     }
 
@@ -1094,12 +1081,18 @@ extension DashboardView {
         ).allTimeRevenue
     }
 
+    /// "All" runs from the first sale to today, so quiet days count toward the daily averages too.
+    private var daysSinceFirstSale: Int {
+        let saleDays = selectedRangeMetrics.dailyBreakdown.map(\.date)
+        return saleDays.isEmpty ? 1 : SaneSalesChartAxisPolicy.daySpan(of: saleDays + [Date()])
+    }
+
     var averageDailyRevenue: Int? {
         guard selectedRange != .today else { return nil }
         let days = if let selectedDateInterval {
             SaneSalesDateRangeStore.dayCount(in: selectedDateInterval)
         } else {
-            max(1, selectedRangeMetrics.dailyBreakdown.count)
+            daysSinceFirstSale
         }
         return revenueForRange / max(1, days)
     }
@@ -1108,7 +1101,7 @@ extension DashboardView {
         let days: Double = if let selectedDateInterval {
             Double(SaneSalesDateRangeStore.dayCount(in: selectedDateInterval))
         } else {
-            max(1, Double(selectedRangeMetrics.dailyBreakdown.count))
+            Double(daysSinceFirstSale)
         }
         return Double(ordersForRange) / days
     }
@@ -1146,10 +1139,10 @@ extension DashboardView {
 
     // MARK: - Helpers
 
-    func formatCents(_ cents: Int) -> String {
+    func formatCents(_ cents: Int, currency: String? = nil) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
-        formatter.currencyCode = manager.primaryCurrency
+        formatter.currencyCode = currency ?? totalsCurrency
         if let formatted = formatter.string(from: Decimal(cents) / 100 as NSDecimalNumber) {
             return formatted
         }
@@ -1347,24 +1340,6 @@ extension DashboardView {
         }
 
         quickConnectProvider = provider
-    }
-
-    private var refreshButtonLabel: String {
-        guard let lastUpdated = manager.lastUpdated else { return "Refresh" }
-
-        let elapsed = max(0, Int(Date().timeIntervalSince(lastUpdated)))
-        switch elapsed {
-        case ..<5:
-            return "Now"
-        case ..<60:
-            return "\(elapsed)s"
-        case ..<3600:
-            return "\(elapsed / 60)m"
-        case ..<86400:
-            return "\(elapsed / 3600)h"
-        default:
-            return "\(elapsed / 86400)d"
-        }
     }
 
     private func dashboardBottomPadding(safeAreaBottom: CGFloat) -> CGFloat {

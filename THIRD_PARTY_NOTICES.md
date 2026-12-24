@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-SaneSales is developed by SaneApps and licensed under PolyForm Shield 1.0.0.
+SaneSales is developed by SaneApps and licensed under the MIT License.
 This file documents third-party software used by SaneSales and required attribution.
 
 ## Direct dependencies

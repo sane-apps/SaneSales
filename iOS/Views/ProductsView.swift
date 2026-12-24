@@ -88,8 +88,13 @@ struct ProductsView: View {
                             emptyProductsState(widthClass: widthClass)
                         } else {
                             ScrollView {
-                                VStack(spacing: 12) {
+                                VStack(spacing: DashboardView.DashboardLayout.sectionSpacing) {
                                     productsOverview(widthClass)
+
+                                    if let note = manager.otherCurrencyNote(filteredBy: nil) {
+                                        OtherCurrencyNote(text: note)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                    }
 
                                     if !manager.hasLiveProviderAccess && !hasRevenueBreakdown {
                                         noSalesCallout
@@ -111,8 +116,8 @@ struct ProductsView: View {
                                         }
                                     }
                                 }
-                                .padding(.horizontal, widthClass == .compact ? 16 : 20)
-                                .padding(.top, 12)
+                                .padding(.horizontal, 16)
+                                .padding(.top, SalesControlMetrics.contentTopPadding)
                                 .padding(.bottom, productsBottomPadding(safeAreaBottom: proxy.safeAreaInsets.bottom))
                                 .frame(minHeight: proxy.size.height, alignment: .top)
                             }
@@ -122,10 +127,7 @@ struct ProductsView: View {
             }
             .navigationTitle("Products")
             #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
-                .safeAreaInset(edge: .bottom) {
-                    Color.clear.frame(height: SaneSalesIOSChrome.floatingTabBarClearance)
-                }
+                .salesTitleBar()
             #endif
                 .refreshable {
                     await manager.refresh()
@@ -229,12 +231,12 @@ struct ProductsView: View {
                     VStack(spacing: 16) {
                         donutChart(widthClass)
                             .frame(height: widthClass == .compact ? 144 : 220)
-                            .padding(.horizontal, widthClass == .compact ? 8 : 14)
-                            .padding(.top, widthClass == .compact ? 8 : 14)
+                            .padding(.horizontal, widthClass == .compact ? 10 : 14)
+                            .padding(.top, widthClass == .compact ? 10 : 14)
 
                         customLegend
-                            .padding(.horizontal, widthClass == .compact ? 8 : 14)
-                            .padding(.bottom, widthClass == .compact ? 8 : 14)
+                            .padding(.horizontal, widthClass == .compact ? 10 : 14)
+                            .padding(.bottom, widthClass == .compact ? 10 : 14)
                     }
                 }
             }
@@ -282,10 +284,10 @@ struct ProductsView: View {
 
     @ViewBuilder
     private func donutCenter(_ widthClass: WidthClass) -> some View {
-        let useCompactAmount = compactChartLayout || widthClass == .compact
         let titleSize: CGFloat = widthClass == .compact ? 10 : (compactChartLayout ? 11 : 12)
         let amountSize: CGFloat = widthClass == .compact ? 15 : (compactChartLayout ? 18 : 20)
-        let centerWidth: CGFloat = widthClass == .compact ? 88 : (compactChartLayout ? 110 : 132)
+        // Narrower than the hole in the ring, so the amount never runs over the colors.
+        let centerWidth: CGFloat = widthClass == .compact ? 62 : (compactChartLayout ? 100 : 92)
 
         if let selected = selectedProduct {
             VStack(spacing: 2) {
@@ -294,7 +296,7 @@ struct ProductsView: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                Text(useCompactAmount ? compactChartAmount(selected.revenue) : formatCents(selected.revenue))
+                Text(compactChartAmount(selected.revenue))
                     .font(.system(size: amountSize, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -311,7 +313,7 @@ struct ProductsView: View {
                 Text("Total")
                     .font(.system(size: titleSize, weight: .medium))
                     .foregroundStyle(Color.textMuted)
-                Text(useCompactAmount ? compactChartAmount(totalRevenue) : formatCents(totalRevenue))
+                Text(compactChartAmount(totalRevenue))
                     .font(.system(size: amountSize, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -325,7 +327,7 @@ struct ProductsView: View {
     private var customLegend: some View {
         VStack(spacing: 0) {
             ForEach(Array(scopedMetrics.productBreakdown.enumerated()), id: \.element.id) { index, product in
-                if index > 0 { GlassDivider() }
+                if index > 0 { GlassDivider(leading: 28).padding(.trailing, 4) }
                 Button {
                     withAnimation(.spring(response: 0.3)) {
                         if selectedProduct?.id == product.id {
@@ -343,13 +345,13 @@ struct ProductsView: View {
                         Text(product.productName)
                             .font(.saneSubheadline)
                             .lineLimit(1)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(.white)
 
                         Spacer()
 
                         Text(formatCents(product.revenue))
                             .font(.saneSubheadlineBold)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(.white)
                     }
                     .frame(minHeight: 40)
                     .padding(.horizontal, 4)
@@ -400,10 +402,10 @@ struct ProductsView: View {
         return nil
     }
 
-    private func formatCents(_ cents: Int) -> String {
+    private func formatCents(_ cents: Int, currency: String? = nil) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
-        formatter.currencyCode = manager.primaryCurrency
+        formatter.currencyCode = currency ?? manager.primaryCurrency
         return formatter.string(from: Decimal(cents) / 100 as NSDecimalNumber) ?? "$\(cents / 100)"
     }
 
@@ -459,11 +461,13 @@ struct ProductsView: View {
                     Text(title)
                         .font(.system(size: widthClass == .compact ? 28 : 32, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
 
                     Text(message)
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: 560)
                 }
 
@@ -472,27 +476,33 @@ struct ProductsView: View {
                         emptyStateDetailRow(detail)
                     }
                 }
-                .frame(maxWidth: 520, alignment: .leading)
+                .frame(maxWidth: 520)
 
                 if !isConnected {
-                    Text("Choose the store you already use. SaneSales will pull in your catalog first, then the revenue breakdown fills in.")
+                    Text("Choose your store. Your catalog loads first, then your revenue.")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 520)
 
-                    emptyStateProviderActions(widthClass: widthClass)
+                    emptyStateProviderActions
                 } else {
-                    HStack(spacing: 10) {
-                        Button(manager.hasLiveProviderAccess ? "Refresh Data" : "Reload Demo") {
+                    EmptyStateButtonRow {
+                        Button {
                             Task { await manager.refresh() }
+                        } label: {
+                            Text(manager.hasLiveProviderAccess ? "Refresh Data" : "Reload Demo")
+                                .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(SaneActionButtonStyle(prominent: true))
+                        .buttonStyle(SaneActionButtonStyle(prominent: true, expandsHorizontally: true))
 
-                        Button(manager.hasLiveProviderAccess ? "Check Provider" : "Open Settings") {
+                        Button {
                             queueSettingsRoute(for: manager.connectedProviders.first)
+                        } label: {
+                            Text(manager.hasLiveProviderAccess ? "Check Provider" : "Open Settings")
+                                .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(SaneActionButtonStyle())
+                        .buttonStyle(SaneActionButtonStyle(expandsHorizontally: true))
                     }
                 }
             }
@@ -508,10 +518,11 @@ struct ProductsView: View {
                     )
             )
 
-            Spacer()
+            Spacer(minLength: 16)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, 28)
+        .padding(.horizontal, 16)
+        .modifier(ScrollsWhenTooTall())
     }
 
     private func emptyProductsTitle(isConnected: Bool) -> String {
@@ -579,12 +590,8 @@ struct ProductsView: View {
         }
     }
 
-    private func emptyStateProviderActions(widthClass: WidthClass) -> some View {
-        let columns = widthClass == .compact
-            ? [GridItem(.flexible())]
-            : [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]
-
-        return LazyVGrid(columns: columns, spacing: 10) {
+    private var emptyStateProviderActions: some View {
+        EmptyStateButtonRow {
             ForEach([SalesProviderType.lemonSqueezy, .gumroad, .stripe], id: \.self) { provider in
                 Button {
                     queueSettingsRoute(for: provider)
@@ -594,17 +601,15 @@ struct ProductsView: View {
                             .foregroundStyle(provider.brandColor)
                         Text(provider.displayName)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.72)
                         Image(systemName: "arrow.up.right")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(.white)
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(SaneActionButtonStyle(prominent: provider == .lemonSqueezy))
+                .buttonStyle(SaneActionButtonStyle(prominent: provider == .lemonSqueezy, expandsHorizontally: true))
             }
         }
-        .frame(maxWidth: 620)
     }
 
     private func emptyStateDetailRow(_ text: String) -> some View {
@@ -637,7 +642,7 @@ struct ProductsView: View {
         GlassSection("Catalog", icon: "square.grid.2x2", iconColor: .blue) {
             VStack(spacing: 0) {
                 ForEach(Array(sortedProducts.enumerated()), id: \.element.id) { index, product in
-                    if index > 0 { GlassDivider() }
+                    if index > 0 { GlassDivider(leading: 70) }
                     productRow(product)
                 }
             }
@@ -646,6 +651,7 @@ struct ProductsView: View {
 
     private func productRow(_ product: Product) -> some View {
         let scopedSales = productSalesByName[product.name]
+        let otherSales = scopedSales == nil ? otherCurrencySales(of: product) : nil
 
         return HStack(spacing: 12) {
             // Thumbnail
@@ -697,9 +703,13 @@ struct ProductsView: View {
 
             // Revenue + Stats
             VStack(alignment: .trailing, spacing: 4) {
-                Text(scopedSales.map { formatCents($0.revenue) } ?? product.displayPrice)
-                    .font(.subheadline.weight(.bold))
-                Text(productRowDetailText(for: product, scopedSales: scopedSales))
+                // Only money earned belongs here. The price is already under the name.
+                if let revenue = scopedSales.map({ formatCents($0.revenue) }) ?? otherSales?.revenue {
+                    Text(revenue)
+                        .font(.saneSubheadlineBold)
+                }
+                Text(productRowDetailText(for: product, scopedSales: scopedSales, otherSales: otherSales))
+                    .multilineTextAlignment(.trailing) // It wraps on a small iPhone.
                     .font(.saneCallout)
                     .foregroundStyle(Color.textMuted)
             }
@@ -709,7 +719,21 @@ struct ProductsView: View {
         .opacity(manager.hasLiveProviderAccess || scopedSales != nil ? 1.0 : 0.78)
     }
 
-    private func productRowDetailText(for product: Product, scopedSales: ProductSales?) -> String {
+    /// Sales of a product nobody has bought in the main currency, in the currency it sells in most.
+    private func otherCurrencySales(of product: Product) -> (revenue: String, orderCount: Int)? {
+        let paid = manager.planScopedOrders.filter {
+            $0.status == .paid && $0.provider == product.provider && $0.productName == product.name
+        }
+        guard let code = paid.mainCurrency else { return nil }
+        let counted = paid.inCurrency(code)
+        return (formatCents(counted.reduce(0) { $0 + $1.netTotal }, currency: code), counted.count)
+    }
+
+    private func productRowDetailText(
+        for product: Product,
+        scopedSales: ProductSales?,
+        otherSales: (revenue: String, orderCount: Int)?
+    ) -> String {
         if let scopedSales {
             if manager.hasLiveProviderAccess || manager.isDemoModeActive {
                 return "\(scopedSales.orderCount) \(scopedSales.orderCount == 1 ? "sale" : "sales")"
@@ -717,11 +741,21 @@ struct ProductsView: View {
             return "\(scopedSales.orderCount) \(scopedSales.orderCount == 1 ? "sale today" : "sales today")"
         }
 
-        if manager.hasLiveProviderAccess, let totalSales = product.totalSales {
-            return "\(totalSales) lifetime"
+        if let otherSales {
+            return "\(otherSales.orderCount) \(otherSales.orderCount == 1 ? "sale" : "sales"), not in total"
+        }
+
+        if manager.hasLiveProviderAccess, let totalSales = product.totalSales, totalSales > 0 {
+            return "\(totalSales) lifetime \(totalSales == 1 ? "sale" : "sales")"
         }
 
         if manager.hasLiveProviderAccess || manager.isDemoModeActive {
+            // Stripe names a payment by its description, so its sales often can't be tied to a product.
+            if product.provider == .stripe,
+               manager.planScopedOrders.contains(where: { $0.provider == .stripe && $0.status == .paid })
+            {
+                return "No matching sales"
+            }
             return "No sales yet"
         }
         return "No sales today"

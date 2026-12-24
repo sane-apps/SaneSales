@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SaneUI
 import SwiftUI
 
@@ -48,7 +49,16 @@ enum SaneSalesContextMenu {
             settingsKeyEquivalent: ""
         )
 
+        // The shared menu always adds License. The App Store build has no License tab to open.
+        #if APP_STORE
+            removeLicenseItem(from: menu, action: actions.license)
+        #endif
+
         return menu
+    }
+
+    static func removeLicenseItem(from menu: NSMenu, action: Selector) {
+        menu.items.filter { $0.action == action }.forEach(menu.removeItem)
     }
 }
 
@@ -57,15 +67,23 @@ final class MenuBarManager: NSObject {
     private var statusItem: NSStatusItem?
     private weak var salesManager: SalesManager?
     private var showRevenue: Bool
+    private var dayChange: AnyCancellable?
 
     init(salesManager: SalesManager, showRevenue: Bool) {
         self.salesManager = salesManager
         self.showRevenue = showRevenue
         super.init()
         setupMenuBar()
+        // Without this the menu bar kept showing yesterday's total after midnight.
+        dayChange = NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated { self?.updateTitle() }
+            }
     }
 
     func tearDown() {
+        dayChange = nil
         if let statusItem {
             NSStatusBar.system.removeStatusItem(statusItem)
         }
@@ -97,8 +115,9 @@ final class MenuBarManager: NSObject {
         guard let button = statusItem?.button else { return }
 
         if showRevenue, let manager = salesManager {
-            let revenue = Double(manager.metrics.todayRevenue) / 100.0
-            button.title = String(format: " $%.2f", revenue)
+            let currency = manager.primaryCurrency
+            let revenue = Decimal(SalesMetrics.revenueToday(from: manager.orders, currency: currency)) / 100
+            button.title = " " + revenue.formatted(.currency(code: currency))
         } else {
             button.title = ""
         }
@@ -187,7 +206,7 @@ final class MenuBarManager: NSObject {
     }
 
     @objc private func menuOpenLicense() {
-        SettingsTabNavigationStorage.shared.requestShowSettingsTab(.license)
+        SettingsTabNavigationStorage.shared.requestShowSettingsTab(.licenseOrGeneral)
     }
 
     @objc private func menuOpenAbout() {

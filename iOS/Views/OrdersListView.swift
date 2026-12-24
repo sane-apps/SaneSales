@@ -91,12 +91,16 @@ struct OrdersListView: View {
     }
 
     private var shouldShowOrdersOverview: Bool {
-        manager.isLoading || manager.isConnected || hasOrders || hasLockedHistory
+        // Keep the filters reachable when a date or provider excludes every cached order.
+        manager.isLoading || manager.isConnected || !manager.orders.isEmpty
     }
 
     private var shouldShowSearch: Bool {
         hasOrders || !searchText.isEmpty
     }
+
+    /// Short enough for the narrow iPad and Mac toolbar fields and a small iPhone.
+    private let searchPrompt = "Search orders"
 
     private var emptyOrdersCopy: OrdersEmptyStateCopy {
         if isProviderFilterBlockingResults {
@@ -184,22 +188,18 @@ struct OrdersListView: View {
                         }
                         ordersContent(widthClass)
                     }
+                    .padding(.top, SalesControlMetrics.contentTopPadding)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
             }
 
             Group {
                 if shouldShowSearch {
-                    content.searchable(text: $searchText, prompt: manager.hasLiveProviderAccess ? "Search customers, products, or order IDs" : "Search today's customers or products")
+                    content.searchable(text: $searchText, prompt: searchPrompt)
                 } else {
                     content
                 }
             }
-            #if os(iOS)
-            .safeAreaInset(edge: .bottom) {
-                Color.clear.frame(height: SaneSalesIOSChrome.floatingTabBarClearance)
-            }
-            #endif
             .navigationTitle("Orders")
             .refreshable {
                 await manager.refresh()
@@ -217,7 +217,7 @@ struct OrdersListView: View {
                 enforceOrdersRange()
             }
             #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
+            .salesTitleBar()
             #endif
             .navigationDestination(for: String.self) { orderId in
                 if let order = manager.orders.first(where: { $0.id == orderId }) {
@@ -258,28 +258,25 @@ struct OrdersListView: View {
                 if searchText.isEmpty {
                     emptyOrdersState(widthClass: widthClass)
                 } else {
-                    ContentUnavailableView.search(text: searchText)
+                    NoSearchResults(query: searchText)
                 }
             } else {
                 List {
                     ForEach(groupedOrders, id: \.0) { section, orders in
-                        Section {
-                            ForEach(orders) { order in
-                                NavigationLink(value: order.id) {
-                                    OrderRow(order: order)
-                                }
-                                .listRowBackground(orderRowBackground)
+                        OrderSectionTitle(section.rawValue)
+                        ForEach(orders) { order in
+                            NavigationLink(value: order.id) {
+                                OrderRow(order: order)
                             }
-                        } header: {
-                            Text(section.rawValue)
-                                .font(.saneSectionHeader)
-                                .foregroundStyle(Color.textMuted)
-                                .textCase(nil)
+                            .orderCardRow(background: orderRowBackground)
                         }
                     }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
+                .modifier(CompactOrderSections())
+                // A new range or store starts at the top, not at the old scroll position.
+                .id("\(selectedRange.rawValue) \(String(describing: providerFilter))")
             }
         }
     }
@@ -304,9 +301,7 @@ struct OrdersListView: View {
                 }
             #endif
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
+        .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(Color.salesPanel)
@@ -351,7 +346,7 @@ struct OrdersListView: View {
 
                 if !hasLockedHistory {
                     ordersFilterControls(.regular)
-                        .frame(maxWidth: 420, alignment: .trailing)
+                        .frame(maxWidth: 520, alignment: .trailing)
                 }
             }
 
@@ -447,15 +442,8 @@ struct OrdersListView: View {
                     .foregroundStyle(Color.textMuted)
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.salesControlSurface)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Color.salesPanelStroke, lineWidth: 1)
-                    )
-            )
+            .frame(height: SalesControlMetrics.rowHeight)
+            .background(SalesControlBackground())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("orders.providerMenu")
@@ -475,8 +463,6 @@ struct OrdersListView: View {
                 if canFilterProviders {
                     providerFilterControl
                         .frame(maxWidth: 220)
-                } else if let provider = manager.connectedProviders.first {
-                    ProviderBadge(provider: provider, fillsAvailableWidth: false)
                 }
                 timeRangePicker(for: widthClass)
             }
@@ -549,61 +535,52 @@ struct OrdersListView: View {
                 if searchText.isEmpty {
                     emptyOrdersState(widthClass: widthClass)
                 } else {
-                    ContentUnavailableView.search(text: searchText)
+                    NoSearchResults(query: searchText)
                 }
             } else {
                 List {
                     ForEach(groupedOrders, id: \.0) { section, orders in
-                        Section {
-                            ForEach(orders) { order in
-                                NavigationLink(value: order.id) {
-                                    OrderRow(order: order)
-                                }
-                                .listRowBackground(orderRowBackground)
+                        OrderSectionTitle(section.rawValue)
+                        ForEach(orders) { order in
+                            NavigationLink(value: order.id) {
+                                OrderRow(order: order)
                             }
-                        } header: {
-                            Text(section.rawValue)
-                                .font(.saneSectionHeader)
-                                .foregroundStyle(Color.textMuted)
-                                .textCase(nil)
+                            .orderCardRow(background: orderRowBackground)
                         }
                     }
 
                     if hasLockedHistory && widthClass != .compact {
-                        Section {
-                            Button {
-                                showOrderHistoryUpsell(event: "order_history_locked_tap")
-                            } label: {
-                                HStack(spacing: 10) {
-                                    Image(systemName: "lock.fill")
-                                        .foregroundStyle(.teal)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("Showing today’s \(displayedOrders.count) orders")
-                                            .font(.saneSubheadlineBold)
-                                            .foregroundStyle(.primary)
-                                        Text("Connect a live store for custom date ranges, \(lockedHistoryCount) older \(lockedHistoryCount == 1 ? "order" : "orders"), deeper search, and export.")
-                                            .font(.saneCallout)
-                                            .foregroundStyle(Color.textMuted)
-                                    }
-                                    Spacer()
-                                    Text(licenseService.displayPriceLabel)
+                        OrderSectionTitle("Older Orders • Pro")
+                        Button {
+                            showOrderHistoryUpsell(event: "order_history_locked_tap")
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "lock.fill")
+                                    .foregroundStyle(.teal)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Showing today’s \(displayedOrders.count) orders")
                                         .font(.saneSubheadlineBold)
-                                        .foregroundStyle(.teal)
+                                        .foregroundStyle(.white)
+                                    Text("Connect a live store for custom date ranges, \(lockedHistoryCount) older \(lockedHistoryCount == 1 ? "order" : "orders"), deeper search, and export.")
+                                        .font(.saneCallout)
+                                        .foregroundStyle(Color.textMuted)
                                 }
-                                .padding(.vertical, 8)
+                                Spacer()
+                                Text(licenseService.displayPriceLabel)
+                                    .font(.saneSubheadlineBold)
+                                    .foregroundStyle(.teal)
                             }
-                            .buttonStyle(.plain)
-                            .listRowBackground(orderRowBackground)
-                        } header: {
-                            Text("Older Orders • Pro")
-                                .font(.saneSectionHeader)
-                                .foregroundStyle(Color.textMuted)
-                                .textCase(nil)
+                            .padding(.vertical, 8)
                         }
+                        .buttonStyle(.plain)
+                        .orderCardRow(background: orderRowBackground)
                     }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
+                .modifier(CompactOrderSections())
+                // A new range or store starts at the top, not at the old scroll position.
+                .id("\(selectedRange.rawValue) \(String(describing: providerFilter))")
             }
         }
     }
@@ -645,6 +622,7 @@ struct OrdersListView: View {
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: 540)
                 }
 
@@ -653,24 +631,27 @@ struct OrdersListView: View {
                         emptyStateDetailRow(detail)
                     }
                 }
-                .frame(maxWidth: 520, alignment: .leading)
+                .frame(maxWidth: 520)
 
                 if manager.connectedProviders.isEmpty {
-                    Text("Choose the store you already use. SaneSales will sync today's orders after you connect it.")
+                    Text("Choose your store. Today's orders appear once it's connected.")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 520)
 
-                    emptyStateProviderActions(widthClass: widthClass)
+                    emptyStateProviderActions
                 } else {
-                    HStack(spacing: 10) {
-                        Button("Refresh Now") {
+                    EmptyStateButtonRow {
+                        Button {
                             Task { await manager.refresh() }
+                        } label: {
+                            Text("Refresh Now")
+                                .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(SaneActionButtonStyle(prominent: true))
+                        .buttonStyle(SaneActionButtonStyle(prominent: true, expandsHorizontally: true))
 
-                        Button(emptyOrdersCopy.secondaryActionTitle) {
+                        Button {
                             if emptyOrdersCopy.secondaryActionTitle == "Show All Orders" {
                                 withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                                     selectedRange = .allTime
@@ -683,8 +664,11 @@ struct OrdersListView: View {
                             } else {
                                 queueSettingsRoute(for: manager.connectedProviders.first)
                             }
+                        } label: {
+                            Text(emptyOrdersCopy.secondaryActionTitle)
+                                .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(SaneActionButtonStyle())
+                        .buttonStyle(SaneActionButtonStyle(expandsHorizontally: true))
                     }
                 }
             }
@@ -700,18 +684,15 @@ struct OrdersListView: View {
                     )
             )
 
-            Spacer()
+            Spacer(minLength: 16)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, 28)
+        .padding(.horizontal, 16)
+        .modifier(ScrollsWhenTooTall())
     }
 
-    private func emptyStateProviderActions(widthClass: WidthClass) -> some View {
-        let columns = widthClass == .compact
-            ? [GridItem(.flexible())]
-            : [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]
-
-        return LazyVGrid(columns: columns, spacing: 10) {
+    private var emptyStateProviderActions: some View {
+        EmptyStateButtonRow {
             ForEach([SalesProviderType.lemonSqueezy, .gumroad, .stripe], id: \.self) { provider in
                 Button {
                     queueSettingsRoute(for: provider)
@@ -721,17 +702,15 @@ struct OrdersListView: View {
                             .foregroundStyle(provider.brandColor)
                         Text(provider.displayName)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.72)
                         Image(systemName: "arrow.up.right")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(.white)
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(SaneActionButtonStyle(prominent: provider == .lemonSqueezy))
+                .buttonStyle(SaneActionButtonStyle(prominent: provider == .lemonSqueezy, expandsHorizontally: true))
             }
         }
-        .frame(maxWidth: 620)
     }
 
     private func emptyStateDetailRow(_ text: String) -> some View {

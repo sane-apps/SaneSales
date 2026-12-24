@@ -1,6 +1,92 @@
 import SaneUI
 import SwiftUI
 
+extension View {
+    /// Order rows are cards: same side margins as the header card above, a small gap between
+    /// cards, and no list separators showing through the gaps.
+    func orderCardRow(background: some View) -> some View {
+        listRowBackground(background.padding(.horizontal, 16).padding(.vertical, 4))
+            .listRowInsets(EdgeInsets(top: 8, leading: 30, bottom: 8, trailing: 30))
+            .listRowSeparator(.hidden)
+    }
+}
+
+/// A date title that scrolls with its orders. A pinned list header let the rows show through it.
+struct OrderSectionTitle: View {
+    private let title: String
+
+    init(_ title: String) {
+        self.title = title
+    }
+
+    #if os(macOS)
+        // Mac lists add their own side margin.
+        private let side: CGFloat = 12
+    #else
+        private let side: CGFloat = 20
+    #endif
+
+    var body: some View {
+        Text(title)
+            .font(.saneSectionHeader)
+            .foregroundStyle(Color.textMuted)
+            .accessibilityAddTraits(.isHeader)
+            .listRowInsets(EdgeInsets(top: 14, leading: side, bottom: 6, trailing: side))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+}
+
+/// Keeps each row as tall as its content, with no blank strip above the first title.
+struct CompactOrderSections: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+            content
+                .environment(\.defaultMinListRowHeight, 0)
+                .contentMargins(.top, 0, for: .scrollContent)
+        #else
+            content
+                .environment(\.defaultMinListRowHeight, 0)
+        #endif
+    }
+}
+
+/// Keeps an empty-state card centered, and lets it scroll when the screen is too short for it.
+struct ScrollsWhenTooTall: ViewModifier {
+    func body(content: Content) -> some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+    }
+}
+
+/// Buttons side by side, or stacked at one shared width when the screen is too narrow for a row.
+/// Labels use `frame(maxWidth: .infinity)` so each one fills that shared width.
+struct EmptyStateButtonRow<Buttons: View>: View {
+    @ViewBuilder let buttons: Buttons
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { buttons.fixedSize() }
+            VStack(spacing: 10) { buttons }.fixedSize()
+        }
+    }
+}
+
+struct NoSearchResults: View {
+    let query: String
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("No Results for “\(query)”", systemImage: "magnifyingglass")
+        } description: {
+            Text("Check the spelling or try a new search.")
+                .foregroundStyle(Color.textMuted)
+        }
+    }
+}
+
 struct OrderRow: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(SalesManager.self) private var manager
@@ -39,7 +125,7 @@ struct OrderRow: View {
                 Text(order.displayTotal)
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(order.isRefunded ? Color.salesWarning : Color.primary)
+                    .foregroundStyle(order.isRefunded ? Color.salesWarning : Color.white)
                 Text(secondaryTimestamp)
                     .font(.system(size: 12, weight: .medium))
                     .monospacedDigit()

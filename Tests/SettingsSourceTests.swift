@@ -1,10 +1,73 @@
+#if os(macOS)
+    import AppKit
+#endif
 import Foundation
 import SaneUI
+import SwiftUI
 import Testing
 
 @testable import SaneSales
 
 struct SettingsSourceTests {
+    #if os(macOS)
+    @Test("Date buttons: equal widths with room, equal spacing when tight, never less than the label")
+    func dateButtonsStayEven() {
+        let ideal: [CGFloat] = [60, 40, 48, 40, 75]
+        #expect(EvenSegmentsLayout.widths(ideal: ideal, available: 400) == [80, 80, 80, 80, 80])
+
+        let tight = EvenSegmentsLayout.widths(ideal: ideal, available: 303)
+        #expect(zip(tight, ideal).allSatisfy { abs(($0 - $1) - 8) < 0.001 })
+
+        #expect(EvenSegmentsLayout.widths(ideal: ideal, available: 100) == ideal)
+    }
+
+    @Test("Date buttons keep every label whole on the narrowest screen, locked or not", arguments: [false, true])
+    @MainActor
+    func dateButtonsFitNarrowScreens(locked: Bool) {
+        let picker = SalesDateRangePicker(
+            scope: "orders", selectedRange: .custom, isRangeLocked: { _ in locked }, onSelect: { _ in }
+        )
+        // 375-point iPhone, less the screen and card margins.
+        let size = NSHostingController(rootView: picker).sizeThatFits(in: CGSize(width: 311, height: 200))
+        #expect(size.width <= 311)
+        #expect(size.height == SalesControlMetrics.rowHeight)
+    }
+
+    @Test("App Store menus drop the License item and keep the rest")
+    @MainActor
+    func appStoreMenuDropsLicenseItem() {
+        let menu = NSMenu()
+        let license = Selector(("openLicense:"))
+        menu.addItem(withTitle: "Settings...", action: Selector(("openSettings:")), keyEquivalent: "")
+        menu.addItem(withTitle: "License...", action: license, keyEquivalent: "")
+        menu.addItem(withTitle: "Quit", action: Selector(("quit:")), keyEquivalent: "")
+        SaneSalesContextMenu.removeLicenseItem(from: menu, action: license)
+        #expect(menu.items.map(\.title) == ["Settings...", "Quit"])
+    }
+    #endif
+
+    @Test("Mac App Store build has no License tab because there is nothing to buy or restore")
+    func macAppStoreBuildHidesLicenseTab() throws {
+        let source = try String(
+            contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("macOS/SaneSalesSettingsMacView.swift"),
+            encoding: .utf8
+        )
+        var storeLines: [Substring] = []
+        var directOnly = false
+        for line in source.split(separator: "\n") {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed == "#if !APP_STORE" { directOnly = true }
+            if !directOnly { storeLines.append(line) }
+            if directOnly, trimmed == "#endif" || trimmed == "#else" { directOnly = false }
+        }
+        let storeSource = storeLines.joined(separator: "\n")
+        #expect(source.contains("LicenseSettingsView("))
+        #expect(!storeSource.contains("LicenseSettingsView("))
+        #expect(!storeSource.contains("case license"))
+        #expect(!storeSource.contains("case .license"))
+    }
+
     @Test("macOS settings use shared SaneUI settings surfaces")
     func macSettingsUseSharedSaneUI() throws {
         let projectRoot = URL(fileURLWithPath: #filePath)
@@ -129,11 +192,11 @@ struct SettingsSourceTests {
 
         #expect(appSource.contains("final class SettingsTabNavigationStorage"))
         #expect(appSource.contains("SettingsTabNavigationStorage.shared.requestShowSettingsTab()"))
-        #expect(appSource.contains("SettingsTabNavigationStorage.shared.requestShowSettingsTab(.license)"))
+        #expect(appSource.contains("SettingsTabNavigationStorage.shared.requestShowSettingsTab(.licenseOrGeneral)"))
         #expect(appSource.contains("SettingsTabNavigationStorage.shared.requestShowSettingsTab(.about)"))
         #expect(!appSource.contains("DispatchQueue.main.asyncAfter(deadline: .now() + 0.1)"))
         #expect(menuSource.contains("SettingsTabNavigationStorage.shared.requestShowSettingsTab()"))
-        #expect(menuSource.contains("SettingsTabNavigationStorage.shared.requestShowSettingsTab(.license)"))
+        #expect(menuSource.contains("SettingsTabNavigationStorage.shared.requestShowSettingsTab(.licenseOrGeneral)"))
         #expect(menuSource.contains("SettingsTabNavigationStorage.shared.requestShowSettingsTab(.about)"))
         #expect(!menuSource.contains("DispatchQueue.main.asyncAfter(deadline: .now() + 0.15)"))
         #expect(contentSource.contains("SettingsTabNavigationStorage.shared.consumePendingRequest()"))
@@ -272,5 +335,48 @@ struct SettingsSourceTests {
         #expect(source.contains("run_widget_visual_proof!"))
         #expect(!source.contains("SaneSales customer UI proof: #{id}"))
         #expect(!source.contains("screenshots.fetch(index % screenshots.length)"))
+    }
+
+    @Test("iPhone tabs leave the tab bar space to the system")
+    func iPhoneTabsDoNotReserveTabBarSpaceTwice() throws {
+        let views = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("iOS/Views")
+
+        for file in ["DashboardView.swift", "OrdersListView.swift", "ProductsView.swift", "SettingsView.swift"] {
+            let source = try String(contentsOf: views.appendingPathComponent(file), encoding: .utf8)
+            #expect(!source.contains("floatingTabBarClearance"), "\(file) pads for the tab bar again, which draws a black band over the last rows")
+        }
+    }
+
+    @Test("The Mac welcome stays open until the customer finishes it")
+    func welcomeDoesNotCloseItself() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent("macOS/SaneSalesMacApp.swift"), encoding: .utf8)
+        #expect(source.contains("autoDismissOnPro: false"))
+    }
+
+    @Test("Connect sheet opens with its store, never empty")
+    func connectSheetIsItemDriven() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        for path in ["iOS/Views/SettingsView.swift", "macOS/SaneSalesSettingsMacView.swift"] {
+            let source = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+            #expect(source.contains(".sheet(item: $editingProvider"), "\(path)")
+        }
+    }
+
+    @Test("Order numbers show no thousands separator")
+    func orderNumbersAreVerbatim() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent("iOS/Views/OrderDetailView.swift"), encoding: .utf8)
+        #expect(source.contains("Text(verbatim: \"\\(orderNum)\")"))
+    }
+
+    @Test("The donate button never floats over sales figures")
+    func donateButtonStaysInTheSidebar() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent("iOS/Views/ContentView.swift"), encoding: .utf8)
+        #expect(!source.contains(".overlay(alignment: .bottomTrailing)"))
     }
 }

@@ -107,6 +107,15 @@ final class SalesManager {
     private var forcedProAccess = false
     private var demoModeAccess = false
     private var hasLoadedCachedData = false
+    /// Goes up whenever a newer refresh starts or the data it would fill is dropped, so a slow
+    /// answer can't bring back a disconnected store or replace the demo catalog.
+    private var refreshGeneration = 0
+    /// A disconnect dropped a running refresh, and the stores still connected need a new one.
+    private var needsRefreshAfterDisconnect = false
+    #if DEBUG
+        /// Unit tests set this to answer a refresh without the network.
+        var providersForTesting: [any SalesProvider]?
+    #endif
 
     /// Effective Pro-style UI access. Demo mode can show complete sample data, but it is not live provider access.
     var isPro: Bool = false {
@@ -162,11 +171,22 @@ final class SalesManager {
 
     /// Most common currency across all orders (falls back to store currency, then USD).
     var primaryCurrency: String {
-        guard !orders.isEmpty else {
-            return stores.first?.currency ?? "USD"
-        }
-        let counts = Dictionary(grouping: orders, by: \.currency).mapValues(\.count)
-        return counts.max(by: { $0.value < $1.value })?.key ?? "USD"
+        currency(filteredBy: nil)
+    }
+
+    /// The currency the totals of one store, or of all stores together, are counted in.
+    func currency(filteredBy provider: SalesProviderType?) -> String {
+        let store = stores.first { provider == nil || $0.provider == provider }
+        return allOrders(filteredBy: provider).mainCurrency ?? store?.currency.uppercased() ?? "USD"
+    }
+
+    /// Says what a total leaves out. Nil for the usual seller, whose sales all share one currency.
+    func otherCurrencyNote(filteredBy provider: SalesProviderType?, in interval: DateInterval? = nil) -> String? {
+        let currency = currency(filteredBy: provider)
+        let paid = planScopedOrders(filteredBy: provider, in: interval).filter { $0.status == .paid }
+        let left = paid.count - paid.inCurrency(currency).count
+        guard left > 0 else { return nil }
+        return "\(currency) sales only. \(left) \(left == 1 ? "order" : "orders") in other currencies not counted."
     }
 
     var connectedProviders: [SalesProviderType] {
@@ -199,7 +219,7 @@ final class SalesManager {
     }
 
     var planScopedMetrics: SalesMetrics {
-        SalesMetrics.compute(from: planScopedOrders)
+        SalesMetrics.compute(from: planScopedOrders, currency: primaryCurrency)
     }
 
     func allOrders(filteredBy provider: SalesProviderType?, in interval: DateInterval? = nil) -> [Order] {
@@ -240,7 +260,7 @@ final class SalesManager {
         let source = scopedToPlan
             ? planScopedOrders(filteredBy: provider, in: interval)
             : allOrders(filteredBy: provider, in: interval)
-        return SalesMetrics.compute(from: source)
+        return SalesMetrics.compute(from: source, currency: currency(filteredBy: provider))
     }
 
     private func filtered(source: [Order], containedIn interval: DateInterval?) -> [Order] {
@@ -346,17 +366,21 @@ final class SalesManager {
         let provider = LemonSqueezyProvider(apiKey: normalizedKey)
         do {
             let valid = try await provider.validateAPIKey(normalizedKey)
+            // Cancel closed the sheet while the key was being checked: don't save it.
+            guard !Task.isCancelled else { return false }
             if valid {
                 exitDemoModeForLiveProviderConnection()
                 KeychainService.save(string: normalizedKey, account: KeychainService.lemonSqueezyAPIKey)
                 lemonSqueezyProvider = provider
                 isLemonSqueezyConnected = true
-                await refresh()
+                // The key is saved. Load its sales without holding the sheet open.
+                Task { await refresh() }
                 return true
             }
             error = .invalidAPIKey
             return false
         } catch {
+            guard !Task.isCancelled else { return false }
             self.error = error as? SalesAPIError ?? .networkError(underlying: error)
             return false
         }
@@ -388,17 +412,21 @@ final class SalesManager {
         let provider = GumroadProvider(apiKey: normalizedKey)
         do {
             let valid = try await provider.validateAPIKey(normalizedKey)
+            // Cancel closed the sheet while the key was being checked: don't save it.
+            guard !Task.isCancelled else { return false }
             if valid {
                 exitDemoModeForLiveProviderConnection()
                 KeychainService.save(string: normalizedKey, account: KeychainService.gumroadAPIKey)
                 gumroadProvider = provider
                 isGumroadConnected = true
-                await refresh()
+                // The key is saved. Load its sales without holding the sheet open.
+                Task { await refresh() }
                 return true
             }
             error = .invalidAPIKey
             return false
         } catch {
+            guard !Task.isCancelled else { return false }
             self.error = error as? SalesAPIError ?? .networkError(underlying: error)
             return false
         }
@@ -430,17 +458,21 @@ final class SalesManager {
         let provider = StripeProvider(apiKey: normalizedKey)
         do {
             let valid = try await provider.validateAPIKey(normalizedKey)
+            // Cancel closed the sheet while the key was being checked: don't save it.
+            guard !Task.isCancelled else { return false }
             if valid {
                 exitDemoModeForLiveProviderConnection()
                 KeychainService.save(string: normalizedKey, account: KeychainService.stripeAPIKey)
                 stripeProvider = provider
                 isStripeConnected = true
-                await refresh()
+                // The key is saved. Load its sales without holding the sheet open.
+                Task { await refresh() }
                 return true
             }
             error = .invalidAPIKey
             return false
         } catch {
+            guard !Task.isCancelled else { return false }
             self.error = error as? SalesAPIError ?? .networkError(underlying: error)
             return false
         }
@@ -459,85 +491,103 @@ final class SalesManager {
     // MARK: - Data Loading (Multi-Provider)
 
     func refresh() async {
+        guard let generation = beginRefresh() else { return }
+        // Its own task, so leaving the screen that asked for it can't cancel it halfway.
+        await Task { await loadFromProviders(generation: generation) }.value
+    }
+
+    /// Sets `isLoading` before anything waits, so a second caller sees that a refresh is running.
+    private func beginRefresh() -> Int? {
         reevaluateProAccess()
 
         let demoLaunch = isDemoModeActive || CommandLine.arguments.contains("--demo")
         if demoLaunch && !hasLiveProviderAccess {
             error = .proRequired(feature: "Live sales tracking")
             reloadWidgets()
-            return
+            return nil
         }
         if demoLaunch {
             // Paid or forced access must not replace the sample catalog with a live fetch.
             DemoData.loadInto(manager: self, connectedProviders: demoConnectedProviders())
             error = nil
-            return
+            return nil
         }
 
         guard isAnyConnected else {
             error = .noAPIKey
-            return
+            return nil
         }
 
         guard hasLiveProviderAccess else {
             error = .proRequired(feature: "Live sales tracking")
             reloadWidgets()
-            return
+            return nil
         }
 
+        refreshGeneration += 1
+        needsRefreshAfterDisconnect = false
         isLoading = true
         error = nil
+        return refreshGeneration
+    }
 
-        var allOrders: [Order] = []
-        var allProducts: [Product] = []
-        var allStores: [Store] = []
-
+    private func loadFromProviders(generation: Int) async {
         // Fetch from all connected providers concurrently
-        await withTaskGroup(of: ProviderResult.self) { group in
-            if let provider = lemonSqueezyProvider {
+        let providers = activeProviders
+        let results = await withTaskGroup(of: ProviderResult.self) { group in
+            for provider in providers {
                 group.addTask { await Self.fetchProvider(provider) }
             }
-            if let provider = gumroadProvider {
-                group.addTask { await Self.fetchProvider(provider) }
-            }
-            if let provider = stripeProvider {
-                group.addTask { await Self.fetchProvider(provider) }
-            }
-
+            var results: [ProviderResult] = []
             for await result in group {
-                allOrders.append(contentsOf: result.orders)
-                allProducts.append(contentsOf: result.products)
-                if let store = result.store { allStores.append(store) }
-                if let err = result.error {
-                    // Store first error but don't stop other providers
-                    if self.error == nil {
-                        self.error = err
-                    }
-                }
+                results.append(result)
             }
+            return results
         }
 
-        // Sort orders newest first
-        allOrders.sort { $0.createdAt > $1.createdAt }
+        guard generation == refreshGeneration else { return }
 
-        guard !allOrders.isEmpty || !allProducts.isEmpty || !allStores.isEmpty || error == nil else {
+        error = results.compactMap(\.error).first
+
+        guard results.contains(where: { $0.error == nil }) else {
             // A total provider failure should not wipe usable offline history.
             isLoading = false
             reloadWidgets()
             return
         }
 
-        orders = allOrders
-        products = allProducts
-        stores = allStores
-        metrics = SalesMetrics.compute(from: allOrders)
-        lastUpdated = Date()
+        let merged = LoadedSales(orders: orders, products: products, stores: stores).updated(with: results)
+        let refreshedAt = Date()
+        orders = merged.orders
+        products = merged.products
+        stores = merged.stores
+        metrics = SalesMetrics.compute(from: merged.orders)
+        lastUpdated = refreshedAt
 
-        await cache.cacheSalesData(orders: allOrders, products: allProducts, stores: allStores)
-        SharedStore.writeSalesSnapshot(from: allOrders)
+        // A store that failed keeps its old orders, which may still hold amounts from before 1.3.14.
+        await cache.cacheSalesData(
+            orders: merged.orders, products: merged.products, stores: merged.stores,
+            amountsAreCurrent: results.allSatisfy { $0.error == nil }
+        )
+        guard generation == refreshGeneration else { return }
+        SharedStore.writeSalesSnapshot(from: merged.orders, lastUpdated: refreshedAt)
 
         isLoading = false
         reloadWidgets()
+    }
+
+    private var activeProviders: [any SalesProvider] {
+        #if DEBUG
+            if let providersForTesting { return providersForTesting }
+        #endif
+        let connected: [(any SalesProvider)?] = [lemonSqueezyProvider, gumroadProvider, stripeProvider]
+        return connected.compactMap(\.self)
+    }
+
+    /// Drops the answer of a refresh that is still running.
+    func discardRunningRefresh() {
+        refreshGeneration += 1
+        isLoading = false
     }
 
     private func allowProviderConnection(_ provider: SalesProviderType) -> Bool {
@@ -562,7 +612,7 @@ final class SalesManager {
 
     /// Fetch all data from a single provider. Runs off MainActor.
     private nonisolated static func fetchProvider(_ provider: any SalesProvider) async -> ProviderResult {
-        var result = ProviderResult()
+        var result = ProviderResult(provider: provider.providerType)
         do {
             async let fetchedOrders = provider.fetchAllOrders()
             async let fetchedProducts = provider.fetchProducts()
@@ -598,6 +648,8 @@ final class SalesManager {
     // MARK: - Helpers
 
     private func removeProviderData(for provider: SalesProviderType) async {
+        if isLoading { needsRefreshAfterDisconnect = true }
+        discardRunningRefresh()
         orders.removeAll { $0.provider == provider }
         products.removeAll { $0.provider == provider }
         stores.removeAll { $0.provider == provider }
@@ -606,12 +658,20 @@ final class SalesManager {
             clearLoadedSalesData()
             await cache.clearCache()
         } else {
-            await cache.cacheSalesData(orders: orders, products: products, stores: stores)
-            SharedStore.writeSalesSnapshot(from: orders)
+            let generation = refreshGeneration
+            let syncedAt = lastUpdated ?? Date()
+            await cache.cacheSalesData(
+                orders: orders, products: products, stores: stores, updatedAt: syncedAt, amountsAreCurrent: false
+            )
+            guard generation == refreshGeneration else { return }
+            SharedStore.writeSalesSnapshot(from: orders, lastUpdated: syncedAt)
+            if needsRefreshAfterDisconnect { await refresh() }
         }
     }
 
     private func clearLoadedSalesData() {
+        discardRunningRefresh()
+        needsRefreshAfterDisconnect = false
         orders = []
         products = []
         stores = []
@@ -629,7 +689,11 @@ final class SalesManager {
                 guard self.hasLiveProviderAccess, !self.isShowingDemoData else { return }
                 orders = cached
                 metrics = SalesMetrics.compute(from: cached)
-                SharedStore.writeSalesSnapshot(from: cached)
+                // Widgets and the watch show the age of the last sync, not of this launch.
+                if await cache.hasCurrentAmounts, let cachedAt = await cache.lastUpdated {
+                    guard self.hasLiveProviderAccess, !self.isShowingDemoData else { return }
+                    SharedStore.writeSalesSnapshot(from: cached, lastUpdated: cachedAt)
+                }
             }
             if let cached = await cache.loadCachedProducts() {
                 guard self.hasLiveProviderAccess, !self.isShowingDemoData else { return }
@@ -639,7 +703,8 @@ final class SalesManager {
                 guard self.hasLiveProviderAccess, !self.isShowingDemoData else { return }
                 stores = [cached]
             }
-            lastUpdated = await cache.lastUpdated
+            // Left empty for data saved by 1.3.13 or earlier, so the app refreshes it at launch.
+            lastUpdated = await cache.hasCurrentAmounts ? cache.lastUpdated : nil
         }
     }
 
@@ -671,6 +736,7 @@ final class SalesManager {
     // MARK: - Demo Mode
 
     func enableDemoMode() {
+        discardRunningRefresh()
         SalesStorage.preferences.set(true, forKey: "demo_mode")
         DemoData.loadInto(manager: self, connectedProviders: demoConnectedProviders())
         reloadWidgets()
@@ -678,6 +744,7 @@ final class SalesManager {
 
     func disableDemoMode() {
         SalesStorage.preferences.set(false, forKey: "demo_mode")
+        discardRunningRefresh()
 
         orders = []
         products = []
@@ -743,6 +810,7 @@ final class SalesManager {
     func resetForUITests() {
         guard SalesStorage.isIsolated else { return }
         Self.resetUITestPersistentState()
+        discardRunningRefresh()
 
         lemonSqueezyProvider = nil
         gumroadProvider = nil
@@ -774,6 +842,9 @@ final class SalesManager {
         #if canImport(WidgetKit)
             WidgetCenter.shared.reloadAllTimelines()
         #endif
+        #if os(iOS)
+            WatchSync.shared.sendLatest()
+        #endif
     }
 
     func demoConnectedProviders(
@@ -804,9 +875,36 @@ final class SalesManager {
 
 // MARK: - Provider Result
 
-private struct ProviderResult {
+struct ProviderResult: Sendable {
+    let provider: SalesProviderType
     var orders: [Order] = []
     var products: [Product] = []
     var store: Store?
     var error: SalesAPIError?
+}
+
+/// The sales on screen, and how a refresh changes them.
+struct LoadedSales {
+    var orders: [Order]
+    var products: [Product]
+    var stores: [Store]
+
+    /// Takes the new data of each store that answered. A store that failed keeps what it had, so a
+    /// short outage doesn't drop its sales from the totals. Stores no longer connected are left out.
+    func updated(with results: [ProviderResult]) -> LoadedSales {
+        var updated = LoadedSales(orders: [], products: [], stores: [])
+        for result in results {
+            if result.error == nil {
+                updated.orders += result.orders
+                updated.products += result.products
+                if let store = result.store { updated.stores.append(store) }
+            } else {
+                updated.orders += orders.filter { $0.provider == result.provider }
+                updated.products += products.filter { $0.provider == result.provider }
+                updated.stores += stores.filter { $0.provider == result.provider }
+            }
+        }
+        updated.orders.sort { $0.createdAt > $1.createdAt }
+        return updated
+    }
 }

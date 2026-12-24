@@ -177,7 +177,7 @@
         <ul>
             <li><strong>API Requests:</strong> Direct communication with LemonSqueezy, Gumroad, and Stripe to fetch your sales data</li>
             <li><strong>App Updates:</strong> Direct‑download macOS builds check for updates via Sparkle (can be disabled in Settings). App Store builds use Apple's update system. No personal content is transmitted.</li>
-            <li><strong>Usage counts:</strong> From version 1.3.13 the app sends no usage counts or analytics. The iPhone and iPad app and the Mac direct download are on 1.3.13 now. The Mac App Store version gets this change in its next update; until then, it and any older version still send a few anonymous counts, such as whether the app opened in Basic or Pro.</li>
+            <li><strong>Usage counts:</strong> From version 1.3.13 the app sends no usage counts or analytics. The current iPhone and iPad app and the current Mac direct download send none. The Mac App Store version gets this change in its next update; until then, it and any other version before 1.3.13 still send a few anonymous counts, such as whether the app opened in Basic or Pro, whether demo mode was started, and whether connecting a store worked.</li>
         </ul>
         <p>All API communication is encrypted (HTTPS). No sales data is sent to SaneApps servers.</p>
 
@@ -189,8 +189,9 @@
             <li><strong>LemonSqueezy API:</strong> To fetch your sales data (optional, only if you configure it)</li>
             <li><strong>Gumroad API:</strong> To fetch your sales data (optional, only if you configure it)</li>
             <li><strong>Stripe API:</strong> To fetch your sales data (optional, only if you configure it)</li>
-            <li><strong>SaneApps distribution service (website only):</strong> Counts clicks on the sanesales.com download and purchase buttons. The app sends nothing to it. These counts do not include your API keys, sales data, name, email address, page path or clicked URL.</li>
+            <li><strong>SaneApps distribution service:</strong> Counts clicks on the sanesales.com download and purchase buttons. App versions before 1.3.13, including the current Mac App Store version, also send it the few anonymous counts described above. From 1.3.13 the app sends nothing to it. These counts do not include your API keys, sales data, name, email address, page path or clicked URL.</li>
             <li><strong>Cloudflare Web Analytics (website only):</strong> The sanesales.com website uses cookie‑free aggregate traffic stats, such as page views and referrers. This applies to the website only, not the app.</li>
+            <li><strong>Google Fonts (website only):</strong> Pages load fonts from Google, which receives your IP address.</li>
         </ul>
 
         <h2>100% Transparent Code</h2>

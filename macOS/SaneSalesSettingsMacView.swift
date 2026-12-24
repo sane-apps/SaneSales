@@ -7,8 +7,20 @@ enum SaneSalesSettingsTab: String, SaneSettingsTab {
     case general = "General"
     case providers = "Providers"
     case data = "Data"
-    case license = "License"
+    // The App Store build is free with nothing to buy or restore, so it has no License tab.
+    #if !APP_STORE
+        case license = "License"
+    #endif
     case about = "About"
+
+    /// Where License links lead: the App Store build has no License tab, so they open General.
+    static var licenseOrGeneral: SaneSalesSettingsTab {
+        #if APP_STORE
+            return .general
+        #else
+            return .license
+        #endif
+    }
 
     var title: String {
         switch self {
@@ -18,8 +30,10 @@ enum SaneSalesSettingsTab: String, SaneSettingsTab {
             SaneSalesSettingsCopy.tabProvidersTitle
         case .data:
             SaneSalesSettingsCopy.tabDataTitle
-        case .license:
-            SaneSalesSettingsCopy.tabLicenseTitle
+        #if !APP_STORE
+            case .license:
+                SaneSalesSettingsCopy.tabLicenseTitle
+        #endif
         case .about:
             SaneSalesSettingsCopy.tabAboutTitle
         }
@@ -30,7 +44,9 @@ enum SaneSalesSettingsTab: String, SaneSettingsTab {
         case .general: "gearshape"
         case .providers: "link.circle.fill"
         case .data: "internaldrive"
-        case .license: "key.fill"
+        #if !APP_STORE
+            case .license: "key.fill"
+        #endif
         case .about: "info.circle"
         }
     }
@@ -43,8 +59,10 @@ enum SaneSalesSettingsTab: String, SaneSettingsTab {
             SaneSettingsIconSemantic.sync.color
         case .data:
             SaneSettingsIconSemantic.storage.color
-        case .license:
-            SaneSettingsIconSemantic.license.color
+        #if !APP_STORE
+            case .license:
+                SaneSettingsIconSemantic.license.color
+        #endif
         case .about:
             SaneSettingsIconSemantic.about.color
         }
@@ -64,6 +82,7 @@ struct SaneSalesMacSettingsView: View {
     @State private var editingProvider: SalesProviderType?
     @State private var newAPIKey = ""
     @State private var isValidating = false
+    @State private var keyCheck: Task<Void, Never>?
     @State private var showError = false
     @State private var errorTitle = ""
     @State private var errorMessage = ""
@@ -89,7 +108,7 @@ struct SaneSalesMacSettingsView: View {
         ) { tab in
             currentTabView(for: tab)
         }
-        .sheet(item: $editingProvider) { provider in
+        .sheet(item: $editingProvider, onDismiss: cancelKeyCheck) { provider in
             apiKeySheet(for: provider)
         }
         .confirmationDialog(
@@ -133,8 +152,10 @@ struct SaneSalesMacSettingsView: View {
             providersTab
         case .data:
             dataTab
-        case .license:
-            licenseTab
+        #if !APP_STORE
+            case .license:
+                licenseTab
+        #endif
         case .about:
             aboutTab
         }
@@ -322,24 +343,18 @@ struct SaneSalesMacSettingsView: View {
         }
     }
 
-    private var licenseDonationURL: URL? {
-        #if APP_STORE
-            return nil
-        #else
-            return OpenSourceRelease.donationURL
-        #endif
-    }
-
-    private var licenseTab: some View {
-        settingsScrollView(maxWidth: 460) {
-            LicenseSettingsView(
-                licenseService: licenseService,
-                style: .panel,
-                labels: SaneSalesSettingsCopy.licenseLabels,
-                donationURL: licenseDonationURL
-            )
+    #if !APP_STORE
+        private var licenseTab: some View {
+            settingsScrollView {
+                LicenseSettingsView(
+                    licenseService: licenseService,
+                    style: .panel,
+                    labels: SaneSalesSettingsCopy.licenseLabels,
+                    donationURL: OpenSourceRelease.donationURL
+                )
+            }
         }
-    }
+    #endif
 
     private var aboutTab: some View {
         SaneAboutView(
@@ -529,62 +544,62 @@ struct SaneSalesMacSettingsView: View {
     }
 
     private func apiKeySheet(for provider: SalesProviderType) -> some View {
-        NavigationStack {
-            VStack(spacing: 20) {
-                Image(systemName: provider.icon)
-                    .font(.system(size: 40))
-                    .foregroundStyle(provider.brandColor)
-                    .padding(.top, 20)
+        VStack(spacing: 16) {
+            Image(systemName: provider.icon)
+                .font(.system(size: 36))
+                .foregroundStyle(provider.brandColor)
 
-                Text(SaneSalesSettingsCopy.connectAccountTitle(providerName: provider.displayName))
-                    .font(.title3.weight(.semibold))
+            Text(SaneSalesSettingsCopy.connectAccountTitle(providerName: provider.displayName))
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.white)
+
+            VStack(alignment: .leading, spacing: 8) {
+                SecureField(SaneSalesSettingsCopy.apiKeyPlaceholder, text: $newAPIKey)
+                    .textFieldStyle(.roundedBorder)
+                    .controlSize(.large)
+                    .textContentType(.password)
+                    .autocorrectionDisabled()
+
+                Text(keyHelpText(for: provider))
+                    .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(.white)
 
-                VStack(alignment: .leading, spacing: 8) {
-                    SecureField(SaneSalesSettingsCopy.apiKeyPlaceholder, text: $newAPIKey)
-                        .textFieldStyle(.roundedBorder)
-                        .textContentType(.password)
-                        .autocorrectionDisabled()
+                Text(SaneSalesSettingsCopy.apiKeyReadOnlyHint)
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Text(keyHelpText(for: provider))
-                        .font(.saneCallout)
-                        .foregroundStyle(Color.textMuted)
-
-                    Text(SaneSalesSettingsCopy.apiKeyReadOnlyHint)
-                        .font(.saneFootnote)
-                        .foregroundStyle(Color.textMuted)
-                }
-                .padding(.horizontal)
-
+            HStack(spacing: 10) {
                 Spacer()
-            }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(SaneSalesSettingsCopy.cancelButtonTitle) {
-                        editingProvider = nil
-                        newAPIKey = ""
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    if isValidating {
-                        ProgressView()
-                            .tint(.salesGreen)
-                    } else {
-                        Button(SaneSalesSettingsCopy.saveButtonTitle) {
-                            saveKey(for: provider)
-                        }
-                        .disabled(newAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if isValidating {
+                    ProgressView()
+                        .controlSize(.small)
                         .tint(.salesGreen)
-                    }
                 }
-            }
-            .alert(errorTitle, isPresented: $showError) {
-                Button(SaneSalesSettingsCopy.okButtonTitle) {}
-            } message: {
-                Text(errorMessage)
+                Button(SaneSalesSettingsCopy.cancelButtonTitle) {
+                    cancelKeyCheck()
+                    editingProvider = nil
+                    newAPIKey = ""
+                }
+                .buttonStyle(SaneActionButtonStyle())
+                .keyboardShortcut(.cancelAction)
+                Button(SaneSalesSettingsCopy.saveButtonTitle) {
+                    saveKey(for: provider)
+                }
+                .buttonStyle(SaneActionButtonStyle(prominent: true))
+                .keyboardShortcut(.defaultAction)
+                .disabled(isValidating || newAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
-        .frame(width: 420, height: 320)
+        .padding(20)
+        .frame(width: 440)
+        .background(SaneBackground().ignoresSafeArea())
+        .alert(errorTitle, isPresented: $showError) {
+            Button(SaneSalesSettingsCopy.okButtonTitle) {}
+        } message: {
+            Text(errorMessage)
+        }
     }
 
     private func keyHelpText(for provider: SalesProviderType) -> String {
@@ -598,10 +613,16 @@ struct SaneSalesMacSettingsView: View {
         }
     }
 
+    private func cancelKeyCheck() {
+        keyCheck?.cancel()
+        keyCheck = nil
+        isValidating = false
+    }
+
     private func saveKey(for provider: SalesProviderType) {
         isValidating = true
         let key = newAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        Task {
+        keyCheck = Task {
             let success: Bool = switch provider {
             case .lemonSqueezy:
                 await manager.setLemonSqueezyAPIKey(key)
@@ -611,6 +632,7 @@ struct SaneSalesMacSettingsView: View {
                 await manager.setStripeAPIKey(key)
             }
 
+            guard !Task.isCancelled else { return }
             isValidating = false
             if success {
                 editingProvider = nil
@@ -711,11 +733,13 @@ private enum SaneSalesSettingsWindowSizing {
                 minimum: NSSize(width: 640, height: 420),
                 preferred: NSSize(width: 700, height: 480)
             )
-        case .license:
-            Metrics(
-                minimum: NSSize(width: 640, height: 320),
-                preferred: NSSize(width: 680, height: 360)
-            )
+        #if !APP_STORE
+            case .license:
+                Metrics(
+                    minimum: NSSize(width: 640, height: 320),
+                    preferred: NSSize(width: 680, height: 360)
+                )
+        #endif
         case .about:
             Metrics(
                 minimum: NSSize(width: 640, height: 390),

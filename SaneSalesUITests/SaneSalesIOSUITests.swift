@@ -62,6 +62,23 @@ final class SaneSalesIOSUITests: XCTestCase {
         }
     }
 
+    /// The last row of every tab must scroll fully clear of the tab bar, with no oversized gap above it.
+    func testEveryTabScrollsItsLastRowClearOfTheTabBar() throws {
+        let app = launchProDemo()
+        let tabBar = app.tabBars.firstMatch
+        try XCTSkipUnless(tabBar.waitForExistence(timeout: 5) && tabBar.frame.minY > app.frame.midY, "Bottom tab bar is iPhone only")
+
+        for tab in ["Dashboard", "Orders", "Products", "Settings"] {
+            openMainSection(tab, in: app)
+            if tab == "Orders" {
+                app.buttons["orders.range.sevenDays"].firstMatch.tapIfExists()
+            }
+            let last = try lowestTextBottomAfterScrollingToEnd(in: app)
+            let barTop = tabBar.frame.minY
+            XCTAssertLessThanOrEqual(last, barTop, "\(tab): last row is hidden behind the tab bar")
+        }
+    }
+
     func testOnboardingShowsSetupWithoutBuy() {
         let app = launchOnboarding()
 
@@ -81,7 +98,7 @@ final class SaneSalesIOSUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["License"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["settings.license.donateButton"].exists)
-        XCTAssertTrue(app.buttons["sticky-donate"].exists)
+        XCTAssertFalse(app.buttons["sticky-donate"].exists, "Nothing floats over the numbers")
     }
 
     func testDashboardProviderOpensSetupFlowWhenConnectionIsAllowed() {
@@ -100,7 +117,7 @@ final class SaneSalesIOSUITests: XCTestCase {
         connectGumroad.tap()
 
         XCTAssertTrue(app.staticTexts["Connect Gumroad Account"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.secureTextFields["API Key"].exists)
+        XCTAssertTrue(app.secureTextFields["API Key"].waitForExistence(timeout: 5))
     }
 
     func testExpiredTrialDashboardProviderRoutesToUpgrade() {
@@ -355,6 +372,31 @@ final class SaneSalesIOSUITests: XCTestCase {
         return app.buttons["Dashboard"].waitForExistence(timeout: 1)
     }
 
+    private func lowestTextBottomAfterScrollingToEnd(in app: XCUIApplication) throws -> CGFloat {
+        var previous: [String] = []
+        for _ in 0 ..< 40 {
+            let texts = try contentTexts(in: app)
+            let current = texts.map { "\($0.label)@\(Int($0.frame.minY))" }
+            if current == previous {
+                return try XCTUnwrap(texts.map(\.frame.maxY).max(), "No text on screen")
+            }
+            previous = current
+            app.swipeUp(velocity: .fast)
+        }
+        XCTFail("Never reached the end of the list")
+        return .greatestFiniteMagnitude
+    }
+
+    /// Every text in the apps window except the tab bars own labels.
+    private func contentTexts(in app: XCUIApplication) throws -> [any XCUIElementSnapshot] {
+        func walk(_ node: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {
+            if node.elementType == .tabBar || node.elementType == .navigationBar { return [] }
+            let own: [any XCUIElementSnapshot] = node.elementType == .staticText && !node.frame.isEmpty ? [node] : []
+            return own + node.children.flatMap(walk)
+        }
+        return try walk(app.snapshot())
+    }
+
     private func openMainSection(_ title: String, in app: XCUIApplication) {
         let tabButton = app.tabBars.firstMatch.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
         if tabButton.waitForExistence(timeout: 2) {
@@ -406,5 +448,12 @@ final class SaneSalesIOSUITests: XCTestCase {
         }
 
         throw XCTSkip("No seeded LemonSqueezy test key found")
+    }
+}
+
+private extension XCUIElement {
+    @MainActor
+    func tapIfExists() {
+        if exists { tap() }
     }
 }

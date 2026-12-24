@@ -543,7 +543,7 @@ struct AppStoreReviewPathTests {
         }
         #expect(checked > 30)
         let project = try String(contentsOf: projectRoot.appendingPathComponent("project.yml"), encoding: .utf8)
-        #expect(project.contains("revision: 0ad8f600d1c704d79787a909027680659e6c6be1"))
+        #expect(project.contains("revision: e5d476741efedbf86d76f7df65970692cc96ff88"))
     }
 
     @Test("Website home page leads with provider-specific buyer intent")
@@ -648,7 +648,7 @@ struct AppStoreReviewPathTests {
 
         #expect(captureScript.contains("IOS_SCREENSHOT_DELAY=\"${IOS_SCREENSHOT_DELAY:-8}\""))
         #expect(captureScript.contains("WATCH_SCREENSHOT_DELAY=\"${WATCH_SCREENSHOT_DELAY:-5}\""))
-        #expect(captureScript.contains("width=1280"))
+        #expect(captureScript.contains("width=1440"))
         #expect(captureScript.contains("height=900"))
         #expect(watchSource.contains("SharedStore.isProEnabled(defaults: defaults) || useDemoIfEmpty || forceProMode"))
         #expect(watchSource.contains("environment[\"SANEAPPS_FORCE_PRO_MODE\"] == \"1\" || arguments.contains(\"--force-pro-mode\")"))
@@ -749,6 +749,27 @@ struct AppStoreReviewPathTests {
         #expect(OpenSourceRelease.donationURL.absoluteString == "https://github.com/sponsors/MrSaneApps")
     }
 }
+
+#if os(macOS) && !APP_STORE
+    @MainActor
+    struct DirectSupportTests {
+        @Test("The direct Mac app sets its donate wording, so no button is blank and no page offers a trial")
+        func directMacAppSetsDonateWording() throws {
+            DirectSupport.install()
+            let copy = try #require(SaneDirectSupportCopy.current)
+            #expect(copy.buttonTitle == "Donate")
+            #expect(copy.destinationURL == OpenSourceRelease.donationURL)
+            #expect(!copy.welcomeIncludedDetail.localizedCaseInsensitiveContains("trial"))
+
+            let appSource = try String(
+                contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                    .appendingPathComponent("macOS/SaneSalesMacApp.swift"),
+                encoding: .utf8
+            )
+            #expect(appSource.contains("DirectSupport.install()"))
+        }
+    }
+#endif
 
 @Suite(.serialized)
 struct FreeTierPolicyTests {

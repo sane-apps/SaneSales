@@ -14,7 +14,14 @@ struct SalesWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: SalesWidgetProvider()) { entry in
             SalesWidgetView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
+                .containerBackground(for: .widget) {
+                    LinearGradient(
+                        colors: [Color(red: 0.10, green: 0.16, blue: 0.29), Color(red: 0.03, green: 0.05, blue: 0.10)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+                .environment(\.colorScheme, .dark)
         }
         .configurationDisplayName("Sales Today")
         .description("See today's revenue and order count.")
@@ -39,6 +46,10 @@ struct SalesWidgetEntry: TimelineEntry {
     let monthRevenue: Int
     let currency: String
     var isLocked: Bool = false
+
+    var todayOrdersLabel: String {
+        todayOrders == 1 ? "1 order" : "\(todayOrders) orders"
+    }
 
     var todayRevenueFormatted: String {
         formatCents(todayRevenue)
@@ -145,14 +156,14 @@ struct SalesWidgetView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Today")
                         .font(.caption)
-                        .foregroundStyle(.white.opacity(0.92))
+                        .foregroundStyle(.white)
                     Text(entry.todayRevenueFormatted)
                         .font(.title.bold())
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    Text("\(entry.todayOrders) orders")
+                    Text(entry.todayOrdersLabel)
                         .font(.caption)
-                        .foregroundStyle(.white.opacity(0.92))
+                        .foregroundStyle(.white)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -164,24 +175,28 @@ struct SalesWidgetView: View {
             if entry.isLocked {
                 lockedWidgetView
             } else {
-                HStack {
+                HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Today")
                             .font(.caption)
-                            .foregroundStyle(.white.opacity(0.92))
+                            .foregroundStyle(.white)
                         Text(entry.todayRevenueFormatted)
                             .font(.title.bold())
-                        Text("\(entry.todayOrders) orders")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                        Text(entry.todayOrdersLabel)
                             .font(.caption)
-                            .foregroundStyle(.white.opacity(0.92))
+                            .foregroundStyle(.white)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 4) {
                         Text("This Month")
                             .font(.caption)
-                            .foregroundStyle(.white.opacity(0.92))
+                            .foregroundStyle(.white)
                         Text(entry.monthRevenueFormatted)
-                            .font(.title2.bold())
+                            .font(.title.bold())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                     }
                 }
             }
@@ -189,31 +204,41 @@ struct SalesWidgetView: View {
     }
 
     private var rectangularWidget: some View {
-        VStack(alignment: .leading) {
+        VStack(alignment: .leading, spacing: 1) {
             Text("Sales Today")
-                .font(.caption2)
+                .font(.caption)
             Text(entry.todayRevenueFormatted)
-                .font(.headline)
-            Text("\(entry.todayOrders) orders")
-                .font(.caption2)
+                .font(.title3.bold())
+                .minimumScaleFactor(0.6)
+            Text(entry.todayOrdersLabel)
+                .font(.caption)
         }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var circularAccessoryWidget: some View {
-        VStack(spacing: 2) {
-            Text(entry.todayRevenueCompact)
-                .font(.system(size: 14, weight: .bold, design: .rounded))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            Text("\(entry.todayOrders) orders")
-                .font(.caption2)
-                .lineLimit(1)
+        ZStack {
+            AccessoryWidgetBackground()
+            VStack(spacing: 0) {
+                Text("Today")
+                    .font(.system(size: 10, weight: .medium))
+                Text(entry.todayRevenueCompact)
+                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .minimumScaleFactor(0.5)
+            }
+            .lineLimit(1)
+            .padding(.horizontal, 3)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Sales today: \(entry.todayRevenueFormatted), \(entry.todayOrdersLabel)")
     }
 
     private var inlineAccessoryWidget: some View {
-        Text("Today \(entry.todayRevenueCompact) · \(entry.todayOrders)")
-            .lineLimit(1)
+        ViewThatFits {
+            Text("Today \(entry.todayRevenueCompact) · \(entry.todayOrdersLabel)")
+            Text("Today \(entry.todayRevenueCompact)")
+        }
     }
 
     private var lockedWidgetView: some View {
@@ -226,7 +251,7 @@ struct SalesWidgetView: View {
                 .foregroundStyle(.white)
             Text("Unlock widgets")
                 .font(.caption2)
-                .foregroundStyle(.white.opacity(0.92))
+                .foregroundStyle(.white)
             Text("Tap to upgrade")
                 .font(.caption2)
                 .foregroundStyle(.white)

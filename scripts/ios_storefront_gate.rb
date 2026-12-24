@@ -292,9 +292,15 @@ module SaneSalesIOSStorefront
       'build' => read.call('CFBundleVersion') }
   end
 
+  # The iPhone/iPad version only: an iOS fix can ship while the Mac targets keep an older version.
   def project_version(root)
-    versions = File.read(File.join(root, 'project.yml')).scan(/MARKETING_VERSION:\s*"?([0-9][0-9.]*)/).flatten.uniq
-    raise "project.yml has more than one MARKETING_VERSION: #{versions.join(', ')}" if versions.length > 1
+    targets = (YAML.safe_load(File.read(File.join(root, 'project.yml')), aliases: true) || {}).fetch('targets', {})
+    versions = targets.values.filter_map do |spec|
+      next unless spec['platform'].to_s.downcase == 'ios' && spec['type'].to_s == 'application'
+
+      spec.dig('settings', 'base', 'MARKETING_VERSION')
+    end.map(&:to_s).uniq
+    raise "iOS app targets in project.yml disagree on MARKETING_VERSION: #{versions.join(', ')}" if versions.length > 1
 
     versions.first
   end

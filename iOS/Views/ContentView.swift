@@ -38,10 +38,67 @@ private enum MainSection: Int, CaseIterable, Hashable {
 }
 
 #if os(iOS)
-    enum SaneSalesIOSChrome {
-        static let floatingTabBarClearance: CGFloat = 108
+    /// Never add the bar's height as a safe area inset on a tab: TabView already reserves that space,
+    /// and the bar background then paints a black band over the rows.
+    /// Before iOS 26 the bar is docked and needs its dark fill. From iOS 26 it floats, so rows scroll under it.
+    private struct SaneSalesTabBarBackground: ViewModifier {
+        func body(content: Content) -> some View {
+            if #available(iOS 26, *) {
+                content.toolbarColorScheme(.dark, for: .tabBar)
+            } else {
+                content
+                    .toolbarBackground(Color.black.opacity(0.94), for: .tabBar)
+                    .toolbarBackground(.visible, for: .tabBar)
+                    .toolbarColorScheme(.dark, for: .tabBar)
+            }
+        }
     }
 #endif
+
+/// Shows when sales were last updated and refreshes them. The toolbar draws the bubble around it.
+struct SalesRefreshButton: View {
+    @Environment(SalesManager.self) private var manager
+
+    var body: some View {
+        if manager.isLoading {
+            ProgressView()
+                .controlSize(.small)
+                .tint(.salesGreen)
+        } else {
+            Button {
+                Task { await manager.refresh() }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.clockwise")
+                    Text(refreshButtonLabel)
+                }
+                .font(.saneCallout)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 4)
+            }
+            .help("Refresh sales")
+            .disabled(!manager.isConnected)
+        }
+    }
+
+    private var refreshButtonLabel: String {
+        guard let lastUpdated = manager.lastUpdated else { return "Refresh" }
+
+        let elapsed = max(0, Int(Date().timeIntervalSince(lastUpdated)))
+        switch elapsed {
+        case ..<5:
+            return "Now"
+        case ..<60:
+            return "\(elapsed)s"
+        case ..<3600:
+            return "\(elapsed / 60)m"
+        case ..<86400:
+            return "\(elapsed / 3600)h"
+        default:
+            return "\(elapsed / 86400)d"
+        }
+    }
+}
 
 struct MainTabView: View {
     @State private var selectedSection: MainSection
@@ -63,20 +120,6 @@ struct MainTabView: View {
         }
         .tint(.salesGreen)
         .accessibilityIdentifier("main.tabView")
-        #if !APP_STORE
-        .overlay(alignment: .bottomTrailing) {
-            SaneStickyDonateButton(url: OpenSourceRelease.donationURL)
-                .accessibilityIdentifier("sticky-donate")
-                .padding(.trailing, 16)
-                .padding(.bottom, {
-                    #if os(iOS)
-                        SaneSalesIOSChrome.floatingTabBarClearance
-                    #else
-                        16
-                    #endif
-                }())
-        }
-        #endif
         .onReceive(NotificationCenter.default.publisher(for: .showSettingsTab)) { _ in
             selectedSection = .settings
             #if os(macOS)
@@ -112,9 +155,7 @@ struct MainTabView: View {
                     .tabItem { Label(MainSection.settings.title, systemImage: MainSection.settings.icon) }
                     .tag(MainSection.settings)
             }
-            .toolbarBackground(Color.black.opacity(0.94), for: .tabBar)
-            .toolbarBackground(.visible, for: .tabBar)
-            .toolbarColorScheme(.dark, for: .tabBar)
+            .modifier(SaneSalesTabBarBackground())
         }
     #endif
 
@@ -127,6 +168,13 @@ struct MainTabView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .background(SaneBackground().ignoresSafeArea())
+            // On every section, so the top bar keeps one height and the sidebar stays put.
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    SalesRefreshButton()
+                }
+            }
+            .toolbarBackground(.hidden, for: .windowToolbar)
         }
 
         private var macSidebar: some View {
@@ -178,6 +226,17 @@ struct MainTabView: View {
                 }
 
                 Spacer()
+
+                #if !APP_STORE
+                    // In the sidebar, so it never covers sales figures.
+                    SaneStickyDonateButton(
+                        url: OpenSourceRelease.donationURL,
+                        title: "Donate",
+                        helpText: "Support SaneSales",
+                        accessibilityLabel: "Donate to support SaneSales"
+                    )
+                        .accessibilityIdentifier("sticky-donate")
+                #endif
             }
             .frame(width: 228, alignment: .topLeading)
             .padding(.horizontal, 16)
@@ -405,6 +464,8 @@ struct OnboardingView: View {
                         )
                     }
                     .scrollDismissesKeyboard(.interactively)
+                    // Nothing scrolls behind the clock.
+                    .mask { Rectangle().ignoresSafeArea(edges: .bottom) }
                 }
             }
             .accessibilityIdentifier("onboarding.view")
@@ -468,10 +529,10 @@ struct OnboardingView: View {
             .padding(16)
             .background(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(.ultraThinMaterial)
+                    .fill(Color.salesPanel)
                     .overlay(
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(Color.teal.opacity(colorScheme == .dark ? 0.38 : 0.22), lineWidth: 1)
+                            .stroke(Color.salesPanelStroke, lineWidth: 1)
                     )
             )
         }
@@ -501,7 +562,7 @@ struct OnboardingView: View {
                                 .font(.saneSubheadline)
                             Text(provider.displayName)
                                 .font(.saneSubheadline)
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(.white)
                             Spacer()
                             if selectedProvider == provider {
                                 Image(systemName: "checkmark.circle.fill")
@@ -514,12 +575,9 @@ struct OnboardingView: View {
                         .padding(.vertical, 13)
                         .contentShape(Rectangle())
                         .background(
-                            RoundedRectangle(cornerRadius: 10)
-                                .fill(isSelected ? provider.brandColor.opacity(0.12) : .clear)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(isSelected ? provider.brandColor.opacity(0.45) : .clear, lineWidth: 1)
+                            // The list's own rounded outline clips this.
+                            Rectangle()
+                                .fill(isSelected ? provider.brandColor.opacity(0.18) : .clear)
                         )
                     }
                     .buttonStyle(.plain)
@@ -529,19 +587,12 @@ struct OnboardingView: View {
             }
             .background(
                 RoundedRectangle(cornerRadius: 14)
-                    .fill(.ultraThinMaterial)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14)
-                            .fill(Color.brandBlueGlow.opacity(colorScheme == .dark ? 0.08 : 0.04))
-                    )
+                    .fill(Color.salesPanel)
             )
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .overlay(
                 RoundedRectangle(cornerRadius: 14)
-                    .stroke(
-                        Color.brandBlueGlow.opacity(colorScheme == .dark ? 0.20 : 0.12),
-                        lineWidth: 1
-                    )
+                    .stroke(Color.salesPanelStroke, lineWidth: 1)
             )
         }
     }
@@ -554,8 +605,8 @@ struct OnboardingView: View {
                 .padding(.leading, 4)
                 .accessibilityIdentifier("onboarding.apiKeyLabel")
 
-            SecureField("Paste your API key", text: $apiKey)
-                .textFieldStyle(.roundedBorder)
+            SecureField("Paste your API key", text: $apiKey, prompt: .apiKeyPrompt("Paste your API key"))
+                .apiKeyFieldStyle()
                 .textContentType(.password)
                 .autocorrectionDisabled()
             #if os(iOS)
@@ -604,9 +655,9 @@ struct OnboardingView: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(minHeight: 52)
         }
-        .buttonStyle(SaneActionButtonStyle(prominent: true))
+        .buttonStyle(SaneActionButtonStyle(prominent: true, expandsHorizontally: true))
+        .frame(maxWidth: 420)
         .disabled(normalizedAPIKey.isEmpty || isValidating)
         .accessibilityIdentifier("onboarding.connectButton")
     }

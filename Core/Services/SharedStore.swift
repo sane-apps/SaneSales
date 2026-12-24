@@ -65,6 +65,7 @@ enum SharedStore {
     static let cachedProductsKey = "cached_products"
     static let cachedStoreKey = "cached_store"
     static let cacheLastUpdatedKey = "cache_last_updated"
+    static let cacheHasCurrentAmountsKey = "cache_has_current_amounts"
     static let proEnabledKey = "pro_enabled"
     static let macOSWidgetsProEnabledKey = "macos_widgets_pro_enabled"
     static let paidProEnabledKey = "paid_pro_enabled"
@@ -85,8 +86,12 @@ enum SharedStore {
         defaults.set(enabled, forKey: macOSWidgetsProEnabledKey)
     }
 
-    static func writeSalesSnapshot(from orders: [Order], defaults: UserDefaults = userDefaults()) {
-        let snapshot = SharedSalesSnapshot.make(from: orders, lastUpdated: Date())
+    static func writeSalesSnapshot(
+        from orders: [Order],
+        lastUpdated: Date = Date(),
+        defaults: UserDefaults = userDefaults()
+    ) {
+        let snapshot = SharedSalesSnapshot.make(from: orders, lastUpdated: lastUpdated)
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         defaults.set(data, forKey: salesSnapshotKey)
         defaults.set(snapshot.lastUpdated.timeIntervalSince1970, forKey: cacheLastUpdatedKey)
@@ -132,15 +137,17 @@ struct SharedSalesSnapshot: Codable, Equatable, Sendable {
 
     static func make(from orders: [Order], lastUpdated: Date) -> SharedSalesSnapshot {
         let metrics = SalesMetrics.compute(from: orders)
-        let currency = dominantCurrency(for: orders)
+        let currency = orders.mainCurrency ?? "USD"
         let paidOrders = orders.filter { $0.status == .paid }
         let providerRows = Dictionary(grouping: paidOrders, by: \.provider)
             .map { provider, providerOrders in
-                SharedProviderSalesRow(
+                let currency = providerOrders.mainCurrency ?? "USD"
+                let counted = providerOrders.inCurrency(currency)
+                return SharedProviderSalesRow(
                     provider: provider,
-                    orderCount: providerOrders.count,
-                    revenueCents: providerOrders.reduce(0) { $0 + $1.netTotal },
-                    currency: dominantCurrency(for: providerOrders)
+                    orderCount: counted.count,
+                    revenueCents: counted.reduce(0) { $0 + $1.netTotal },
+                    currency: currency
                 )
             }
             .sorted { $0.revenueCents > $1.revenueCents }
@@ -174,10 +181,26 @@ struct SharedSalesSnapshot: Codable, Equatable, Sendable {
         )
     }
 
-    private static func dominantCurrency(for orders: [Order]) -> String {
-        Dictionary(grouping: orders, by: \.currency)
-            .mapValues(\.count)
-            .max(by: { $0.value < $1.value })?.key ?? "USD"
+    /// The same summary read on a later day. Until the next sync, a new day or month starts at zero
+    /// instead of showing yesterday's sales as today's.
+    func asOf(_ now: Date, calendar: Calendar = .current) -> SharedSalesSnapshot {
+        let newDay = !calendar.isDate(lastUpdated, inSameDayAs: now)
+        let newMonth = !calendar.isDate(lastUpdated, equalTo: now, toGranularity: .month)
+        guard newDay, now > lastUpdated else { return self }
+        return SharedSalesSnapshot(
+            todayRevenue: 0,
+            todayOrders: 0,
+            thirtyDayRevenue: thirtyDayRevenue,
+            thirtyDayOrders: thirtyDayOrders,
+            monthRevenue: newMonth ? 0 : monthRevenue,
+            monthOrders: newMonth ? 0 : monthOrders,
+            allTimeRevenue: allTimeRevenue,
+            allTimeOrders: allTimeOrders,
+            currency: currency,
+            providerRows: providerRows,
+            recentRows: recentRows,
+            lastUpdated: lastUpdated
+        )
     }
 }
 

@@ -276,7 +276,7 @@ struct SalesCard: View {
                 .font(.saneCardValue())
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .foregroundStyle(.primary)
+                .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(subtitle)
@@ -414,6 +414,8 @@ struct GlassSection<Content: View>: View {
                     Image(systemName: icon)
                         .foregroundStyle(iconColor)
                         .font(.subheadline)
+                        // One width for every icon, so the titles line up down the page.
+                        .frame(width: 20)
                         .accessibilityHidden(true)
                 }
                 Text(title)
@@ -428,6 +430,8 @@ struct GlassSection<Content: View>: View {
             VStack(spacing: 0) {
                 content
             }
+            // The system's default text is a dimmer white than the captions under it.
+            .foregroundStyle(.white)
             .background(
                 RoundedRectangle(cornerRadius: 14)
                     .fill(Color.salesPanel)
@@ -510,22 +514,40 @@ struct GlassRow<Content: View>: View {
                     .frame(width: 22)
                     .accessibilityHidden(true)
             }
+            // White in every row: a link or button around the row would otherwise tint its label.
             Text(label)
                 .font(.saneBody)
+                .foregroundStyle(.white)
             Spacer()
             content
+                .multilineTextAlignment(.trailing)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
+        // Without this, a tap on the empty middle of a button row does nothing.
+        .contentShape(Rectangle())
     }
 }
+
+#if os(iOS)
+    extension View {
+        /// A small centered title on a solid bar, so rows scrolling under it do not show through.
+        func salesTitleBar() -> some View {
+            navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(Color(red: 0.045, green: 0.072, blue: 0.13), for: .navigationBar)
+        }
+    }
+#endif
 
 // MARK: - Glass Divider
 
 struct GlassDivider: View {
+    /// Where the row's text starts, so the line begins under it.
+    var leading: CGFloat = 48
+
     var body: some View {
         Divider()
-            .padding(.leading, 48)
+            .padding(.leading, leading)
     }
 }
 
@@ -551,6 +573,8 @@ struct SalesBadge: View {
             }
             Text(text)
                 .font(.footnote.weight(.semibold))
+                .lineLimit(1)
+                .fixedSize()
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
@@ -563,40 +587,5 @@ struct SalesBadge: View {
         .clipShape(Capsule())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(text)
-    }
-}
-
-// MARK: - Provider Badge
-
-struct ProviderBadge: View {
-    let provider: SalesProviderType
-    var fillsAvailableWidth = false
-    var allowsWrappedTitle = false
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: provider.icon)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(provider.brandColor)
-                .accessibilityHidden(true)
-            Text(provider.displayName)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.white)
-                .lineLimit(allowsWrappedTitle ? 2 : 1)
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.64)
-        }
-        .frame(maxWidth: fillsAvailableWidth ? .infinity : nil)
-        .frame(minHeight: allowsWrappedTitle ? 36 : 32)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(provider.brandColor.opacity(0.18))
-        .overlay(
-            Capsule()
-                .stroke(provider.brandColor.opacity(0.72), lineWidth: 1)
-        )
-        .clipShape(Capsule())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(provider.displayName) provider")
     }
 }

@@ -132,3 +132,19 @@ enum SalesProviderType: String, Codable, Sendable, CaseIterable, Identifiable {
         }
     }
 }
+
+extension Sequence<Order> {
+    /// The currency most paid orders use. Totals count only this one, because adding yen to dollars gives
+    /// a number that means nothing. A tie goes to the first code in the alphabet, so every screen agrees.
+    var mainCurrency: String? {
+        let paid = filter { $0.status == .paid }
+        return Dictionary(grouping: paid.isEmpty ? Array(self) : paid) { $0.currency.uppercased() }
+            .mapValues(\.count)
+            .min { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }?
+            .key
+    }
+
+    func inCurrency(_ code: String) -> [Order] {
+        filter { $0.currency.uppercased() == code.uppercased() }
+    }
+}

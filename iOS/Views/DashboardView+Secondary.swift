@@ -55,7 +55,7 @@ extension DashboardView {
                     Spacer(minLength: 10)
 
                     VStack(alignment: .trailing, spacing: 3) {
-                        Text(formatCents(order.netTotal))
+                        Text(formatCents(order.netTotal, currency: order.currency))
                             .font(.saneSubheadlineBold)
                             .foregroundStyle(.white)
                             .lineLimit(1)
@@ -148,7 +148,7 @@ extension DashboardView {
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(selectedRangeMetrics.productBreakdown.prefix(5).enumerated()), id: \.element.id) { index, product in
-                        if index > 0 { GlassDivider() }
+                        if index > 0 { GlassDivider(leading: 60) }
 
                         HStack(spacing: 12) {
                             productThumbnail(for: product.productName, rank: index)
@@ -219,8 +219,14 @@ extension DashboardView {
                     description: Text("Sales data will appear here after your first order.")
                 )
                 .frame(height: 200)
+            } else if chartData.allSatisfy({ $0.revenue == 0 && $0.orderCount == 0 }) {
+                // An empty chart would only show "$2, $1, $0" with no bars.
+                Text("No sales in this range")
+                    .foregroundStyle(Color.textMuted)
+                    .frame(maxWidth: .infinity)
+                    .padding()
             } else {
-                ChartsView(dailySales: chartData, currency: manager.primaryCurrency)
+                ChartsView(dailySales: chartData, currency: totalsCurrency)
                     .padding(.top, widthClass == .compact ? 4 : 8)
                     .frame(height: widthClass == .compact ? 132 : 208)
                     .clipped()
