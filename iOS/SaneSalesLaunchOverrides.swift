@@ -12,7 +12,7 @@ enum SaneSalesLaunchOverrides {
 
     static func applyPersistentUIState(
         arguments: [String] = CommandLine.arguments,
-        userDefaults: UserDefaults = .standard,
+        userDefaults: UserDefaults = SalesStorage.preferences,
         now: Date = Date(),
         calendar: Calendar = .current
     ) {

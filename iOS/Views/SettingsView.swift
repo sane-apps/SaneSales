@@ -837,7 +837,7 @@ extension SaneDiagnosticsService {
 
 @MainActor
 private func collectSaneSalesSettings() -> String {
-    let defaults = UserDefaults.standard
+    let defaults = SalesStorage.preferences
     let connectedProviders = [
         KeychainService.exists(account: KeychainService.lemonSqueezyAPIKey) ? "LemonSqueezy" : nil,
         KeychainService.exists(account: KeychainService.gumroadAPIKey) ? "Gumroad" : nil,

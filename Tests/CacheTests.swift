@@ -3,8 +3,20 @@ import Testing
 
 @testable import SaneSales
 
-struct CacheTests {
-    private let cache = CacheService(defaults: UserDefaults(suiteName: "SaneSalesTests")!)
+final class CacheTests {
+    private let suite: String
+    private let cache: CacheService
+
+    init() throws {
+        let name = "SaneSalesTests.Cache." + UUID().uuidString
+        suite = name
+        let defaults = try #require(UserDefaults(suiteName: name))
+        cache = CacheService(defaults: defaults)
+    }
+
+    deinit {
+        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+    }
 
     private func makeOrder(
         id: String = "1",
@@ -147,7 +159,10 @@ struct CacheTests {
         let data = try JSONEncoder().encode(orders)
         legacyDefaults.set(data, forKey: SharedStore.cachedOrdersKey)
 
-        let cache = CacheService(defaults: standardDefaults, legacyDefaults: legacyDefaults)
+        let cache = CacheService(
+            defaults: try #require(UserDefaults(suiteName: standardSuiteName)),
+            legacyDefaults: try #require(UserDefaults(suiteName: legacySuiteName))
+        )
         let loaded = try #require(await cache.loadCachedOrders())
 
         #expect(loaded.count == 2)
@@ -174,7 +189,7 @@ struct CacheTests {
 
         defaults.set(Data("not-json".utf8), forKey: SharedStore.cachedOrdersKey)
 
-        let cache = CacheService(defaults: defaults)
+        let cache = CacheService(defaults: try #require(UserDefaults(suiteName: suiteName)))
         let loaded = await cache.loadCachedOrders()
 
         #expect(loaded == nil)

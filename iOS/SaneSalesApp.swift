@@ -11,12 +11,14 @@ struct SaneSalesApp: App {
     @State private var manager = SalesManager()
     @State private var licenseService = LicenseService(
         appName: "SaneSales",
-        purchaseBackend: .appStore(productID: "com.sanesales.app.pro.unlock.v2")
+        purchaseBackend: .appStore(productID: "com.sanesales.app.pro.unlock.v2"),
+        keychain: KeychainService.testLicenseKeys,
+        userDefaults: SalesStorage.preferences
     )
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
-    @AppStorage("demo_mode") private var demoModeEnabled = false
-    @AppStorage("pendingSettingsRoute") private var pendingSettingsRoute = ""
+    @AppStorage("hasSeenWelcome", store: SalesStorage.preferences) private var hasSeenWelcome = false
+    @AppStorage("demo_mode", store: SalesStorage.preferences) private var demoModeEnabled = false
+    @AppStorage("pendingSettingsRoute", store: SalesStorage.preferences) private var pendingSettingsRoute = ""
     @State private var startupLoadingTimedOut = false
 
     private let automaticRefreshInterval: TimeInterval = 12 * 60 * 60
@@ -44,6 +46,7 @@ struct SaneSalesApp: App {
                     ContentView()
                 }
             }
+            .defaultAppStorage(SalesStorage.preferences)
             .environment(manager)
             .environment(licenseService)
             .preferredColorScheme(.dark)

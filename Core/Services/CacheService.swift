@@ -7,9 +7,9 @@ actor CacheService {
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
-    init(defaults: UserDefaults = .standard, legacyDefaults: UserDefaults? = nil) {
+    init(defaults: UserDefaults = SalesStorage.preferences, legacyDefaults: UserDefaults? = nil) {
         self.defaults = defaults
-        self.legacyDefaults = legacyDefaults ?? (defaults === UserDefaults.standard ? SharedStore.userDefaults() : nil)
+        self.legacyDefaults = legacyDefaults ?? (defaults === SalesStorage.preferences ? SharedStore.userDefaults() : nil)
     }
 
     // MARK: - Orders
@@ -124,10 +124,14 @@ actor CacheService {
     }
 
     func clearCache() {
+        Self.clearCache(in: defaults, shared: legacyDefaults)
+    }
+
+    static func clearCache(in defaults: UserDefaults, shared: UserDefaults?) {
         defaults.removeObject(forKey: SharedStore.cachedOrdersKey)
         defaults.removeObject(forKey: SharedStore.cachedProductsKey)
         defaults.removeObject(forKey: SharedStore.cachedStoreKey)
         defaults.removeObject(forKey: SharedStore.cacheLastUpdatedKey)
-        SharedStore.clearSharedSalesData()
+        if let shared { SharedStore.clearSharedSalesData(defaults: shared) }
     }
 }

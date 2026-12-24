@@ -223,11 +223,15 @@ final class SaneSalesIOSUITests: XCTestCase {
 
         let screenshotPath = ProcessInfo.processInfo.environment["SANESALES_CUSTOM_RANGE_SCREENSHOT_PATH"]?
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        let resolvedScreenshotPath = screenshotPath?.isEmpty == false
-            ? screenshotPath!
-            : "/tmp/sanesales-custom-range-current.png"
         let screenshot = XCUIScreen.main.screenshot()
-        try screenshot.pngRepresentation.write(to: URL(fileURLWithPath: resolvedScreenshotPath))
+        if let screenshotPath, !screenshotPath.isEmpty {
+            try screenshot.pngRepresentation.write(to: URL(fileURLWithPath: screenshotPath), options: .atomic)
+        } else {
+            let attachment = XCTAttachment(screenshot: screenshot)
+            attachment.name = "Custom range"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
     }
 
     func testProDemoCustomRangeSheetAppliesDefaultRangeFromSimplePickers() {
@@ -247,7 +251,7 @@ final class SaneSalesIOSUITests: XCTestCase {
         let apiKeyB64 = try loadSeededLemonSqueezyKeyBase64()
 
         let app = XCUIApplication()
-        app.launchArguments += ["--sane-no-keychain", "--skip-onboarding"]
+        app.launchArguments += ["--uitest-isolated", "--sane-no-keychain", "--skip-onboarding"]
         app.launchEnvironment["SANEAPPS_DISABLE_KEYCHAIN"] = "1"
         app.launchEnvironment["SANEAPPS_SKIP_ONBOARDING"] = "1"
         app.launchEnvironment["SANEAPPS_TEST_LEMONSQUEEZY_API_KEY_B64"] = apiKeyB64
@@ -262,7 +266,7 @@ final class SaneSalesIOSUITests: XCTestCase {
         let apiKeyB64 = try loadSeededLemonSqueezyKeyBase64()
 
         let app = XCUIApplication()
-        app.launchArguments += ["--sane-no-keychain", "--skip-onboarding"]
+        app.launchArguments += ["--uitest-isolated", "--sane-no-keychain", "--skip-onboarding"]
         app.launchEnvironment["SANEAPPS_DISABLE_KEYCHAIN"] = "1"
         app.launchEnvironment["SANEAPPS_SKIP_ONBOARDING"] = "1"
         app.launchEnvironment["SANEAPPS_TEST_LEMONSQUEEZY_API_KEY_B64"] = apiKeyB64
@@ -399,14 +403,6 @@ final class SaneSalesIOSUITests: XCTestCase {
             !apiKeyB64.isEmpty
         {
             return apiKeyB64
-        }
-
-        let fallbackURL = URL(fileURLWithPath: "/tmp/saneapps_test_lemonsqueezy_api_key.b64")
-        if let fallback = try? String(contentsOf: fallbackURL, encoding: .utf8)
-            .trimmingCharacters(in: .whitespacesAndNewlines),
-            !fallback.isEmpty
-        {
-            return fallback
         }
 
         throw XCTSkip("No seeded LemonSqueezy test key found")

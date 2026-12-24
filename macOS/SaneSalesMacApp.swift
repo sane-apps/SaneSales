@@ -86,7 +86,7 @@ import SwiftUI
                     bundlePath: Bundle.main.bundlePath
                 )
                 super.init()
-                guard updateEligibility.canUseInAppUpdates else {
+                guard !SalesStorage.isIsolated, updateEligibility.canUseInAppUpdates else {
                     return
                 }
                 updaterController = SPUStandardUpdaterController(
@@ -256,23 +256,27 @@ import SwiftUI
         #if APP_STORE
             @State private var licenseService = LicenseService(
                 appName: "SaneSales",
-                purchaseBackend: .appStore(productID: "com.sanesales.app.pro.unlock.v2")
+                purchaseBackend: .appStore(productID: "com.sanesales.app.pro.unlock.v2"),
+                keychain: KeychainService.testLicenseKeys,
+                userDefaults: SalesStorage.preferences
             )
         #else
             @State private var licenseService = LicenseService(
                 appName: "SaneSales",
                 checkoutURL: LicenseService.directCheckoutURL(appSlug: "sanesales"),
+                keychain: KeychainService.testLicenseKeys,
                 directCopy: LicenseService.DirectCopy.saneSales,
-                proTrial: .init(storageKeyPrefix: "sanesales.pro_trial")
+                proTrial: .init(storageKeyPrefix: "sanesales.pro_trial"),
+                userDefaults: SalesStorage.preferences
             )
         #endif
 
-        @AppStorage("showInMenuBar") private var showInMenuBar = true
-        @AppStorage("showInDock") private var showInDock = SaneBackgroundAppDefaults.showDockIcon
+        @AppStorage("showInMenuBar", store: SalesStorage.preferences) private var showInMenuBar = true
+        @AppStorage("showInDock", store: SalesStorage.preferences) private var showInDock = SaneBackgroundAppDefaults.showDockIcon
         @Environment(\.scenePhase) private var scenePhase
-        @AppStorage("showRevenueInMenuBar") private var showRevenueInMenuBar = false
-        @AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
-        @AppStorage("demo_mode") private var demoModeEnabled = false
+        @AppStorage("showRevenueInMenuBar", store: SalesStorage.preferences) private var showRevenueInMenuBar = false
+        @AppStorage("hasSeenWelcome", store: SalesStorage.preferences) private var hasSeenWelcome = false
+        @AppStorage("demo_mode", store: SalesStorage.preferences) private var demoModeEnabled = false
 
         private let automaticRefreshInterval: TimeInterval = 12 * 60 * 60
 
@@ -290,7 +294,7 @@ import SwiftUI
         }
 
         nonisolated static func defaultShowDockPreference(
-            userDefaults: UserDefaults = .standard
+            userDefaults: UserDefaults = SalesStorage.preferences
         ) -> Bool {
             userDefaults.object(forKey: "showInDock") as? Bool ?? SaneBackgroundAppDefaults.showDockIcon
         }
@@ -324,7 +328,7 @@ import SwiftUI
                             }
                             .task {
                                 if CommandLine.arguments.contains("--demo") || demoModeEnabled ||
-                                    UserDefaults.standard.bool(forKey: "loadDemoData") {
+                                    SalesStorage.preferences.bool(forKey: "loadDemoData") {
                                     DemoData.loadInto(
                                         manager: manager,
                                         connectedProviders: manager.demoConnectedProviders()
@@ -368,6 +372,7 @@ import SwiftUI
                             }
                 }
             }
+            .defaultAppStorage(SalesStorage.preferences)
             .defaultSize(width: 800, height: 600)
             .onChange(of: showInMenuBar) { _, newValue in
                 handleMenuBarToggle(newValue)

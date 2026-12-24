@@ -1,5 +1,62 @@
 import Foundation
 
+/// A test launch gets two private defaults domains. Neither may fall back to
+/// the app or widget domain, even if the test runner cannot create a suite.
+enum SalesStorage {
+    static func needsIsolation(
+        arguments: [String], environment: [String: String], hosted: Bool
+    ) -> Bool {
+        hosted || arguments.contains("--uitest-reset") || arguments.contains("--uitest-isolated")
+            || environment["XCTestConfigurationFilePath"] != nil
+            || environment["XCTestSessionIdentifier"] != nil
+            || environment["XCTestBundlePath"] != nil
+            || environment["SANEAPPS_TEST_LEMONSQUEEZY_API_KEY_B64"] != nil
+            || environment["SANEAPPS_TEST_GUMROAD_API_KEY_B64"] != nil
+            || environment["SANEAPPS_TEST_STRIPE_API_KEY_B64"] != nil
+            || (arguments.contains("--demo") && (
+                arguments.contains("--sane-no-keychain") || environment["SANEAPPS_DISABLE_KEYCHAIN"] == "1"
+            ))
+    }
+
+    static let isIsolated = needsIsolation(
+        arguments: CommandLine.arguments,
+        environment: ProcessInfo.processInfo.environment,
+        hosted: NSClassFromString("XCTestCase") != nil || ProcessInfo.processInfo.processName == "xctest"
+    )
+
+    // UserDefaults is thread-safe. The references are immutable so views and
+    // the cache actor observe the same two domains for the life of the test.
+    private final class Domains: @unchecked Sendable {
+        let app: UserDefaults
+        let widgets: UserDefaults
+        private let prefix = "com.sanesales.testing." + UUID().uuidString
+
+        init() {
+            guard let app = UserDefaults(suiteName: prefix + ".app"),
+                  let widgets = UserDefaults(suiteName: prefix + ".widgets") else {
+                preconditionFailure("Isolated sales preferences unavailable")
+            }
+            self.app = app
+            self.widgets = widgets
+        }
+
+        func discard() {
+            app.removePersistentDomain(forName: prefix + ".app")
+            widgets.removePersistentDomain(forName: prefix + ".widgets")
+        }
+    }
+
+    private static let domains: Domains? = {
+        guard isIsolated else { return nil }
+        let domains = Domains()
+        atexit { SalesStorage.domains?.discard() }
+        return domains
+    }()
+
+    static var preferences: UserDefaults { domains?.app ?? .standard }
+    static var testWidgets: UserDefaults? { domains?.widgets }
+}
+
 enum SharedStore {
     static let appGroupID = "group.com.sanesales.app"
 
@@ -14,7 +71,7 @@ enum SharedStore {
     static let macOSWidgetsPaidProEnabledKey = "macos_widgets_paid_pro_enabled"
 
     static func userDefaults() -> UserDefaults {
-        UserDefaults(suiteName: appGroupID) ?? .standard
+        SalesStorage.testWidgets ?? UserDefaults(suiteName: appGroupID) ?? .standard
     }
 
     static func isProEnabled(defaults: UserDefaults = userDefaults()) -> Bool {

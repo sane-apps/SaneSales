@@ -152,7 +152,7 @@ final class SalesManager {
     /// Demo mode shows DemoData. The free build forces live access, so without this an
     /// old on-disk cache from a past live session replaced the demo catalog (17 Dec 2026).
     private var isShowingDemoData: Bool {
-        demoModeAccess || isDemoModeActive || UserDefaults.standard.bool(forKey: "demo_mode")
+        demoModeAccess || isDemoModeActive || SalesStorage.preferences.bool(forKey: "demo_mode")
             || CommandLine.arguments.contains("--demo")
     }
 
@@ -270,7 +270,7 @@ final class SalesManager {
         }
 
         if CommandLine.arguments.contains("--demo") ||
-            UserDefaults.standard.bool(forKey: "demo_mode") {
+            SalesStorage.preferences.bool(forKey: "demo_mode") {
             DemoData.loadInto(manager: self, connectedProviders: demoConnectedProviders())
             return
         }
@@ -287,7 +287,7 @@ final class SalesManager {
             arguments: CommandLine.arguments,
             environment: environment
         ) {
-            UserDefaults.standard.set(hasSeenWelcomeOverride, forKey: "hasSeenWelcome")
+            SalesStorage.preferences.set(hasSeenWelcomeOverride, forKey: "hasSeenWelcome")
         }
 
         #if DEBUG
@@ -550,11 +550,11 @@ final class SalesManager {
     }
 
     private func exitDemoModeForLiveProviderConnection() {
-        guard demoModeAccess || isDemoModeActive || UserDefaults.standard.bool(forKey: "demo_mode") else {
+        guard demoModeAccess || isDemoModeActive || SalesStorage.preferences.bool(forKey: "demo_mode") else {
             return
         }
 
-        UserDefaults.standard.set(false, forKey: "demo_mode")
+        SalesStorage.preferences.set(false, forKey: "demo_mode")
         demoModeAccess = false
         isDemoModeActive = false
         clearLoadedSalesData()
@@ -671,13 +671,13 @@ final class SalesManager {
     // MARK: - Demo Mode
 
     func enableDemoMode() {
-        UserDefaults.standard.set(true, forKey: "demo_mode")
+        SalesStorage.preferences.set(true, forKey: "demo_mode")
         DemoData.loadInto(manager: self, connectedProviders: demoConnectedProviders())
         reloadWidgets()
     }
 
     func disableDemoMode() {
-        UserDefaults.standard.set(false, forKey: "demo_mode")
+        SalesStorage.preferences.set(false, forKey: "demo_mode")
 
         orders = []
         products = []
@@ -710,14 +710,16 @@ final class SalesManager {
         forcedProAccess = false
         trialState = .notStarted
         SaneSalesTrialPolicy.reset()
-        SaneSalesTrialPolicy.reset(defaults: UserDefaults.standard)
+        SaneSalesTrialPolicy.reset(defaults: SalesStorage.preferences)
         SharedStore.setPaidProEnabled(false)
         isPro = demoModeAccess
         error = .proRequired(feature: "Live sales tracking")
         reloadWidgets()
     }
 
-    static func resetUITestPersistentState(userDefaults: UserDefaults = .standard) {
+    static func resetUITestPersistentState() {
+        guard SalesStorage.isIsolated else { return }
+        let userDefaults = SalesStorage.preferences
         userDefaults.set(false, forKey: "demo_mode")
         userDefaults.set(false, forKey: "hasSeenWelcome")
         userDefaults.removeObject(forKey: "pendingSettingsRoute")
@@ -727,6 +729,7 @@ final class SalesManager {
         SaneSalesTrialPolicy.reset(defaults: userDefaults)
 
         let sharedDefaults = SharedStore.userDefaults()
+        CacheService.clearCache(in: userDefaults, shared: sharedDefaults)
         SaneSalesTrialPolicy.reset(defaults: sharedDefaults)
         SharedStore.setPaidProEnabled(false, defaults: sharedDefaults)
         sharedDefaults.removeObject(forKey: SharedStore.proEnabledKey)
@@ -738,6 +741,7 @@ final class SalesManager {
     }
 
     func resetForUITests() {
+        guard SalesStorage.isIsolated else { return }
         Self.resetUITestPersistentState()
 
         lemonSqueezyProvider = nil
@@ -762,11 +766,11 @@ final class SalesManager {
         demoModeAccess = false
         isPro = false
 
-        Task { await cache.clearCache() }
         reloadWidgets()
     }
 
     private func reloadWidgets() {
+        guard !SalesStorage.isIsolated else { return }
         #if canImport(WidgetKit)
             WidgetCenter.shared.reloadAllTimelines()
         #endif

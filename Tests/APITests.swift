@@ -243,22 +243,6 @@ struct APITests {
         #expect(response.meta.page.lastPage == 2)
     }
 
-    @Test("Demo data respects the requested connected providers")
-    @MainActor
-    func demoDataRespectsConnectedProviders() {
-        let manager = SalesManager()
-        manager.resetForUITests()
-
-        DemoData.loadInto(manager: manager, connectedProviders: [.lemonSqueezy])
-
-        #expect(manager.connectedProviders == [.lemonSqueezy])
-        #expect(manager.isLemonSqueezyConnected)
-        #expect(!manager.isGumroadConnected)
-        #expect(!manager.isStripeConnected)
-        #expect(Set(manager.orders.map(\.provider)) == [.lemonSqueezy])
-        #expect(Set(manager.products.map(\.provider)) == [.lemonSqueezy])
-        #expect(Set(manager.stores.map(\.provider)) == [.lemonSqueezy])
-    }
 
     @Test("Diagnostics issue URL uses GitHub bug template and clipboard hint")
     @MainActor
@@ -288,9 +272,13 @@ struct APITests {
         #expect(items["body"]?.contains("| OS | iOS 26.0 |") == true)
     }
 
-    @Test("Live LemonSqueezy provider loads real SaneApps data when a test key is available")
+    @Test(
+        "Live Lemon Squeezy provider loads historical data",
+        .enabled(if: loadSeededLemonSqueezyKey() != nil, "Requires an explicit test key")
+    )
     func liveLemonSqueezyProviderLoadsRealData() async throws {
         guard let apiKey = loadSeededLemonSqueezyKey() else {
+            Issue.record("The test key became unavailable")
             return
         }
 
@@ -299,10 +287,15 @@ struct APITests {
         let products = try await provider.fetchProducts()
         let orders = try await provider.fetchAllOrders()
 
-        #expect(store.name == "SaneApps")
-        #expect(!products.isEmpty)
-        #expect(orders.count > 100)
-        #expect(orders.contains { $0.customerName == "Unknown Customer" })
+        // Keep customer records out of failure diagnostics.
+        let expectedStore = store.name == "SaneApps"
+        let hasProducts = !products.isEmpty
+        let orderCount = orders.count
+        let includesMissingName = orders.contains { $0.customerName == "Unknown Customer" }
+        #expect(expectedStore)
+        #expect(hasProducts)
+        #expect(orderCount > 100)
+        #expect(includesMissingName)
     }
 
     // MARK: - Order Status
@@ -482,7 +475,7 @@ struct AppStartupPolicyTests {
             #expect(menuSource.contains("SaneStandardMenu.addCoreUtilityItems"))
             #expect(menuSource.contains("directUpdateAction"))
             #expect(managerSource.contains("SalesSetupFlowPolicy.welcomeOverride"))
-            #expect(managerSource.contains("UserDefaults.standard.set(hasSeenWelcomeOverride, forKey: \"hasSeenWelcome\")"))
+            #expect(managerSource.contains("SalesStorage.preferences.set(hasSeenWelcomeOverride, forKey: \"hasSeenWelcome\")"))
         }
     #endif
 }
@@ -742,7 +735,6 @@ struct AppStoreReviewPathTests {
             .deletingLastPathComponent()
         let manifest = try String(contentsOf: projectRoot.appendingPathComponent(".saneprocess"), encoding: .utf8)
         let macAppSource = try String(contentsOf: projectRoot.appendingPathComponent("macOS/SaneSalesMacApp.swift"), encoding: .utf8)
-        let settingsSource = try String(contentsOf: projectRoot.appendingPathComponent("iOS/Views/SettingsView.swift"), encoding: .utf8)
         let welcomeGateSource = try String(
             contentsOf: saneUIRoot(from: projectRoot).appendingPathComponent("Sources/SaneUI/License/WelcomeGateView.swift"),
             encoding: .utf8
@@ -758,7 +750,50 @@ struct AppStoreReviewPathTests {
     }
 }
 
+@Suite(.serialized)
 struct FreeTierPolicyTests {
+    @Test("UI reset clears the fixture cache, onboarding, widgets and all three provider keys")
+    @MainActor
+    func uiResetIsSynchronousAndIsolated() throws {
+        try #require(SalesStorage.isIsolated)
+        let app = SalesStorage.preferences
+        let widgets = try #require(SalesStorage.testWidgets)
+        let providers = [KeychainService.lemonSqueezyAPIKey, KeychainService.gumroadAPIKey, KeychainService.stripeAPIKey]
+        defer { SalesManager.resetUITestPersistentState() }
+        app.set(Data([0]), forKey: SharedStore.cachedOrdersKey)
+        app.set(true, forKey: "hasSeenWelcome")
+        widgets.set(Data([0]), forKey: SharedStore.salesSnapshotKey)
+        SharedStore.setPaidProEnabled(true, defaults: widgets)
+        for key in providers {
+            try #require(KeychainService.save(string: "fixture", account: key))
+        }
+        SalesManager.resetUITestPersistentState()
+        #expect(app.object(forKey: SharedStore.cachedOrdersKey) == nil)
+        #expect(!app.bool(forKey: "hasSeenWelcome"))
+        #expect(widgets.object(forKey: SharedStore.salesSnapshotKey) == nil)
+        #expect(!widgets.bool(forKey: SharedStore.paidProEnabledKey))
+        for key in providers {
+            #expect(!KeychainService.exists(account: key))
+        }
+    }
+
+    @Test("Demo data respects the requested connected providers")
+    @MainActor
+    func demoDataRespectsConnectedProviders() {
+        let manager = SalesManager()
+        manager.resetForUITests()
+
+        DemoData.loadInto(manager: manager, connectedProviders: [.lemonSqueezy])
+
+        #expect(manager.connectedProviders == [.lemonSqueezy])
+        #expect(manager.isLemonSqueezyConnected)
+        #expect(!manager.isGumroadConnected)
+        #expect(!manager.isStripeConnected)
+        #expect(Set(manager.orders.map(\.provider)) == [.lemonSqueezy])
+        #expect(Set(manager.products.map(\.provider)) == [.lemonSqueezy])
+        #expect(Set(manager.stores.map(\.provider)) == [.lemonSqueezy])
+    }
+
     @Test("Basic tier locks live dashboard ranges until Pro access")
     func basicTierLocksLiveDashboardRangesUntilProAccess() {
         #expect(SaneSalesFreeTierPolicy.locksDashboardRange(.today, isPro: false))
@@ -966,7 +1001,7 @@ struct FreeTierPolicyTests {
         // 17 Dec 2026: the free Mac build forces live access, so a demo launch also
         // loaded the on-disk cache from an earlier live session and replaced the demo
         // catalog with months-old real orders ("0 orders in the last 30 days").
-        let defaults = UserDefaults.standard
+        let defaults = SalesStorage.preferences
         let priorCache = defaults.data(forKey: SharedStore.cachedOrdersKey)
         defer {
             if let priorCache {
@@ -988,8 +1023,7 @@ struct FreeTierPolicyTests {
         let manager = SalesManager()
         manager.resetForUITests()
         defer { SalesManager.resetUITestPersistentState() }
-        // resetForUITests clears the cache in a Task; write the old cache after that lands.
-        try await Task.sleep(for: .milliseconds(300))
+        #expect(defaults.object(forKey: SharedStore.cachedOrdersKey) == nil)
         try defaults.set(JSONEncoder().encode([staleLiveOrder]), forKey: SharedStore.cachedOrdersKey)
 
         manager.enableDemoMode()
@@ -1074,9 +1108,8 @@ struct FreeTierPolicyTests {
 
     @Test("Unpaid live access reset preserves provider credentials and cached data")
     @MainActor
-    func unpaidLiveAccessResetPreservesProviderCredentialsAndCachedData() {
-        setenv("SANEAPPS_BYPASS_KEYCHAIN_IN_DEBUG", "1", 1)
-        defer { unsetenv("SANEAPPS_BYPASS_KEYCHAIN_IN_DEBUG") }
+    func unpaidLiveAccessResetPreservesProviderCredentialsAndCachedData() throws {
+        try #require(SalesStorage.isIsolated)
         let manager = SalesManager()
         manager.resetForUITests()
         defer { SalesManager.resetUITestPersistentState() }
@@ -1102,9 +1135,8 @@ struct FreeTierPolicyTests {
 
     @Test("Paid live access reset preserves provider credentials")
     @MainActor
-    func paidLiveAccessResetPreservesProviderCredentials() {
-        setenv("SANEAPPS_BYPASS_KEYCHAIN_IN_DEBUG", "1", 1)
-        defer { unsetenv("SANEAPPS_BYPASS_KEYCHAIN_IN_DEBUG") }
+    func paidLiveAccessResetPreservesProviderCredentials() throws {
+        try #require(SalesStorage.isIsolated)
         let manager = SalesManager()
         manager.resetForUITests()
         defer { SalesManager.resetUITestPersistentState() }
@@ -1305,17 +1337,6 @@ private func loadSeededLemonSqueezyKey() -> String? {
     }
 
     if let encoded = environment["SANEAPPS_TEST_LEMONSQUEEZY_API_KEY_B64"]?
-        .trimmingCharacters(in: .whitespacesAndNewlines),
-       !encoded.isEmpty,
-       let data = Data(base64Encoded: encoded),
-       let decoded = String(data: data, encoding: .utf8)?
-           .trimmingCharacters(in: .whitespacesAndNewlines),
-       !decoded.isEmpty {
-        return decoded
-    }
-
-    let fallbackURL = URL(fileURLWithPath: "/tmp/saneapps_test_lemonsqueezy_api_key.b64")
-    if let encoded = try? String(contentsOf: fallbackURL, encoding: .utf8)
         .trimmingCharacters(in: .whitespacesAndNewlines),
        !encoded.isEmpty,
        let data = Data(base64Encoded: encoded),

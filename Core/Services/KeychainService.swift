@@ -1,5 +1,41 @@
 import Foundation
 import Security
+import os
+import protocol SaneUI.KeychainServiceProtocol
+
+/// Test data stays in memory, including when the real app is configured
+/// for the legacy no-Keychain fallback. Never read or migrate that fallback.
+struct TestKeyStore: KeychainServiceProtocol {
+    private let values = OSAllocatedUnfairLock(initialState: [String: Data]())
+
+    func put(_ data: Data, forKey key: String) {
+        values.withLock { $0[key] = data }
+    }
+
+    func data(forKey key: String) -> Data? {
+        values.withLock { $0[key] }
+    }
+
+    func delete(_ key: String) {
+        values.withLock { $0[key] = nil }
+    }
+
+    func bool(forKey key: String) -> Bool? {
+        string(forKey: key).flatMap(Bool.init)
+    }
+
+    func set(_ value: Bool, forKey key: String) {
+        set(String(value), forKey: key)
+    }
+
+    func string(forKey key: String) -> String? {
+        data(forKey: key).flatMap { String(data: $0, encoding: .utf8) }
+    }
+
+    func set(_ value: String, forKey key: String) {
+        put(Data(value.utf8), forKey: key)
+    }
+}
 
 /// Keychain storage for API keys. Thread-safe, static-only.
 struct KeychainService: Sendable {
@@ -7,12 +43,19 @@ struct KeychainService: Sendable {
     static let legacyFallbackSuiteName = "com.sanesales.no-keychain"
     static let synchronizesProviderKeysWithICloud = true
 
+    private static let testProviderKeys = SalesStorage.isIsolated ? TestKeyStore() : nil
+    static let testLicenseKeys = SalesStorage.isIsolated ? TestKeyStore() : nil
+
     static let lemonSqueezyAPIKey = "lemonsqueezy-api-key"
     static let gumroadAPIKey = "gumroad-api-key"
     static let stripeAPIKey = "stripe-api-key"
 
     @discardableResult
     static func save(data: Data, account: String) -> Bool {
+        if let testProviderKeys {
+            testProviderKeys.put(data, forKey: account)
+            return true
+        }
         if isKeychainBypassed {
             fallbackDefaults.set(data.base64EncodedString(), forKey: fallbackKey(account))
             legacyFallbackDefaults?.removeObject(forKey: fallbackKey(account))
@@ -32,6 +75,9 @@ struct KeychainService: Sendable {
     }
 
     static func load(account: String) -> Data? {
+        if let testProviderKeys {
+            return testProviderKeys.data(forKey: account)
+        }
         if isKeychainBypassed {
             guard let encoded = fallbackString(forKey: fallbackKey(account)),
                   let data = Data(base64Encoded: encoded)
@@ -52,6 +98,10 @@ struct KeychainService: Sendable {
 
     @discardableResult
     static func delete(account: String) -> Bool {
+        if let testProviderKeys {
+            testProviderKeys.delete(account)
+            return true
+        }
         if isKeychainBypassed {
             fallbackDefaults.removeObject(forKey: fallbackKey(account))
             legacyFallbackDefaults?.removeObject(forKey: fallbackKey(account))
