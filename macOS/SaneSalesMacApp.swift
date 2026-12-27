@@ -1,5 +1,6 @@
 import AppKit
 import SaneUI
+import StoreKit
 import SwiftUI
 #if !APP_STORE
     import Sparkle
@@ -200,6 +201,7 @@ import SwiftUI
                     settings: #selector(dockOpenSettings),
                     license: #selector(dockOpenLicense),
                     checkForUpdates: directUpdateAction,
+                    rateApp: #selector(dockRateApp),
                     about: #selector(dockOpenAbout),
                     quit: #selector(dockQuit)
                 ),
@@ -260,6 +262,10 @@ import SwiftUI
             SettingsTabNavigationStorage.shared.requestShowSettingsTab(.about)
         }
 
+        @objc private func dockRateApp() {
+            NSWorkspace.shared.open(ReviewPromptManager.appStoreReviewURL)
+        }
+
         @objc private func dockQuit() {
             NSApp.terminate(nil)
         }
@@ -271,11 +277,12 @@ import SwiftUI
     struct SaneSalesMacApp: App {
         @NSApplicationDelegateAdaptor(SaneSalesAppDelegate.self) private var appDelegate
         @State private var manager = SalesManager()
+        @State private var storeKitManager = StoreKitManager()
         @State private var menuBarManager: MenuBarManager?
         #if APP_STORE
             @State private var licenseService = LicenseService(
                 appName: "SaneSales",
-                purchaseBackend: .appStore(productID: "com.sanesales.app.pro.unlock.v2"),
+                purchaseBackend: .appStore(productID: StoreKitManager.proProductID),
                 keychain: KeychainService.testLicenseKeys,
                 userDefaults: SalesStorage.preferences
             )
@@ -300,8 +307,9 @@ import SwiftUI
         private let automaticRefreshInterval: TimeInterval = 12 * 60 * 60
 
         init() {
-            OpenSourceRelease.activate()
             #if !APP_STORE
+                // Direct distribution: all features unlocked (donate-based model)
+                OpenSourceRelease.activate()
                 DirectSupport.install()
             #endif
             if CommandLine.arguments.contains("--uitest-reset") {
@@ -331,6 +339,7 @@ import SwiftUI
                 Group {
                         ContentView()
                             .environment(manager)
+                            .environment(storeKitManager)
                             .environment(licenseService)
                             .modifier(WindowActionCapture())
                             .background(MainWindowCaptureView())
@@ -350,6 +359,11 @@ import SwiftUI
                                 setupMenuBar()
                             }
                             .task {
+                                // Initialize StoreKit 2 for App Store builds
+                                #if APP_STORE
+                                    await storeKitManager.start()
+                                    storeKitManager.checkLegacyEntitlement(licenseEmail: licenseService.licenseEmail)
+                                #endif
                                 if CommandLine.arguments.contains("--demo") || demoModeEnabled ||
                                     SalesStorage.preferences.bool(forKey: "loadDemoData") {
                                     DemoData.loadInto(
@@ -432,6 +446,12 @@ import SwiftUI
             .onChange(of: licenseService.hasCompletedPurchaseStateRefresh) { _, _ in
                 syncProAccess()
             }
+            .onChange(of: storeKitManager.isPro) { _, _ in
+                syncProAccess()
+                if showInMenuBar, menuBarManager == nil {
+                    menuBarManager = MenuBarManager(salesManager: manager, showRevenue: effectiveShowRevenueInMenuBar)
+                }
+            }
             .commands {
                 CommandGroup(replacing: .appSettings) {
                     Button(SaneStandardMenu.settingsTitle) {
@@ -486,12 +506,23 @@ import SwiftUI
         }
 
         private func syncProAccess() {
-            let isPaidOrForced = true
-            manager.updateProAccess(
-                isPaidPro: true,
-                forcePro: true,
-                demoModeEnabled: demoModeEnabled || CommandLine.arguments.contains("--demo")
-            )
+            #if APP_STORE
+                // App Store build: use StoreKit 2 for entitlement
+                let isPaidOrForced = storeKitManager.isPro || forcedProModeEnabled
+                manager.updateProAccess(
+                    isPaidPro: storeKitManager.isPro,
+                    forcePro: forcedProModeEnabled,
+                    demoModeEnabled: demoModeEnabled || CommandLine.arguments.contains("--demo")
+                )
+            #else
+                // Direct distribution: all features unlocked
+                let isPaidOrForced = true
+                manager.updateProAccess(
+                    isPaidPro: true,
+                    forcePro: true,
+                    demoModeEnabled: demoModeEnabled || CommandLine.arguments.contains("--demo")
+                )
+            #endif
             if licenseService.hasCompletedPurchaseStateRefresh {
                 manager.resetUnpaidLiveAccessToDemoIfNeeded(isPaidOrForced: isPaidOrForced)
             }

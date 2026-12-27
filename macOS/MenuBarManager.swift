@@ -11,6 +11,7 @@ enum SaneSalesContextMenu {
         let settings: Selector
         let license: Selector
         let checkForUpdates: Selector?
+        let rateApp: Selector
         let about: Selector
         let quit: Selector
     }
@@ -53,6 +54,19 @@ enum SaneSalesContextMenu {
         #if APP_STORE
             removeLicenseItem(from: menu, action: actions.license)
         #endif
+
+        // Add Rate SaneSales item before Quit
+        let rateItem = SaneStandardMenu.item(
+            title: "Rate SaneSales…",
+            target: target,
+            action: actions.rateApp
+        )
+        // Insert before the last separator + quit
+        if let quitIndex = menu.items.lastIndex(where: { $0.action == actions.quit }) {
+            menu.insertItem(rateItem, at: max(0, quitIndex - 1))
+        } else {
+            menu.addItem(rateItem)
+        }
 
         return menu
     }
@@ -153,10 +167,11 @@ final class MenuBarManager: NSObject {
                 settings: #selector(menuOpenSettings),
                 license: #selector(menuOpenLicense),
                 checkForUpdates: directUpdateAction,
+                rateApp: #selector(menuRateApp),
                 about: #selector(menuOpenAbout),
                 quit: #selector(menuQuit)
             ),
-            configureCheckForUpdates: directUpdateConfigurator,
+            configureCheckForUpdates: directUpdateConfigurator
         )
 
         statusItem?.menu = menu
@@ -211,6 +226,10 @@ final class MenuBarManager: NSObject {
 
     @objc private func menuOpenAbout() {
         SettingsTabNavigationStorage.shared.requestShowSettingsTab(.about)
+    }
+
+    @objc private func menuRateApp() {
+        NSWorkspace.shared.open(ReviewPromptManager.appStoreReviewURL)
     }
 
     @objc private func menuQuit() {

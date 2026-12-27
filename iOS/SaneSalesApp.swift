@@ -1,5 +1,6 @@
 import Foundation
 import SaneUI
+import StoreKit
 import SwiftUI
 
 #if os(iOS)
@@ -9,12 +10,14 @@ import SwiftUI
 @main
 struct SaneSalesApp: App {
     @State private var manager = SalesManager()
+    @State private var storeKitManager = StoreKitManager()
     @State private var licenseService = LicenseService(
         appName: "SaneSales",
-        purchaseBackend: .appStore(productID: "com.sanesales.app.pro.unlock.v2"),
+        purchaseBackend: .appStore(productID: StoreKitManager.proProductID),
         keychain: KeychainService.testLicenseKeys,
         userDefaults: SalesStorage.preferences
     )
+    @State private var reviewPromptManager = ReviewPromptManager()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("hasSeenWelcome", store: SalesStorage.preferences) private var hasSeenWelcome = false
     @AppStorage("demo_mode", store: SalesStorage.preferences) private var demoModeEnabled = false
@@ -24,7 +27,10 @@ struct SaneSalesApp: App {
     private let automaticRefreshInterval: TimeInterval = 12 * 60 * 60
 
     init() {
-        OpenSourceRelease.activate()
+        #if !APP_STORE
+            // Direct distribution: all features unlocked (donate-based model)
+            OpenSourceRelease.activate()
+        #endif
         #if os(iOS)
             // iOS 26 floats the tab bar over the content; an opaque bar there cuts rows off with a black band.
             if #unavailable(iOS 26) {
@@ -52,6 +58,7 @@ struct SaneSalesApp: App {
             }
             .defaultAppStorage(SalesStorage.preferences)
             .environment(manager)
+            .environment(storeKitManager)
             .environment(licenseService)
             .preferredColorScheme(.dark)
             .overlay(alignment: .bottomLeading) {
@@ -90,6 +97,10 @@ struct SaneSalesApp: App {
                 syncProAccess()
                 debugLogStartupState(reason: "licenseRefresh")
             }
+            .onChange(of: storeKitManager.isPro) { _, _ in
+                syncProAccess()
+                debugLogStartupState(reason: "storeKitPro")
+            }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
                     syncProAccess()
@@ -100,6 +111,11 @@ struct SaneSalesApp: App {
                 handleDeepLink(url)
             }
             .task {
+                // Initialize StoreKit 2 for App Store builds
+                #if APP_STORE
+                    await storeKitManager.start()
+                    storeKitManager.checkLegacyEntitlement(licenseEmail: licenseService.licenseEmail)
+                #endif
                 licenseService.checkCachedLicense()
                 syncProAccess()
                 if CommandLine.arguments.contains("--uitest-reset") {
@@ -133,12 +149,23 @@ struct SaneSalesApp: App {
 
     private func syncProAccess() {
         let forceFree = forcedFreeModeEnabled
-        let isPaidOrForced = !forceFree
-        manager.updateProAccess(
-            isPaidPro: !forceFree,
-            forcePro: !forceFree,
-            demoModeEnabled: (demoModeEnabled || CommandLine.arguments.contains("--demo")) && !forceFree
-        )
+        #if APP_STORE
+            // App Store build: use StoreKit 2 for entitlement
+            let isPaidOrForced = !forceFree && (storeKitManager.isPro || forcedProModeEnabled)
+            manager.updateProAccess(
+                isPaidPro: storeKitManager.isPro && !forceFree,
+                forcePro: forcedProModeEnabled && !forceFree,
+                demoModeEnabled: (demoModeEnabled || CommandLine.arguments.contains("--demo")) && !forceFree
+            )
+        #else
+            // Direct distribution: all features unlocked
+            let isPaidOrForced = !forceFree
+            manager.updateProAccess(
+                isPaidPro: !forceFree,
+                forcePro: !forceFree,
+                demoModeEnabled: (demoModeEnabled || CommandLine.arguments.contains("--demo")) && !forceFree
+            )
+        #endif
         if licenseService.hasCompletedPurchaseStateRefresh {
             manager.resetUnpaidLiveAccessToDemoIfNeeded(isPaidOrForced: isPaidOrForced)
         }

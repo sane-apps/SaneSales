@@ -6,15 +6,17 @@
 
 **Private revenue tracking for indie sellers using Lemon Squeezy, Gumroad, and Stripe**
 
+[![Download on the App Store](https://img.shields.io/badge/Download_on_the-App_Store-black?style=flat-square&logo=apple&logoColor=white)](https://apps.apple.com/app/id6759010976)
 [![GitHub stars](https://img.shields.io/github/stars/sane-apps/SaneSales?style=flat-square)](https://github.com/sane-apps/SaneSales)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
-[![macOS](https://img.shields.io/badge/macOS-14.0+-blue?style=flat-square)](https://sanesales.com)
-[![iOS](https://img.shields.io/badge/iOS-17.0+-blue?style=flat-square)](https://sanesales.com)
-[![Price](https://img.shields.io/badge/Price-Free%20%2B%20Donate-green?style=flat-square)](https://github.com/sponsors/MrSaneApps)
+[![macOS](https://img.shields.io/badge/macOS-14.0+-blue?style=flat-square&logo=apple)](https://sanesales.com)
+[![iOS](https://img.shields.io/badge/iOS-17.0+-blue?style=flat-square&logo=apple)](https://sanesales.com)
+[![watchOS](https://img.shields.io/badge/watchOS-10.0+-blue?style=flat-square&logo=apple)](https://sanesales.com)
+[![Price](https://img.shields.io/badge/Price-Free%20Download%2C%20Pro%20Unlock-green?style=flat-square)](https://apps.apple.com/app/id6759010976)
 [![Privacy: No SaneApps Cloud](https://img.shields.io/badge/Privacy-No%20SaneApps%20Cloud-success?style=flat-square)](PRIVACY.md)
 [![Listed on macOS apps list](https://img.shields.io/badge/Listed%20on-macOS--apps--list%20(40k%E2%98%85)-black?style=flat-square)](https://github.com/serhii-londar/open-source-mac-os-apps)
 
-> **Free and open source.** Setup is unchanged. Every feature stays unlocked. [Donate](https://github.com/sponsors/MrSaneApps) if it helps you.
+> **Free download, Pro unlock.** Try with demo data or one provider free. Unlock multiple providers, charts, full history, CSV export, and widgets with a one-time Pro purchase. [Direct download](https://sanesales.com) includes all features.
 
 </div>
 
@@ -97,17 +99,27 @@ SaneSales is the opposite:
 
 ## Download
 
-**Free and open source. Works on iPhone, iPad, and Mac.**
+**Free download for iPhone, iPad, Mac, and Apple Watch.**
 
-**[Download from sanesales.com](https://sanesales.com)** — every feature stays unlocked. [Donate](https://github.com/sponsors/MrSaneApps) only if you want to support it.
+### App Store (iOS, iPadOS, Mac)
 
-Also on the App Store for iPhone and iPad. The Mac App Store version is older and still has a Pro unlock until its next update; use the direct download for the free version.
+[![Download on the App Store](https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg)](https://apps.apple.com/app/id6759010976)
 
-> No trial. No paywall.
+**Free download, Pro unlock.** Try the app with demo data or connect one provider free. Upgrade to Pro for:
+- Multiple provider connections (LemonSqueezy + Gumroad + Stripe)
+- Interactive revenue charts
+- Full order history with search
+- CSV export
+- Menu bar quick glance (macOS)
+- Widgets for Desktop, Lock Screen, and Apple Watch
+
+### Direct Download (macOS)
+
+**[Download from sanesales.com](https://sanesales.com)** — every feature unlocked. [Donate](https://github.com/sponsors/MrSaneApps) only if you want to support it.
 
 Or [build from source](#development) — it's MIT licensed.
 
-**Requirements:** iOS 17+ / macOS 14+ &middot; Apple Silicon (arm64) only
+**Requirements:** iOS 17+ / macOS 14+ / watchOS 10+ &middot; Apple Silicon (arm64) only
 
 ---
 

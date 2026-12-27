@@ -1,4 +1,5 @@
 import SaneUI
+import StoreKit
 
 // swiftlint:disable file_length
 import SwiftUI
@@ -9,6 +10,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(SalesManager.self) private var manager
     @Environment(LicenseService.self) private var licenseService
+    @Environment(StoreKitManager.self) private var storeKitManager
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
     @State private var editingProvider: SalesProviderType?
@@ -16,6 +18,7 @@ struct SettingsView: View {
     @State private var removingProvider: SalesProviderType?
     @State private var exportedCSV: ExportedCSVFile?
     @State private var showFeedback = false
+    @State private var showPaywall = false
     @AppStorage(SaneSalesDateRangeStore.selectedRangeKey) private var selectedRange: TimeRange = .today
     @AppStorage(SaneSalesDateRangeStore.customStartKey) private var customRangeStartTimestamp = SaneSalesDateRangeStore.defaultCustomStartTimestamp
     @AppStorage(SaneSalesDateRangeStore.customEndKey) private var customRangeEndTimestamp = SaneSalesDateRangeStore.defaultCustomEndTimestamp
@@ -62,6 +65,9 @@ struct SettingsView: View {
                     }
                     .sheet(isPresented: $showingLicenseEntrySheet) {
                         LicenseEntryView(licenseService: licenseService)
+                    }
+                    .sheet(isPresented: $showPaywall) {
+                        PaywallView()
                     }
                     // An alert, not a confirmation dialog: that one pointed at an unrelated button and hid its title.
                     .alert(
@@ -350,25 +356,40 @@ struct SettingsView: View {
                         }
                     }
                 }
+                GlassDivider()
+                Link(destination: ReviewPromptManager.appStoreReviewURL) {
+                    GlassRow("Rate SaneSales…", icon: "star.fill", iconColor: .yellow) {
+                        Image(systemName: "arrow.up.forward.square")
+                            .foregroundStyle(Color.textMuted)
+                            .font(.saneSubheadline)
+                    }
+                }
+                .accessibilityIdentifier("settings.about.rateApp")
             }
         }
     }
 
     private var licenseTitle: String {
-        if manager.hasLiveProviderAccess { return "Live Tracking" }
-        if manager.isDemoModeActive { return "Demo Mode" }
         #if APP_STORE
+            if storeKitManager.isPro {
+                if storeKitManager.isGrandfathered { return "Grandfathered Pro" }
+                return "Pro"
+            }
+            if manager.isDemoModeActive { return "Demo Mode" }
             return "Free"
         #else
+            if manager.hasLiveProviderAccess { return "Live Tracking" }
+            if manager.isDemoModeActive { return "Demo Mode" }
             return "Open Source"
         #endif
     }
 
     private var licenseIconName: String {
-        if manager.hasLiveProviderAccess { return "checkmark.seal.fill" }
         #if APP_STORE
-            return "checkmark.seal.fill"
+            if storeKitManager.isPro { return "crown.fill" }
+            return "sparkles"
         #else
+            if manager.hasLiveProviderAccess { return "checkmark.seal.fill" }
             return "heart.fill"
         #endif
     }
@@ -381,20 +402,24 @@ struct SettingsView: View {
     }
 
     private var licenseDescription: String {
-        if manager.hasLiveProviderAccess {
-            return "SaneSales is free, with 100% Transparent Code. Every feature is included."
-        }
-        if manager.isDemoModeActive {
-            #if APP_STORE
-                return "Demo data is active. Connect a live provider anytime."
-            #else
-                return "Demo data is active. Connect a live provider anytime. Donate only if you want to support the app."
-            #endif
-        }
-
         #if APP_STORE
-            return "SaneSales is free, with 100% Transparent Code. Connect live sales providers, search full history, export CSV, and use widgets."
+            if storeKitManager.isPro {
+                if storeKitManager.isGrandfathered {
+                    return "Thank you for being an early SaneSales user! All Pro features are unlocked."
+                }
+                return "All Pro features unlocked: multiple providers, charts, full history, CSV export, and widgets."
+            }
+            if manager.isDemoModeActive {
+                return "Demo data is active. Upgrade to Pro for multiple providers, charts, full history, and more."
+            }
+            return "Free tier: one provider, today's revenue, recent orders. Upgrade to Pro for the full experience."
         #else
+            if manager.hasLiveProviderAccess {
+                return "SaneSales is free, with 100% Transparent Code. Every feature is included."
+            }
+            if manager.isDemoModeActive {
+                return "Demo data is active. Connect a live provider anytime. Donate only if you want to support the app."
+            }
             return "SaneSales is free, with 100% Transparent Code. Connect live sales providers, search full history, export CSV, and use widgets. Donate only if you want to support it."
         #endif
     }
@@ -413,20 +438,36 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var primaryLicenseAction: some View {
-        #if !APP_STORE
+        #if APP_STORE
+            if !storeKitManager.isPro {
+                Button("Upgrade to Pro") {
+                    showPaywall = true
+                }
+                .buttonStyle(SaneActionButtonStyle(prominent: true))
+                .accessibilityIdentifier("settings.license.upgradeButton")
+            }
+        #else
             Button("Donate") {
                 triggerDonate()
             }
             .buttonStyle(SaneActionButtonStyle(prominent: true))
             .accessibilityIdentifier("settings.license.donateButton")
-        #else
-            EmptyView()
         #endif
     }
 
     @ViewBuilder
     private var secondaryLicenseAction: some View {
-        EmptyView()
+        #if APP_STORE
+            if !storeKitManager.isPro {
+                Button("Restore Purchases") {
+                    Task { await storeKitManager.restorePurchases() }
+                }
+                .buttonStyle(SaneActionButtonStyle())
+                .accessibilityIdentifier("settings.license.restoreButton")
+            }
+        #else
+            EmptyView()
+        #endif
     }
 
     #if !APP_STORE
