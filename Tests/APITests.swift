@@ -502,7 +502,7 @@ struct AppStoreReviewPathTests {
         #expect(manifest.contains("subtitle: \"Private Revenue Tracker\""))
         #expect(manifest.contains("Track Lemon Squeezy, Gumroad, and Stripe revenue"))
         #expect(manifest.contains("makers who sell from more than one storefront"))
-        #expect(manifest.contains("lemon squeezy,gumroad,stripe,revenue,orders,sales"))
+        #expect(manifest.contains("sanesales,sane sales,stripe,gumroad,lemon squeezy,revenue,orders,sales"))
     }
 
     @Test("Settings checkout tracking is source specific")
