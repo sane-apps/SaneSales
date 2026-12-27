@@ -69,6 +69,20 @@ enum SaneSalesSettingsTab: String, SaneSettingsTab {
     }
 }
 
+/// The Dock and menu bar switches. Hiding the last icon would leave no way into the app.
+@MainActor
+enum SaneSalesIconSwitch {
+    static func binding(_ mine: Binding<Bool>, other: Binding<Bool>) -> Binding<Bool> {
+        Binding(
+            get: { mine.wrappedValue },
+            set: { newValue in
+                if !newValue, !other.wrappedValue { other.wrappedValue = true }
+                mine.wrappedValue = newValue
+            }
+        )
+    }
+}
+
 struct SaneSalesMacSettingsView: View {
     @Environment(SalesManager.self) private var manager
     @Environment(LicenseService.self) private var licenseService
@@ -437,27 +451,11 @@ struct SaneSalesMacSettingsView: View {
     }
 
     private var showInMenuBarBinding: Binding<Bool> {
-        Binding(
-            get: { showInMenuBar },
-            set: { newValue in
-                if !newValue, !showInDock {
-                    showInDock = true
-                }
-                showInMenuBar = newValue
-            }
-        )
+        SaneSalesIconSwitch.binding($showInMenuBar, other: $showInDock)
     }
 
     private var showInDockBinding: Binding<Bool> {
-        Binding(
-            get: { showInDock },
-            set: { newValue in
-                if !newValue, !showInMenuBar {
-                    showInMenuBar = true
-                }
-                showInDock = newValue
-            }
-        )
+        SaneSalesIconSwitch.binding($showInDock, other: $showInMenuBar)
     }
 
     private var demoModeBinding: Binding<Bool> {

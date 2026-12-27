@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import SaneSales
@@ -443,4 +444,150 @@ private final class RequestRecorder {
         lock.unlock()
         return copy
     }
+}
+
+// MARK: - Bugs customers already met once
+
+/// Answers all three stores: `key` when a key is checked, `sales` for everything else.
+/// The reply is a valid, empty shop for each of them, so a first load works unless `sales` says otherwise.
+private func serveStores(sessionID: String, key: Int, sales: Int = 200) {
+    MockURLProtocol.withHandler(sessionID: sessionID) { request in
+        guard let url = request.url else { throw URLError(.badURL) }
+        let checksKey = ["/v1/stores", "/v2/user", "/v1/account"].contains(url.path)
+        let lemonSqueezyStore = #"{ "id": "1", "attributes": { "name": "Test", "currency": "USD" } }"#
+        let body = """
+        {
+          "data": [\(url.path == "/v1/stores" ? lemonSqueezyStore : "")], "meta": { "page": { "lastPage": 1 } },
+          "success": true, "user": { "user_id": "u1", "name": "Test" }, "sales": [], "products": [],
+          "id": "acct_1", "default_currency": "usd", "charges_enabled": true, "has_more": false,
+          "available": [], "pending": []
+        }
+        """
+        let response = try #require(HTTPURLResponse(
+            url: url, statusCode: checksKey ? key : sales, httpVersion: nil,
+            headerFields: ["Content-Type": "application/json"]
+        ))
+        return (response, Data(body.utf8))
+    }
+}
+
+#if os(macOS)
+    @MainActor
+    private final class Icons {
+        var dock = true
+        var menuBar = true
+    }
+#endif
+
+@Suite("Past customer bugs stay fixed", .serialized)
+@MainActor
+struct PastCustomerBugTests {
+    private func keyName(_ store: SalesProviderType) -> String {
+        switch store {
+        case .lemonSqueezy: KeychainService.lemonSqueezyAPIKey
+        case .gumroad: KeychainService.gumroadAPIKey
+        case .stripe: KeychainService.stripeAPIKey
+        }
+    }
+
+    /// Keys stay in memory and every request is answered here, never by a real store.
+    private func proManager() throws -> SalesManager {
+        try #require(SalesStorage.isIsolated)
+        let manager = SalesManager()
+        manager.resetForUITests()
+        manager.updateProAccess(isPaidPro: true)
+        return manager
+    }
+
+    private func connect(
+        _ store: SalesProviderType, key: String, to manager: SalesManager, session: URLSession
+    ) async -> Bool {
+        switch store {
+        case .lemonSqueezy: await manager.setLemonSqueezyAPIKey(key, session: session)
+        case .gumroad: await manager.setGumroadAPIKey(key, session: session)
+        case .stripe: await manager.setStripeAPIKey(key, session: session)
+        }
+    }
+
+    // Other suites share the in-memory keys, so each saved key is read right after
+    // `connect` returns, before the main actor can run anything else.
+
+    @Test("A key the store rejects is called invalid, and a store that is down is not")
+    func rejectedKeySaysSo() async throws {
+        for store in SalesProviderType.allCases {
+            for status in [401, 500] {
+                let sessionID = UUID().uuidString
+                serveStores(sessionID: sessionID, key: status)
+                defer { MockURLProtocol.removeHandler(sessionID: sessionID) }
+                let manager = try proManager()
+                defer { manager.resetForUITests() }
+
+                let connected = await connect(store, key: "test_key", to: manager, session: makeMockSession(sessionID: sessionID))
+                let saved = KeychainService.exists(account: keyName(store))
+                #expect(!connected)
+                #expect(!saved)
+                switch manager.error {
+                case .invalidAPIKey? where status == 401: break
+                case .serverError(statusCode: 500)? where status == 500: break
+                default: Issue.record("\(store) answered \(status), but the app reports \(String(describing: manager.error))")
+                }
+            }
+        }
+    }
+
+    @Test("A key pasted with spaces or a line break is saved clean")
+    func pastedKeyIsCleaned() async throws {
+        for store in SalesProviderType.allCases {
+            let sessionID = UUID().uuidString
+            serveStores(sessionID: sessionID, key: 200)
+            defer { MockURLProtocol.removeHandler(sessionID: sessionID) }
+            let manager = try proManager()
+            defer { manager.resetForUITests() }
+
+            let connected = await connect(store, key: "  test_key \n", to: manager, session: makeMockSession(sessionID: sessionID))
+            let saved = KeychainService.loadString(account: keyName(store))
+            #expect(connected)
+            #expect(saved == "test_key")
+        }
+    }
+
+    @Test("A good key stays connected when the first load of sales fails")
+    func goodKeySurvivesFailedFirstLoad() async throws {
+        for store in SalesProviderType.allCases {
+            let sessionID = UUID().uuidString
+            serveStores(sessionID: sessionID, key: 200, sales: 500)
+            defer { MockURLProtocol.removeHandler(sessionID: sessionID) }
+            let manager = try proManager()
+            defer { manager.resetForUITests() }
+
+            let connected = await connect(store, key: "test_key", to: manager, session: makeMockSession(sessionID: sessionID))
+            let saved = KeychainService.exists(account: keyName(store))
+            #expect(connected)
+            #expect(saved)
+            for _ in 0 ..< 500 where manager.error == nil {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            #expect(manager.error != nil)
+            #expect(manager.connectedProviders == [store])
+        }
+    }
+
+    #if os(macOS)
+        @Test("Hiding the last icon brings the other one back")
+        func oneIconAlwaysStays() {
+            for hidesDockFirst in [true, false] {
+                let icons = Icons()
+                let dock = Binding(get: { icons.dock }, set: { icons.dock = $0 })
+                let menuBar = Binding(get: { icons.menuBar }, set: { icons.menuBar = $0 })
+                let dockSwitch = SaneSalesIconSwitch.binding(dock, other: menuBar)
+                let menuBarSwitch = SaneSalesIconSwitch.binding(menuBar, other: dock)
+                (hidesDockFirst ? dockSwitch : menuBarSwitch).wrappedValue = false
+                #expect(icons.dock != hidesDockFirst)
+                #expect(icons.menuBar == hidesDockFirst)
+                (hidesDockFirst ? menuBarSwitch : dockSwitch).wrappedValue = false
+                #expect(icons.dock == hidesDockFirst)
+                #expect(icons.menuBar != hidesDockFirst)
+            }
+        }
+    #endif
 }

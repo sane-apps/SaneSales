@@ -165,7 +165,10 @@ class SaneSalesCustomerUIActionSweep
       ['macOS/SaneSalesSettingsMacView.swift', 'SaneDockIconToggle(showDockIcon: showInDockBinding)'],
       ['macOS/SaneSalesSettingsMacView.swift', 'SaneLanguageSettingsRow('],
       ['macOS/SaneSalesSettingsMacView.swift', 'SaneSparkleRow('],
-      ['macOS/SaneSalesSettingsMacView.swift', 'if !newValue, !showInDock'],
+      ['macOS/SaneSalesSettingsMacView.swift', 'SaneSalesIconSwitch.binding($showInMenuBar, other: $showInDock)'],
+      ['macOS/SaneSalesSettingsMacView.swift', 'SaneSalesIconSwitch.binding($showInDock, other: $showInMenuBar)'],
+      ['macOS/SaneSalesSettingsMacView.swift', 'if !newValue, !other.wrappedValue { other.wrappedValue = true }'],
+      ['macOS/SaneSalesSettingsMacView.swift', 'mine.wrappedValue = newValue'],
       ['macOS/SaneSalesMacApp.swift', 'manager.hasLiveProviderAccess && showRevenueInMenuBar'],
       ['Tests/SettingsSourceTests.swift', 'macOS settings use shared SaneUI settings surfaces'],
       ['Tests/SettingsSourceTests.swift', 'macOS menu bar revenue stays gated to Pro access']

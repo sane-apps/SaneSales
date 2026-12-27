@@ -352,7 +352,7 @@ final class SalesManager {
 
     // MARK: - LemonSqueezy Key Management
 
-    func setLemonSqueezyAPIKey(_ key: String) async -> Bool {
+    func setLemonSqueezyAPIKey(_ key: String, session: URLSession = .shared) async -> Bool {
         let normalizedKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalizedKey.isEmpty else {
             error = .invalidAPIKey
@@ -363,7 +363,7 @@ final class SalesManager {
             return false
         }
 
-        let provider = LemonSqueezyProvider(apiKey: normalizedKey)
+        let provider = LemonSqueezyProvider(apiKey: normalizedKey, session: session)
         do {
             let valid = try await provider.validateAPIKey(normalizedKey)
             // Cancel closed the sheet while the key was being checked: don't save it.
@@ -398,7 +398,7 @@ final class SalesManager {
 
     // MARK: - Gumroad Key Management
 
-    func setGumroadAPIKey(_ key: String) async -> Bool {
+    func setGumroadAPIKey(_ key: String, session: URLSession = .shared) async -> Bool {
         let normalizedKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalizedKey.isEmpty else {
             error = .invalidAPIKey
@@ -409,7 +409,7 @@ final class SalesManager {
             return false
         }
 
-        let provider = GumroadProvider(apiKey: normalizedKey)
+        let provider = GumroadProvider(apiKey: normalizedKey, session: session)
         do {
             let valid = try await provider.validateAPIKey(normalizedKey)
             // Cancel closed the sheet while the key was being checked: don't save it.
@@ -444,7 +444,7 @@ final class SalesManager {
 
     // MARK: - Stripe Key Management
 
-    func setStripeAPIKey(_ key: String) async -> Bool {
+    func setStripeAPIKey(_ key: String, session: URLSession = .shared) async -> Bool {
         let normalizedKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalizedKey.isEmpty else {
             error = .invalidAPIKey
@@ -455,7 +455,7 @@ final class SalesManager {
             return false
         }
 
-        let provider = StripeProvider(apiKey: normalizedKey)
+        let provider = StripeProvider(apiKey: normalizedKey, session: session)
         do {
             let valid = try await provider.validateAPIKey(normalizedKey)
             // Cancel closed the sheet while the key was being checked: don't save it.
