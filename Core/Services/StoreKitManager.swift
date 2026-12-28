@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import StoreKit
 
 /// StoreKit 2 manager for SaneSales Pro in-app purchase.
@@ -8,21 +9,13 @@ import StoreKit
 final class StoreKitManager {
     // MARK: - Product IDs
 
-    /// The non-consumable product ID for SaneSales Pro unlock.
-    /// NOTE: Price is $9.99 (configured in App Store Connect). This is the default price point
-    /// since no explicit price was found in the existing codebase.
     static let proProductID = "com.sanesales.app.pro.unlock"
-
-    /// Legacy product ID for migration (if users purchased via the old system).
     static let legacyProProductID = "com.sanesales.app.pro.unlock.v2"
-
-    /// The original app version before the free-to-IAP transition (build 1315 = version 1.3.14).
-    /// Users who purchased before this version are grandfathered.
-    static let grandfatheringCutoffVersion = "1315"
+    private static let unlocks: Set<String> = [proProductID, legacyProProductID]
 
     // MARK: - State
 
-    private(set) var products: [Product] = []
+    private(set) var products: [StoreKit.Product] = []
     private(set) var purchasedProductIDs: Set<String> = []
     private(set) var isLoading = false
     private(set) var purchaseError: Error?
@@ -45,7 +38,7 @@ final class StoreKitManager {
     private(set) var hasLegacyEntitlement = false
 
     /// The Pro product for display in paywall.
-    var proProduct: Product? {
+    var proProduct: StoreKit.Product? {
         products.first { $0.id == Self.proProductID }
     }
 
@@ -56,15 +49,9 @@ final class StoreKitManager {
 
     // MARK: - Private
 
-    private var transactionListener: Task<Void, Error>?
-    private let userDefaults: UserDefaults
-
-    // MARK: - Initialization
-
-    init(userDefaults: UserDefaults = SalesStorage.preferences) {
-        self.userDefaults = userDefaults
-    }
-
+    @ObservationIgnored private var transactionListener: Task<Void, Never>?
+    private(set) var hasRefreshed = false
+    private var generation = 0
     deinit {
         transactionListener?.cancel()
     }
@@ -73,10 +60,9 @@ final class StoreKitManager {
 
     /// Start listening for transactions and load initial state.
     func start() async {
-        transactionListener = listenForTransactions()
-        await checkGrandfatheringStatus()
-        await loadProducts()
+        if transactionListener == nil { transactionListener = listenForTransactions() }
         await updatePurchasedProducts()
+        await loadProducts()
     }
 
     // MARK: - Products
@@ -88,7 +74,7 @@ final class StoreKitManager {
 
         do {
             let productIDs = [Self.proProductID, Self.legacyProProductID]
-            products = try await Product.products(for: productIDs)
+            products = try await StoreKit.Product.products(for: productIDs)
         } catch {
             purchaseError = error
             products = []
@@ -116,10 +102,14 @@ final class StoreKitManager {
             switch result {
             case let .success(verification):
                 let transaction = try checkVerified(verification)
-                await transaction.finish()
+                guard Self.unlocks.contains(transaction.productID) else {
+                    isLoading = false
+                    return false
+                }
                 await updatePurchasedProducts()
+                await transaction.finish()
                 isLoading = false
-                return true
+                return isPro
 
             case .userCancelled:
                 isLoading = false
@@ -159,67 +149,55 @@ final class StoreKitManager {
 
     /// Update the set of purchased product IDs from current entitlements.
     func updatePurchasedProducts() async {
-        var purchased: Set<String> = []
-
+        generation += 1
+        let current = generation
+        var purchased = Set<String>()
         for await result in Transaction.currentEntitlements {
-            if case let .verified(transaction) = result {
+            switch result {
+            case .verified(let transaction) where Self.unlocks.contains(transaction.productID):
+                if transaction.revocationDate == nil { purchased.insert(transaction.productID) }
+            case .unverified(let transaction, _) where purchasedProductIDs.contains(transaction.productID):
                 purchased.insert(transaction.productID)
+            default: break
             }
         }
-
+        guard current == generation else { return }
         purchasedProductIDs = purchased
+        guard let receipt = try? await AppTransaction.shared, current == generation,
+              case let .verified(transaction) = receipt,
+              let eligible = Self.wasUnrestricted(transaction.originalAppVersion, mac: Self.isMac) else { return }
+        isGrandfathered = eligible
+        hasRefreshed = true
     }
 
-    /// Check if the user should be grandfathered based on original app purchase.
-    func checkGrandfatheringStatus() async {
-        do {
-            let shared = try await AppTransaction.shared
-            if case let .verified(appTransaction) = shared {
-                // Check original app version - users who had the app before the transition
-                // get grandfathered Pro access.
-                if let originalVersion = appTransaction.originalAppVersion {
-                    // Compare build numbers numerically
-                    if let originalBuild = Int(originalVersion),
-                       let cutoffBuild = Int(Self.grandfatheringCutoffVersion),
-                       originalBuild < cutoffBuild
-                    {
-                        isGrandfathered = true
-                        return
-                    }
-                }
+    #if os(macOS)
+    private static let isMac = true
+    #else
+    private static let isMac = false
+    #endif
 
-                // Also check original purchase date as fallback
-                // If they purchased before the transition date (this build's release)
-                let transitionDate = Date(timeIntervalSince1970: 1_735_344_000) // ~Dec 27, 2024
-                if appTransaction.originalPurchaseDate < transitionDate {
-                    isGrandfathered = true
-                    return
-                }
-            }
-        } catch {
-            // AppTransaction not available (e.g., TestFlight, development)
-            // Fall through to check legacy entitlement
+    static func wasUnrestricted(_ version: String, mac: Bool) -> Bool? {
+        let parts = version.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } && Int($0) != nil }),
+              let first = parts.first.flatMap({ Int($0) }), first > 0 else { return nil }
+        if mac {
+            guard (2...3).contains(parts.count) else { return nil }
+            return version.compare("1.3.14", options: .numeric) != .orderedDescending
         }
-
-        isGrandfathered = false
+        return parts.count == 1 ? first <= 1315 : nil
     }
 
-    /// Check for legacy license key entitlement (direct distribution).
-    func checkLegacyEntitlement(licenseEmail: String?) {
-        // If the user has a valid license email from the direct distribution,
-        // they retain Pro access.
-        hasLegacyEntitlement = licenseEmail != nil && !licenseEmail!.isEmpty
+    func updateLicense(isPro: Bool) {
+        hasLegacyEntitlement = isPro
     }
 
-    // MARK: - Transaction Listening
-
-    private func listenForTransactions() -> Task<Void, Error> {
-        Task.detached { [weak self] in
+    private func listenForTransactions() -> Task<Void, Never> {
+        Task { [weak self] in
             for await result in Transaction.updates {
-                if case let .verified(transaction) = result {
-                    await transaction.finish()
-                    await self?.updatePurchasedProducts()
-                }
+                guard case let .verified(transaction) = result,
+                      Self.unlocks.contains(transaction.productID), let self else { continue }
+                await self.updatePurchasedProducts()
+                await transaction.finish()
             }
         }
     }

@@ -277,12 +277,13 @@ import SwiftUI
     struct SaneSalesMacApp: App {
         @NSApplicationDelegateAdaptor(SaneSalesAppDelegate.self) private var appDelegate
         @State private var manager = SalesManager()
+        @State private var reviewPromptManager = ReviewPromptManager()
         @State private var storeKitManager = StoreKitManager()
         @State private var menuBarManager: MenuBarManager?
         #if APP_STORE
             @State private var licenseService = LicenseService(
                 appName: "SaneSales",
-                purchaseBackend: .appStore(productID: StoreKitManager.proProductID),
+                purchaseBackend: .appStore(productID: StoreKitManager.legacyProProductID),
                 keychain: KeychainService.testLicenseKeys,
                 userDefaults: SalesStorage.preferences
             )
@@ -362,7 +363,6 @@ import SwiftUI
                                 // Initialize StoreKit 2 for App Store builds
                                 #if APP_STORE
                                     await storeKitManager.start()
-                                    storeKitManager.checkLegacyEntitlement(licenseEmail: licenseService.licenseEmail)
                                 #endif
                                 if CommandLine.arguments.contains("--demo") || demoModeEnabled ||
                                     SalesStorage.preferences.bool(forKey: "loadDemoData") {
@@ -446,6 +446,17 @@ import SwiftUI
             .onChange(of: licenseService.hasCompletedPurchaseStateRefresh) { _, _ in
                 syncProAccess()
             }
+            #if APP_STORE
+            .onChange(of: manager.lastUpdated) { previous, updated in
+                guard let updated, updated != previous, scenePhase == .active,
+                      manager.hasLiveProviderAccess, !manager.isDemoModeActive,
+                      !SalesStorage.isIsolated, manager.error == nil,
+                      abs(updated.timeIntervalSinceNow) < 5 else { return }
+                reviewPromptManager.recordPositiveEvent()
+                reviewPromptManager.requestReviewIfAppropriate()
+            }
+            .onChange(of: storeKitManager.hasRefreshed) { _, _ in syncProAccess() }
+            #endif
             .onChange(of: storeKitManager.isPro) { _, _ in
                 syncProAccess()
                 if showInMenuBar, menuBarManager == nil {
@@ -506,6 +517,7 @@ import SwiftUI
         }
 
         private func syncProAccess() {
+            storeKitManager.updateLicense(isPro: licenseService.isPro)
             #if APP_STORE
                 // App Store build: use StoreKit 2 for entitlement
                 let isPaidOrForced = storeKitManager.isPro || forcedProModeEnabled
@@ -523,7 +535,7 @@ import SwiftUI
                     demoModeEnabled: demoModeEnabled || CommandLine.arguments.contains("--demo")
                 )
             #endif
-            if licenseService.hasCompletedPurchaseStateRefresh {
+            if licenseService.hasCompletedPurchaseStateRefresh && storeKitManager.hasRefreshed {
                 manager.resetUnpaidLiveAccessToDemoIfNeeded(isPaidOrForced: isPaidOrForced)
             }
             menuBarManager?.setShowRevenue(effectiveShowRevenueInMenuBar)

@@ -111,6 +111,7 @@ struct EntitlementPolicyTests {
     }
 }
 
+@MainActor
 struct ReviewPromptManagerTests {
     @Test("App Store review URL is correct")
     func appStoreReviewURLIsCorrect() {
@@ -178,46 +179,24 @@ struct StoreKitManagerTests {
         #expect(StoreKitManager.legacyProProductID == "com.sanesales.app.pro.unlock.v2")
     }
 
-    @Test("Grandfathering cutoff version is set")
-    func grandfatheringCutoffIsSet() {
-        #expect(StoreKitManager.grandfatheringCutoffVersion == "1315")
-        #expect(Int(StoreKitManager.grandfatheringCutoffVersion) == 1315)
+    @Test("Existing installations use the last unrestricted version for each platform")
+    func existingInstallations() {
+        #expect(StoreKitManager.wasUnrestricted("1.3.14", mac: true) == true)
+        #expect(StoreKitManager.wasUnrestricted("1.3.15", mac: true) == false)
+        #expect(StoreKitManager.wasUnrestricted("1.3.9", mac: true) == true)
+        #expect(StoreKitManager.wasUnrestricted("1315", mac: false) == true)
+        #expect(StoreKitManager.wasUnrestricted("1316", mac: false) == false)
+        #expect(StoreKitManager.wasUnrestricted("1.3.14", mac: false) == nil)
+        #expect(StoreKitManager.wasUnrestricted("", mac: true) == nil)
     }
 
-    @Test("Initial state is not Pro")
-    func initialStateIsNotPro() {
+    @Test("Late license verification updates access in both directions")
+    func licenseChanges() {
         let manager = StoreKitManager()
         #expect(!manager.isPro)
-        #expect(!manager.hasPurchasedPro)
-        #expect(!manager.isGrandfathered)
-        #expect(!manager.hasLegacyEntitlement)
-        #expect(manager.purchasedProductIDs.isEmpty)
-    }
-
-    @Test("Legacy entitlement check works")
-    func legacyEntitlementCheckWorks() {
-        let manager = StoreKitManager()
-
-        manager.checkLegacyEntitlement(licenseEmail: nil)
-        #expect(!manager.hasLegacyEntitlement)
-
-        manager.checkLegacyEntitlement(licenseEmail: "")
-        #expect(!manager.hasLegacyEntitlement)
-
-        manager.checkLegacyEntitlement(licenseEmail: "user@example.com")
-        #expect(manager.hasLegacyEntitlement)
+        manager.updateLicense(isPro: true)
         #expect(manager.isPro)
-    }
-
-    @Test("Pro status reflects entitlement sources")
-    func proStatusReflectsEntitlementSources() {
-        let manager = StoreKitManager()
-
-        // Start with no entitlement
+        manager.updateLicense(isPro: false)
         #expect(!manager.isPro)
-
-        // Legacy entitlement grants Pro
-        manager.checkLegacyEntitlement(licenseEmail: "test@example.com")
-        #expect(manager.isPro)
     }
 }

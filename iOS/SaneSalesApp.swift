@@ -13,7 +13,7 @@ struct SaneSalesApp: App {
     @State private var storeKitManager = StoreKitManager()
     @State private var licenseService = LicenseService(
         appName: "SaneSales",
-        purchaseBackend: .appStore(productID: StoreKitManager.proProductID),
+        purchaseBackend: .appStore(productID: StoreKitManager.legacyProProductID),
         keychain: KeychainService.testLicenseKeys,
         userDefaults: SalesStorage.preferences
     )
@@ -97,6 +97,17 @@ struct SaneSalesApp: App {
                 syncProAccess()
                 debugLogStartupState(reason: "licenseRefresh")
             }
+            #if APP_STORE
+            .onChange(of: manager.lastUpdated) { previous, updated in
+                guard let updated, updated != previous, scenePhase == .active,
+                      manager.hasLiveProviderAccess, !manager.isDemoModeActive,
+                      !SalesStorage.isIsolated, manager.error == nil,
+                      abs(updated.timeIntervalSinceNow) < 5 else { return }
+                reviewPromptManager.recordPositiveEvent()
+                reviewPromptManager.requestReviewIfAppropriate()
+            }
+            .onChange(of: storeKitManager.hasRefreshed) { _, _ in syncProAccess() }
+            #endif
             .onChange(of: storeKitManager.isPro) { _, _ in
                 syncProAccess()
                 debugLogStartupState(reason: "storeKitPro")
@@ -111,12 +122,10 @@ struct SaneSalesApp: App {
                 handleDeepLink(url)
             }
             .task {
-                // Initialize StoreKit 2 for App Store builds
+                licenseService.checkCachedLicense()
                 #if APP_STORE
                     await storeKitManager.start()
-                    storeKitManager.checkLegacyEntitlement(licenseEmail: licenseService.licenseEmail)
                 #endif
-                licenseService.checkCachedLicense()
                 syncProAccess()
                 if CommandLine.arguments.contains("--uitest-reset") {
                     manager.resetForUITests()
@@ -148,6 +157,7 @@ struct SaneSalesApp: App {
     }
 
     private func syncProAccess() {
+        storeKitManager.updateLicense(isPro: licenseService.isPro)
         let forceFree = forcedFreeModeEnabled
         #if APP_STORE
             // App Store build: use StoreKit 2 for entitlement
@@ -166,7 +176,7 @@ struct SaneSalesApp: App {
                 demoModeEnabled: (demoModeEnabled || CommandLine.arguments.contains("--demo")) && !forceFree
             )
         #endif
-        if licenseService.hasCompletedPurchaseStateRefresh {
+        if licenseService.hasCompletedPurchaseStateRefresh && storeKitManager.hasRefreshed {
             manager.resetUnpaidLiveAccessToDemoIfNeeded(isPaidOrForced: isPaidOrForced)
         }
     }
