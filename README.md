@@ -6,6 +6,7 @@
 
 **Private revenue tracking for indie sellers using Lemon Squeezy, Gumroad, and Stripe**
 
+[![Download SaneSales on the App Store](https://img.shields.io/badge/App_Store-Mac%2C_iPhone_%26_iPad-007AFF?style=flat-square)](https://apps.apple.com/us/app/sanesales/id6759010976)
 [![GitHub stars](https://img.shields.io/github/stars/sane-apps/SaneSales?style=flat-square)](https://github.com/sane-apps/SaneSales)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
 [![macOS](https://img.shields.io/badge/macOS-14.0+-blue?style=flat-square)](https://sanesales.com)
