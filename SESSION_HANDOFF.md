@@ -1,3 +1,11 @@
+## Retired · 23 December 2026
+
+The owner retired SaneSales on 23 December. It is no longer sold, listed or promoted on
+saneapps.com (removed 29 December, commit 4261e5d there). Build nothing new and submit nothing.
+sanesales.com, its downloads, updates and privacy page stay up for people who already use it.
+The App Store listing was still live (free, 1.3.13) on 29 December; removing it is a separate step
+in App Store Connect.
+
 ## 2026-12-18 1:35 AM ET — iOS 1.3.13 (build 1314) submitted, WAITING_FOR_REVIEW
 
 - iOS store-proof tool ported from SaneLot: scripts/ios_storefront_gate.rb (capture / record-ipad-verdict / check) + test (13 runs, 58 assertions). Run capture only as `sane-sim-run --book 45 sanesales-ios-storefront-capture -- ruby scripts/ios_storefront_gate.rb capture` from a clean, pushed tree.

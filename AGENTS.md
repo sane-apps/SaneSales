@@ -4,6 +4,14 @@ Follow `~/AGENTS.md` first (cross-LLM policy source of truth). This file carries
 
 Philosophy: `~/SaneApps/meta/Brand/NORTH_STAR.md`
 
+## Retired · 23 December 2026
+
+The owner retired SaneSales on 23 December. It is no longer sold, listed or promoted on
+saneapps.com (removed 29 December, commit 4261e5d there). Build nothing new and submit nothing.
+sanesales.com, its downloads, updates and privacy page stay up for people who already use it.
+The App Store listing was still live (free, 1.3.13) on 29 December; removing it is a separate step
+in App Store Connect.
+
 ## What Is This
 
 Universal indie sales tracker. iOS + macOS. Tracks revenue from LemonSqueezy, Gumroad, and Stripe. Free MIT app: setup stays, every feature stays unlocked, Buy is Donate.
