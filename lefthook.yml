@@ -26,9 +26,30 @@ pre-push:
   parallel: false
   commands:
     verify:
+      # macOS: verify builds here, unless this commit already passed, the push
+      # only changes documents, website files, or GitHub workflows, or the app
+      # is approved to run those tests on GitHub after the push.
+      #
       # env -u BUNDLE_PATH/RUBYOPT: the lefthook shim sets BUNDLE_PATH=vendor/bundle
       # when a Gemfile.lock exists, but these projects' gems are system-installed
       # (header above: "No Bundler required"). A partial vendor/bundle then makes
       # bundler/setup fail with GemNotFound and crashes every push. Strip those
       # vars so verify resolves gems from the system home.
-      run: env -u BUNDLE_PATH -u RUBYOPT ./scripts/SaneMaster.rb verify
+      run: |
+        if [ "$(uname -s)" = "Darwin" ]; then
+          route="$HOME/SaneApps/infra/SaneProcess/scripts/hooks/prepush_verify_on_mini.rb"
+          refs=$(cat || true)
+          if [ -f "$route" ]; then
+            word=$(printf '%s' "$refs" | ruby "$route" --decide || true)
+            case "$word" in
+              skip|reuse|github) exit 0 ;;
+            esac
+          fi
+          env -u BUNDLE_PATH -u RUBYOPT ./scripts/SaneMaster.rb verify
+          code=$?
+          if [ "$code" -eq 0 ] && [ -f "$route" ]; then
+            printf '%s' "$refs" | ruby "$route" --record-pass || true
+          fi
+          exit "$code"
+        fi
+        exec env -u BUNDLE_PATH -u RUBYOPT ./scripts/SaneMaster.rb verify
