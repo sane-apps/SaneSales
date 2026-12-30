@@ -43,10 +43,15 @@ Universal indie sales tracker. iOS + macOS. Tracks revenue from LemonSqueezy, Gu
 - iOS 17+ / macOS 14+ minimum
 - Swift 6 strict concurrency
 
-## Build & Test (Mini-first)
+## Build and test
 
-- Canonical route: run `ruby scripts/SaneMaster.rb verify` on the Mac Mini (build + tests). `xcodegen generate` regenerates the `.xcodeproj` from `project.yml`.
-- Local Xcode builds on the Air are an explicitly-approved fallback only.
+The order is in SaneProcess `docs/AI_RESOURCES.md`. From this checkout, before a Mini build or test:
+
+```bash
+./scripts/SaneMaster.rb github_mac --app SaneSales --commit SHA
+```
+
+Do not prefix that with ruby. `SHA` is the full commit. `xcodegen generate` regenerates the `.xcodeproj` from `project.yml`. Call github_mac before the heavy lock. If GitHub's Mac queue is still waiting after 20 minutes, the command cancels that run and exits 75. It does not start the Mini. Exit 75 means the Mini job may start. An app that is not proven yet may still use the Mini queue. A green run does not replace the Mini until three matching test counts are accepted. Release is never refused. The Mini still does signing, notarizing, uploads, Mac screen checks, update checks, and tests that need a real screen, camera or Touch ID. Do not build on the Air.
 
 | Target | Platform | Type |
 |--------|----------|------|
